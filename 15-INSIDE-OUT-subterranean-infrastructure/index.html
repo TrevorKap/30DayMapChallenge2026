@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's Under Lower Manhattan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js"></script>
+<style>
+  :root{
+    --bg:#05080C;
+    --panel:rgba(8,12,16,0.86);
+    --panel-border:rgba(230,240,242,0.14);
+    --ink:#E6F0F2;
+    --ink-soft:#93A9AF;
+    --ink-faint:#587177;
+    --line:rgba(230,240,242,0.09);
+    --subway:#EE352E;
+    --water:#4FA8D8;
+    --storm:#8FA3AD;
+    --fiber:#3DD9EB;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;overflow:hidden;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Inter", ui-sans-serif, system-ui, sans-serif;
+    font-size:16px; line-height:1.5; -webkit-font-smoothing:antialiased;
+  }
+  @media (prefers-reduced-motion: reduce){ *{transition-duration:0.01ms !important;} }
+
+  #map{ position:absolute; inset:0; }
+  .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib{ filter:invert(1) brightness(1.6); }
+
+  #app{ position:absolute; inset:0; pointer-events:none; padding:20px; display:flex; flex-direction:column; justify-content:space-between; }
+  .panel{
+    pointer-events:auto; background:var(--panel); backdrop-filter:blur(10px);
+    border:1px solid var(--panel-border); border-radius:14px; box-shadow:0 20px 50px -20px rgba(0,0,0,.75);
+  }
+  .eyebrow{
+    font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--fiber); margin:0 0 8px;
+  }
+  .eyebrow::before{ content:"◆ "; }
+  h1{ font-family:"Space Grotesk",sans-serif; font-weight:700; font-size:1.5rem; line-height:1.08; letter-spacing:-.02em; margin:0 0 8px; text-wrap:balance; }
+  .dek{ font-size:.82rem; line-height:1.5; color:var(--ink-soft); margin:0; }
+  .dek strong{ color:var(--ink); font-weight:600; }
+
+  .top{ display:flex; gap:14px; align-items:flex-start; }
+  .hero{ padding:16px 18px; max-width:360px; }
+
+  .legend{ padding:14px 16px; min-width:230px; }
+  .legend h2{ margin:0 0 10px; font-family:"Space Grotesk"; font-weight:700; font-size:13px; letter-spacing:.02em; }
+  .row{ display:flex; align-items:center; gap:9px; padding:6px 0; cursor:pointer; user-select:none; }
+  .row input{ accent-color:var(--fiber); }
+  .swatch{ width:16px; height:4px; border-radius:2px; flex:none; }
+  .row .lbl{ flex:1; font-size:12.5px; }
+  .row .depth{ font-family:"IBM Plex Mono"; font-size:10px; color:var(--ink-faint); }
+  .row.off .lbl, .row.off .depth{ opacity:.35; }
+  .row.off .swatch{ opacity:.25; }
+
+  details.notes{ margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+  details.notes summary{ cursor:pointer; list-style:none; font-family:"IBM Plex Mono"; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); }
+  details.notes summary::-webkit-details-marker{ display:none; }
+  details.notes summary::before{ content:"▸ "; } details.notes[open] summary::before{ content:"▾ "; }
+  details.notes p{ margin:8px 0 0; font-size:11px; line-height:1.5; color:var(--ink-faint); }
+
+  .bottom{ display:flex; justify-content:flex-end; }
+  .tilt{ padding:9px 14px; display:flex; gap:12px; align-items:center; }
+  .tilt label{ font-family:"IBM Plex Mono"; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-faint); }
+  .tilt input[type=range]{ width:120px; accent-color:var(--fiber); }
+
+  #tip{
+    position:fixed; z-index:20; pointer-events:none; opacity:0; transition:opacity .12s; max-width:280px;
+    background:rgba(8,12,16,.95); border:1px solid var(--panel-border); border-radius:10px; padding:9px 12px; font-size:12px; line-height:1.4;
+  }
+  #tip b{ font-family:"Space Grotesk"; font-size:13px; display:block; }
+  #tip .m{ font-family:"IBM Plex Mono"; font-size:10.5px; color:var(--fiber); margin-top:2px; }
+
+  #setupBanner{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:24px; background:var(--bg); z-index:30; }
+  #setupBanner[hidden]{ display:none; }
+  #setupBanner .box{ max-width:520px; font-size:13px; line-height:1.6; color:var(--ink-soft); }
+  #setupBanner code{ color:var(--fiber); }
+
+  @media (max-width:760px){
+    .top{ flex-direction:column; }
+    .hero{ max-width:none; }
+    .legend{ min-width:0; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="app">
+  <div class="top">
+    <aside class="panel hero">
+      <p class="eyebrow">Invisible infrastructure</p>
+      <h1>What's Under Lower Manhattan</h1>
+      <p class="dek">Every street sits on a stack of networks buried beneath it. <strong>Subway tunnels</strong> are drawn from real NYC transit geometry. Water, sewer and fiber routes aren't public data &mdash; utilities keep exact maps confidential &mdash; so those three are <strong>schematic</strong>, shown at plausible depths along the real street grid. Drag to rotate, scroll to zoom.</p>
+      <details class="notes">
+        <summary>Sources &amp; caveats</summary>
+        <p><strong>Subway (real):</strong> NYC subway centerline geometry, NYC DoITT/MTA, filtered to underground segments only (elevated and bridge crossings excluded).</p>
+        <p><strong>Water mains &amp; storm/sewer (schematic):</strong> NYC DEP does not publish exact main or sewer geometry. These follow real OSM street centerlines as an illustrative proxy &mdash; mains and sewers do run under most streets, but not on these exact lines.</p>
+        <p><strong>Fiber backbone (schematic):</strong> straight illustrative links between three real, publicly documented carrier-hotel buildings (60 Hudson St, 32 Ave of the Americas, 375 Pearl St). Actual carrier routes are proprietary.</p>
+        <p>Depths are stylized bands (fiber shallowest, subway deepest), not survey elevations.</p>
+      </details>
+    </aside>
+    <aside class="panel legend">
+      <h2>Layers</h2>
+      <label class="row" data-layer="fiber"><input type="checkbox" checked><span class="swatch" style="background:var(--fiber)"></span><span class="lbl">Fiber backbone</span><span class="depth">~4m</span></label>
+      <label class="row" data-layer="storm"><input type="checkbox" checked><span class="swatch" style="background:var(--storm)"></span><span class="lbl">Storm &amp; sewer</span><span class="depth">~6m</span></label>
+      <label class="row" data-layer="water"><input type="checkbox" checked><span class="swatch" style="background:var(--water)"></span><span class="lbl">Water mains</span><span class="depth">~10m</span></label>
+      <label class="row" data-layer="subway"><input type="checkbox" checked><span class="swatch" style="background:var(--subway)"></span><span class="lbl">Subway tunnels</span><span class="depth">~18m</span></label>
+    </aside>
+  </div>
+  <div class="bottom">
+    <div class="panel tilt">
+      <label for="pitch">Tilt</label>
+      <input type="range" id="pitch" min="0" max="75" value="60">
+      <label for="rot">Rotate</label>
+      <input type="range" id="rot" min="0" max="360" value="308">
+    </div>
+  </div>
+</div>
+<div id="tip"></div>
+
+<div id="setupBanner" hidden>
+  <div class="box">
+    <p>Couldn't load a Mapbox token.</p>
+    <p id="setupDetail"></p>
+    <p>Create a <code>.env</code> file in the project root with <code>MAPBOX_TOKEN=your_token</code>, then serve the project with <code>python serve.py</code> (don't open this file directly).</p>
+  </div>
+</div>
+
+<script>
+  function showSetupBanner(msg){
+    document.getElementById("setupDetail").textContent = msg || "";
+    document.getElementById("setupBanner").hidden = false;
+  }
+  function parseEnv(text){
+    var out = {};
+    text.split(/\r?\n/).forEach(function(line){
+      line = line.trim();
+      if(!line || line[0] === "#") return;
+      var idx = line.indexOf("=");
+      if(idx === -1) return;
+      out[line.slice(0, idx).trim()] = line.slice(idx + 1).trim().replace(/^["']|["']$/g, "");
+    });
+    return out;
+  }
+
+  var CENTER = [-74.0075, 40.7115];
+  var LAYERS = ["fiber", "storm", "water", "subway"];
+
+  fetch("./.env", {cache: "no-store"}).then(function(r){
+    if(!r.ok) throw new Error("could not read .env (" + r.status + ")");
+    return r.text();
+  }).then(function(text){
+    var token = parseEnv(text).MAPBOX_TOKEN;
+    if(!token || token.indexOf("YOUR_TOKEN_HERE") !== -1){
+      showSetupBanner("Found .env but MAPBOX_TOKEN is still the placeholder.");
+      return;
+    }
+    initMap(token);
+  }).catch(function(err){
+    showSetupBanner("Serve this folder over http:// (not opened as a local file) so it can read .env — e.g. `python serve.py` in the project root. (" + err.message + ")");
+  });
+
+  var map, data, tip = document.getElementById("tip");
+
+  function initMap(token){
+    mapboxgl.accessToken = token;
+    map = new mapboxgl.Map({
+      container: "map",
+      style: "mapbox://styles/mapbox/dark-v11",
+      center: CENTER,
+      zoom: 15.6,
+      pitch: 60,
+      bearing: 308,
+      antialias: true,
+      attributionControl: true
+    });
+    map.addControl(new mapboxgl.NavigationControl({visualizePitch: true}), "top-right");
+
+    map.on("error", function(e){
+      if(e && e.error && /access token|unauthorized|401|403|forbidden/i.test(e.error.message || "")){
+        showSetupBanner("Mapbox rejected this token or style: " + e.error.message);
+      }
+    });
+
+    map.on("load", function(){
+      document.getElementById("setupBanner").hidden = true;
+      fetch("./data/underground.json").then(function(r){ return r.json(); }).then(function(d){
+        data = d;
+        build();
+      });
+    });
+  }
+
+  function addGlowLine(id, source, width){
+    map.addLayer({
+      id: id + "-glow", type: "line", source: source,
+      layout: {"line-z-offset": ["get", "depth"], "line-elevation-reference": "ground", "line-cap": "round", "line-join": "round"},
+      paint: {"line-color": ["get", "color"], "line-width": width * 3.2, "line-opacity": 0.16, "line-blur": 2}
+    });
+    map.addLayer({
+      id: id + "-core", type: "line", source: source,
+      layout: {"line-z-offset": ["get", "depth"], "line-elevation-reference": "ground", "line-cap": "round", "line-join": "round"},
+      paint: {"line-color": ["get", "color"], "line-width": width, "line-opacity": 0.92, "line-emissive-strength": 1}
+    });
+  }
+
+  function build(){
+    // Buildings: translucent silhouettes so the buried networks stay legible through them.
+    map.addLayer({
+      id: "buildings-3d", type: "fill-extrusion", source: "composite", "source-layer": "building",
+      minzoom: 14,
+      filter: ["!=", ["get", "type"], "building:part"],
+      paint: {
+        "fill-extrusion-color": "#0E1620",
+        "fill-extrusion-height": ["coalesce", ["get", "height"], 20],
+        "fill-extrusion-base": ["coalesce", ["get", "min_height"], 0],
+        "fill-extrusion-opacity": 0.55,
+        "fill-extrusion-emissive-strength": 0.3
+      }
+    });
+
+    map.addSource("water", {type: "geojson", data: data.water});
+    map.addSource("storm", {type: "geojson", data: data.storm});
+    map.addSource("subway", {type: "geojson", data: data.subway});
+    map.addSource("fiber", {type: "geojson", data: data.fiber});
+    map.addSource("fiber_nodes", {type: "geojson", data: data.fiber_nodes});
+
+    addGlowLine("water", "water", 1.6);
+    addGlowLine("storm", "storm", 1.4);
+    addGlowLine("fiber", "fiber", 1.2);
+    addGlowLine("subway", "subway", 2.6);
+
+    map.addLayer({
+      id: "fiber-nodes", type: "circle", source: "fiber_nodes",
+      layout: {},
+      paint: {
+        "circle-radius": 5, "circle-color": "#3DD9EB", "circle-opacity": 0.95,
+        "circle-stroke-color": "#05080C", "circle-stroke-width": 1.5
+      }
+    });
+
+    LAYERS.forEach(function(name){
+      [name + "-glow", name + "-core"].forEach(function(id){
+        map.on("mouseenter", id, function(){ map.getCanvas().style.cursor = "pointer"; });
+        map.on("mouseleave", id, function(){ map.getCanvas().style.cursor = ""; tip.style.opacity = 0; });
+        map.on("mousemove", id, function(e){ showTip(e, name); });
+      });
+    });
+    map.on("mouseenter", "fiber-nodes", function(){ map.getCanvas().style.cursor = "pointer"; });
+    map.on("mouseleave", "fiber-nodes", function(){ map.getCanvas().style.cursor = ""; tip.style.opacity = 0; });
+    map.on("mousemove", "fiber-nodes", function(e){
+      var p = e.features[0].properties;
+      showTipHTML(e, "<b>" + p.name + "</b><div class=\"m\">Carrier hotel · fiber node</div>");
+    });
+
+    setupControls();
+  }
+
+  function showTip(e, layer){
+    var p = e.features[0].properties;
+    var html;
+    if(layer === "subway") html = "<b>" + p.line + "</b><div class=\"m\">" + p.routes + " · underground</div>";
+    else if(layer === "fiber") html = "<b>Fiber backbone</b><div class=\"m\">schematic link</div>";
+    else html = "<b>" + (p.name || "Unnamed street") + "</b><div class=\"m\">" + (layer === "water" ? "water main" : "storm/sewer") + " · schematic</div>";
+    showTipHTML(e, html);
+  }
+  function showTipHTML(e, html){
+    tip.innerHTML = html;
+    tip.style.opacity = 1;
+    tip.style.left = Math.min(e.originalEvent.clientX + 14, innerWidth - 300) + "px";
+    tip.style.top = Math.min(e.originalEvent.clientY + 14, innerHeight - 80) + "px";
+  }
+
+  function setupControls(){
+    document.querySelectorAll(".legend .row").forEach(function(row){
+      var name = row.dataset.layer, box = row.querySelector("input");
+      row.addEventListener("click", function(e){
+        if(e.target !== box) box.checked = !box.checked;
+        var on = box.checked;
+        row.classList.toggle("off", !on);
+        [name + "-glow", name + "-core"].forEach(function(id){
+          map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+        });
+        if(name === "fiber") map.setLayoutProperty("fiber-nodes", "visibility", on ? "visible" : "none");
+      });
+    });
+    document.getElementById("pitch").addEventListener("input", function(e){ map.setPitch(+e.target.value); });
+    document.getElementById("rot").addEventListener("input", function(e){ map.setBearing(+e.target.value); });
+  }
+</script>
+</body>
+</html>
