@@ -1,0 +1,1295 @@
+{
+ "proj": {
+  "lat0": 35.681,
+  "lon0": 139.767,
+  "klat": 6300.0,
+  "klon": 5117.345048534269
+ },
+ "bbox": {
+  "south": 35.6324892,
+  "north": 35.7883529,
+  "west": 139.6128678,
+  "east": 139.9588877
+ },
+ "stations": {
+  "Shibuya": {
+   "name": "Shibuya",
+   "gx": -330.4755845618587,
+   "gy": 138.31230000000048,
+   "sx": -117.925,
+   "sy": 44.385
+  },
+  "Omote-sando": {
+   "name": "Omote-sando",
+   "gx": -279.01624506642503,
+   "gy": 100.12211999999039,
+   "sx": -99.54,
+   "sy": 26.0
+  },
+  "Gaiemmae": {
+   "name": "Gaiemmae",
+   "gx": -251.66233000030277,
+   "gy": 65.80286999997469,
+   "sx": -91.925,
+   "sy": 44.385
+  },
+  "Aoyama-itchome": {
+   "name": "Aoyama-itchome",
+   "gx": -220.42605582408314,
+   "gy": 52.1819550000032,
+   "sx": -73.54,
+   "sy": 26.0
+  },
+  "Akasaka-mitsuke": {
+   "name": "Akasaka-mitsuke",
+   "gx": -150.82402235004926,
+   "gy": 29.449665000026926,
+   "sx": -78.0,
+   "sy": 52.0
+  },
+  "Tameike-sanno": {
+   "name": "Tameike-sanno",
+   "gx": -129.50388354146193,
+   "gy": 54.84937500001905,
+   "sx": -70.385,
+   "sy": 70.385
+  },
+  "Toranomon": {
+   "name": "Toranomon",
+   "gx": -86.93857502952443,
+   "gy": 68.35499999998618,
+   "sx": -44.385,
+   "sy": 70.385
+  },
+  "Shimbashi": {
+   "name": "Shimbashi",
+   "gx": -41.57177597077137,
+   "gy": 86.7566699999827,
+   "sx": -18.385,
+   "sy": 70.385
+  },
+  "Ginza": {
+   "name": "Ginza",
+   "gx": -14.84865897108871,
+   "gy": 55.65818999997347,
+   "sx": 0.0,
+   "sy": 52.0
+  },
+  "Kyobashi": {
+   "name": "Kyobashi",
+   "gx": 15.586921283421667,
+   "gy": 26.686169999985054,
+   "sx": 0.0,
+   "sy": 36.77
+  },
+  "Nihombashi": {
+   "name": "Nihombashi",
+   "gx": 35.48136776118899,
+   "gy": -7.440614999997308,
+   "sx": 18.385,
+   "sy": 18.385
+  },
+  "Mitsukoshimae": {
+   "name": "Mitsukoshimae",
+   "gx": 32.389979617495015,
+   "gy": -31.3821899999823,
+   "sx": 26.0,
+   "sy": -0.0
+  },
+  "Kanda": {
+   "name": "Kanda",
+   "gx": 19.562074917035137,
+   "gy": -80.03205000000406,
+   "sx": 26.0,
+   "sy": -26.0
+  },
+  "Suehirocho": {
+   "name": "Suehirocho",
+   "gx": 23.82328813889575,
+   "gy": -138.2440500000385,
+   "sx": 26.0,
+   "sy": -52.0
+  },
+  "Ueno-hirokoji": {
+   "name": "Ueno-hirokoji",
+   "gx": 30.5428739221486,
+   "gy": -169.03845000000075,
+   "sx": 26.0,
+   "sy": -78.0
+  },
+  "Ueno": {
+   "name": "Ueno",
+   "gx": 50.432714789500224,
+   "gy": -193.96377000004463,
+   "sx": 44.385,
+   "sy": -96.385
+  },
+  "Inaricho": {
+   "name": "Inaricho",
+   "gx": 80.24611117516396,
+   "gy": -191.54016000001306,
+   "sx": 70.385,
+   "sy": -96.385
+  },
+  "Tawaramachi": {
+   "name": "Tawaramachi",
+   "gx": 121.65259690079048,
+   "gy": -182.07378000000034,
+   "sx": 96.385,
+   "sy": -96.385
+  },
+  "Asakusa": {
+   "name": "Asakusa",
+   "gx": 157.61473922932623,
+   "gy": -188.0682299999961,
+   "sx": 122.385,
+   "sy": -96.385
+  },
+  "Ogikubo": {
+   "name": "Ogikubo",
+   "gx": -752.2788910012836,
+   "gy": -146.91033000001212,
+   "sx": -362.695,
+   "sy": -55.155
+  },
+  "Minami-asagaya": {
+   "name": "Minami-asagaya",
+   "gx": -671.8060814405475,
+   "gy": -116.01828000002783,
+   "sx": -336.695,
+   "sy": -55.155
+  },
+  "Shin-koenji": {
+   "name": "Shin-koenji",
+   "gx": -605.4356513646488,
+   "gy": -106.38369000001902,
+   "sx": -310.695,
+   "sy": -55.155
+  },
+  "Higashi-koenji": {
+   "name": "Higashi-koenji",
+   "gx": -556.9585299853372,
+   "gy": -107.04833999999721,
+   "sx": -284.695,
+   "sy": -55.155
+  },
+  "Shin-nakano": {
+   "name": "Shin-nakano",
+   "gx": -503.33335948725335,
+   "gy": -103.81139999999576,
+   "sx": -258.695,
+   "sy": -55.155
+  },
+  "Nakano-sakaue": {
+   "name": "Nakano-sakaue",
+   "gx": -435.39599835728995,
+   "gy": -101.67979499999689,
+   "sx": -232.695,
+   "sy": -55.155
+  },
+  "Nishi-shinjuku": {
+   "name": "Nishi-shinjuku",
+   "gx": -379.74845309609896,
+   "gy": -84.6827100000084,
+   "sx": -206.695,
+   "sy": -55.155
+  },
+  "Shinjuku": {
+   "name": "Shinjuku",
+   "gx": -339.86898313291033,
+   "gy": -71.21330999999458,
+   "sx": -180.695,
+   "sy": -55.155
+  },
+  "Shinjuku-sanchome": {
+   "name": "Shinjuku-sanchome",
+   "gx": -319.94562365537183,
+   "gy": -62.88754499999385,
+   "sx": -162.31,
+   "sy": -36.77
+  },
+  "Shinjuku-gyoemmae": {
+   "name": "Shinjuku-gyoemmae",
+   "gx": -287.88033958134645,
+   "gy": -47.827080000030975,
+   "sx": -143.925,
+   "sy": -18.385
+  },
+  "Yotsuya-sanchome": {
+   "name": "Yotsuya-sanchome",
+   "gx": -237.58553724078877,
+   "gy": -44.16867000002824,
+   "sx": -117.925,
+   "sy": -18.385
+  },
+  "Yotsuya": {
+   "name": "Yotsuya",
+   "gx": -190.8332170101525,
+   "gy": -26.021835000032922,
+   "sx": -91.925,
+   "sy": -18.385
+  },
+  "Kokkai-gijidomae": {
+   "name": "Kokkai-gijidomae",
+   "gx": -115.2303288649504,
+   "gy": 43.11814499999471,
+   "sx": -52.0,
+   "sy": 52.0
+  },
+  "Kasumigaseki": {
+   "name": "Kasumigaseki",
+   "gx": -77.49383242971604,
+   "gy": 46.910009999982805,
+   "sx": -26.0,
+   "sy": 52.0
+  },
+  "Tokyo": {
+   "name": "Tokyo",
+   "gx": -10.802715397379579,
+   "gy": -6.616890000017861,
+   "sx": 0.0,
+   "sy": 26.0
+  },
+  "Otemachi": {
+   "name": "Otemachi",
+   "gx": -8.751811435684395,
+   "gy": -32.89781250002335,
+   "sx": 0.0,
+   "sy": 0.0
+  },
+  "Awajicho": {
+   "name": "Awajicho",
+   "gx": 2.3386266872388877,
+   "gy": -89.01207000001818,
+   "sx": 0.0,
+   "sy": -26.0
+  },
+  "Ochanomizu": {
+   "name": "Ochanomizu",
+   "gx": -14.980004160481586,
+   "gy": -123.21162000002275,
+   "sx": -18.385,
+   "sy": -44.385
+  },
+  "Hongo-sanchome": {
+   "name": "Hongo-sanchome",
+   "gx": -35.3055869588084,
+   "gy": -160.55738999999818,
+   "sx": -36.77,
+   "sy": -62.77
+  },
+  "Korakuen": {
+   "name": "Korakuen",
+   "gx": -79.42068341882499,
+   "gy": -168.65131500002022,
+   "sx": -62.77,
+   "sy": -62.77
+  },
+  "Myogadani": {
+   "name": "Myogadani",
+   "gx": -153.92666865290886,
+   "gy": -227.9447100000013,
+   "sx": -81.155,
+   "sy": -81.155
+  },
+  "Shin-otsuka": {
+   "name": "Shin-otsuka",
+   "gx": -189.79772223960705,
+   "gy": -282.028320000002,
+   "sx": -99.54,
+   "sy": -99.54
+  },
+  "池袋": {
+   "name": "池袋",
+   "gx": -282.8238909388861,
+   "gy": -309.19833000000096,
+   "sx": -125.54,
+   "sy": -99.54
+  },
+  "Nakano-shimbashi": {
+   "name": "Nakano-shimbashi",
+   "gx": -477.04351103493747,
+   "gy": -69.28992000003404,
+   "sx": -251.08,
+   "sy": -36.77
+  },
+  "Nakano-fujimicho": {
+   "name": "Nakano-fujimicho",
+   "gx": -511.6833314028962,
+   "gy": -60.06924000002769,
+   "sx": -277.08,
+   "sy": -36.77
+  },
+  "Honancho": {
+   "name": "Honancho",
+   "gx": -559.5709346325633,
+   "gy": -15.563519999999897,
+   "sx": -295.465,
+   "sy": -18.385
+  },
+  "Naka-meguro": {
+   "name": "Naka-meguro",
+   "gx": -349.2521470138908,
+   "gy": 232.4895299999774,
+   "sx": -125.54,
+   "sy": 114.77
+  },
+  "Ebisu": {
+   "name": "Ebisu",
+   "gx": -298.71836465964634,
+   "gy": 214.27874999997343,
+   "sx": -99.54,
+   "sy": 114.77
+  },
+  "Hiro-o": {
+   "name": "Hiro-o",
+   "gx": -229.35991680986038,
+   "gy": 182.21553000000057,
+   "sx": -81.155,
+   "sy": 96.385
+  },
+  "Roppongi": {
+   "name": "Roppongi",
+   "gx": -182.60938764995748,
+   "gy": 114.3134999999809,
+   "sx": -62.77,
+   "sy": 78.0
+  },
+  "Kamiyacho": {
+   "name": "Kamiyacho",
+   "gx": -112.37996767284109,
+   "gy": 113.36471999999489,
+   "sx": -44.385,
+   "sy": 96.385
+  },
+  "Toranomon Hills": {
+   "name": "Toranomon Hills",
+   "gx": -98.14760762377897,
+   "gy": 85.09346999997405,
+   "sx": -26.0,
+   "sy": 78.0
+  },
+  "Hibiya": {
+   "name": "Hibiya",
+   "gx": -39.22317046077121,
+   "gy": 43.460549999989695,
+   "sx": -18.385,
+   "sy": 44.385
+  },
+  "Higashi-Ginza": {
+   "name": "Higashi-Ginza",
+   "gx": -0.055267326442811,
+   "gy": 70.86743999998149,
+   "sx": 18.385,
+   "sy": 70.385
+  },
+  "Tsukiji": {
+   "name": "Tsukiji",
+   "gx": 28.57218434401757,
+   "gy": 81.26369999998317,
+   "sx": 44.385,
+   "sy": 70.385
+  },
+  "Hatchobori": {
+   "name": "Hatchobori",
+   "gx": 51.321853491765296,
+   "gy": 37.68722999998175,
+   "sx": 62.77,
+   "sy": 52.0
+  },
+  "Kayabacho": {
+   "name": "Kayabacho",
+   "gx": 65.07318310617067,
+   "gy": 10.936169999999379,
+   "sx": 81.155,
+   "sy": 33.615
+  },
+  "Ningyocho": {
+   "name": "Ningyocho",
+   "gx": 78.86698668457528,
+   "gy": -32.499180000009176,
+   "sx": 81.155,
+   "sy": 7.615
+  },
+  "Kodemmacho": {
+   "name": "Kodemmacho",
+   "gx": 58.50097686029258,
+   "gy": -61.36200000000471,
+   "sx": 62.77,
+   "sy": -10.77
+  },
+  "Akihabara": {
+   "name": "Akihabara",
+   "gx": 43.41350845377221,
+   "gy": -110.36150999999421,
+   "sx": 44.385,
+   "sy": -44.385
+  },
+  "Naka-okachimachi": {
+   "name": "Naka-okachimachi",
+   "gx": 46.76127558444858,
+   "gy": -161.1300600000206,
+   "sx": 44.385,
+   "sy": -70.385
+  },
+  "Iriya": {
+   "name": "Iriya",
+   "gx": 89.91328770634823,
+   "gy": -250.32357000001042,
+   "sx": 62.77,
+   "sy": -114.77
+  },
+  "Minowa": {
+   "name": "Minowa",
+   "gx": 124.21178115961702,
+   "gy": -305.9658000000063,
+   "sx": 88.77,
+   "sy": -114.77
+  },
+  "Minami-senju": {
+   "name": "Minami-senju",
+   "gx": 162.55911801533213,
+   "gy": -323.4344400000218,
+   "sx": 81.155,
+   "sy": -107.155
+  },
+  "Kita-Senju": {
+   "name": "Kita-Senju",
+   "gx": 193.72451696254672,
+   "gy": -432.2417400000276,
+   "sx": 81.155,
+   "sy": -133.155
+  },
+  "Nakano": {
+   "name": "Nakano",
+   "gx": -519.222715862978,
+   "gy": -156.32505000000307,
+   "sx": -177.54,
+   "sy": -73.54
+  },
+  "Ochiai": {
+   "name": "Ochiai",
+   "gx": -414.9527166229986,
+   "gy": -187.03692000003045,
+   "sx": -151.54,
+   "sy": -73.54
+  },
+  "Takadanobaba": {
+   "name": "Takadanobaba",
+   "gx": -317.1725343735621,
+   "gy": -204.10110000001964,
+   "sx": -125.54,
+   "sy": -73.54
+  },
+  "Waseda": {
+   "name": "Waseda",
+   "gx": -233.9194712480827,
+   "gy": -156.29922000001457,
+   "sx": -107.155,
+   "sy": -55.155
+  },
+  "Kagurazaka": {
+   "name": "Kagurazaka",
+   "gx": -167.72507784172916,
+   "gy": -144.22778999999863,
+   "sx": -81.155,
+   "sy": -55.155
+  },
+  "Iidabashi": {
+   "name": "Iidabashi",
+   "gx": -115.50205988703964,
+   "gy": -129.7949100000359,
+   "sx": -55.155,
+   "sy": -55.155
+  },
+  "Kudanshita": {
+   "name": "Kudanshita",
+   "gx": -82.28460557516232,
+   "gy": -91.92172499997753,
+   "sx": -36.77,
+   "sy": -36.77
+  },
+  "Takebashi": {
+   "name": "Takebashi",
+   "gx": -42.3245374273719,
+   "gy": -57.51207000000207,
+   "sx": -18.385,
+   "sy": -18.385
+  },
+  "茅場町": {
+   "name": "茅場町",
+   "gx": 63.604505077313306,
+   "gy": 4.4144099999741115,
+   "sx": 36.77,
+   "sy": 36.77
+  },
+  "Monzen-nakacho": {
+   "name": "Monzen-nakacho",
+   "gx": 143.6873729452303,
+   "gy": 54.74762999997154,
+   "sx": 55.155,
+   "sy": 55.155
+  },
+  "木場": {
+   "name": "木場",
+   "gx": 202.34852270563212,
+   "gy": 72.76247999996883,
+   "sx": 81.155,
+   "sy": 55.155
+  },
+  "Toyocho": {
+   "name": "Toyocho",
+   "gx": 258.30003826284036,
+   "gy": 71.67384000000467,
+   "sx": 107.155,
+   "sy": 55.155
+  },
+  "Minami-sunamachi": {
+   "name": "Minami-sunamachi",
+   "gx": 331.9626850329606,
+   "gy": 79.4625299999737,
+   "sx": 133.155,
+   "sy": 55.155
+  },
+  "Nishi-kasai": {
+   "name": "Nishi-kasai",
+   "gx": 472.4271540667035,
+   "gy": 103.3439399999942,
+   "sx": 159.155,
+   "sy": 55.155
+  },
+  "Kasai": {
+   "name": "Kasai",
+   "gx": 540.8742027633485,
+   "gy": 109.14497999996797,
+   "sx": 185.155,
+   "sy": 55.155
+  },
+  "Urayasu": {
+   "name": "Urayasu",
+   "gx": 644.679035338398,
+   "gy": 95.46200999996515,
+   "sx": 211.155,
+   "sy": 55.155
+  },
+  "Minami-gyotoku": {
+   "name": "Minami-gyotoku",
+   "gx": 692.1905137069292,
+   "gy": 52.018469999995176,
+   "sx": 229.54,
+   "sy": 36.77
+  },
+  "Gyotoku": {
+   "name": "Gyotoku",
+   "gx": 754.6564095109095,
+   "gy": -11.813760000003981,
+   "sx": 247.925,
+   "sy": 18.385
+  },
+  "Myoden": {
+   "name": "Myoden",
+   "gx": 805.0402536552615,
+   "gy": -64.0508400000023,
+   "sx": 266.31,
+   "sy": 0.0
+  },
+  "Baraki-nakayama": {
+   "name": "Baraki-nakayama",
+   "gx": 893.5345015795396,
+   "gy": -139.58532000000048,
+   "sx": 284.695,
+   "sy": -18.385
+  },
+  "Nishi-Funabashi": {
+   "name": "Nishi-Funabashi",
+   "gx": 981.9555714696048,
+   "gy": -165.77190000001139,
+   "sx": 310.695,
+   "sy": -18.385
+  },
+  "Yoyogi-Uehara": {
+   "name": "Yoyogi-Uehara",
+   "gx": -446.36912134499545,
+   "gy": 75.43115999999941,
+   "sx": -169.925,
+   "sy": 7.615
+  },
+  "Yoyogi-koen": {
+   "name": "Yoyogi-koen",
+   "gx": -393.4209755967814,
+   "gy": 75.16341000000395,
+   "sx": -143.925,
+   "sy": 7.615
+  },
+  "明治神宮前〈原宿〉": {
+   "name": "明治神宮前〈原宿〉",
+   "gx": -320.42665409002853,
+   "gy": 75.57668999999905,
+   "sx": -117.925,
+   "sy": 7.615
+  },
+  "Nogizaka": {
+   "name": "Nogizaka",
+   "gx": -208.32199958074347,
+   "gy": 90.03581999998502,
+   "sx": -88.77,
+   "sy": 52.0
+  },
+  "Akasaka": {
+   "name": "Akasaka",
+   "gx": -157.205351625459,
+   "gy": 55.51559999999327,
+   "sx": -70.385,
+   "sy": 33.615
+  },
+  "Nijubashimae 'Marunouchi'": {
+   "name": "Nijubashimae 'Marunouchi'",
+   "gx": -27.529269423083228,
+   "gy": 4.180679999973336,
+   "sx": -18.385,
+   "sy": 18.385
+  },
+  "Shin-ochanomizu": {
+   "name": "Shin-ochanomizu",
+   "gx": -7.711838988160077,
+   "gy": -102.12489000002805,
+   "sx": 18.385,
+   "sy": -18.385
+  },
+  "Yushima": {
+   "name": "Yushima",
+   "gx": 15.003032213287293,
+   "gy": -165.9023100000134,
+   "sx": 18.385,
+   "sy": -44.385
+  },
+  "Nezu": {
+   "name": "Nezu",
+   "gx": -6.539966971950104,
+   "gy": -229.02516000000404,
+   "sx": 18.385,
+   "sy": -70.385
+  },
+  "Sendagi": {
+   "name": "Sendagi",
+   "gx": -19.081556216998326,
+   "gy": -280.6467300000165,
+   "sx": 18.385,
+   "sy": -96.385
+  },
+  "Nishi-Nippori": {
+   "name": "Nishi-Nippori",
+   "gx": 1.1324684592030334,
+   "gy": -324.944550000032,
+   "sx": 36.77,
+   "sy": -114.77
+  },
+  "Machiya": {
+   "name": "Machiya",
+   "gx": 66.93999057987511,
+   "gy": -385.4472300000218,
+   "sx": 55.155,
+   "sy": -133.155
+  },
+  "Ayase": {
+   "name": "Ayase",
+   "gx": 296.10442480885143,
+   "gy": -511.3955700000197,
+   "sx": 99.54,
+   "sy": -151.54
+  },
+  "Wakoshi": {
+   "name": "Wakoshi",
+   "gx": -788.7476504896542,
+   "gy": -676.3232700000138,
+   "sx": -283.39,
+   "sy": -257.39
+  },
+  "Chikatetsu-narimasu": {
+   "name": "Chikatetsu-narimasu",
+   "gx": -694.2502450889999,
+   "gy": -602.9352000000308,
+   "sx": -265.005,
+   "sy": -239.005
+  },
+  "Chikatetsu-akatsuka": {
+   "name": "Chikatetsu-akatsuka",
+   "gx": -628.5752622050702,
+   "gy": -560.517300000005,
+   "sx": -246.62,
+   "sy": -220.62
+  },
+  "Heiwadai": {
+   "name": "Heiwadai",
+   "gx": -577.0021470713582,
+   "gy": -483.17346000003596,
+   "sx": -228.235,
+   "sy": -202.235
+  },
+  "Hikawadai": {
+   "name": "Hikawadai",
+   "gx": -521.5674833642014,
+   "gy": -433.8186300000125,
+   "sx": -209.85,
+   "sy": -183.85
+  },
+  "Kotake-mukaihara": {
+   "name": "Kotake-mukaihara",
+   "gx": -441.79114446452854,
+   "gy": -390.14451000003373,
+   "sx": -191.465,
+   "sy": -165.465
+  },
+  "Senkawa": {
+   "name": "Senkawa",
+   "gx": -396.60933742927836,
+   "gy": -360.9270000000116,
+   "sx": -173.08,
+   "sy": -147.08
+  },
+  "Kanamecho": {
+   "name": "Kanamecho",
+   "gx": -349.4384183736526,
+   "gy": -329.36809500000095,
+   "sx": -154.695,
+   "sy": -128.695
+  },
+  "Ikebukuro": {
+   "name": "Ikebukuro",
+   "gx": -294.9514869693605,
+   "gy": -311.63926500003356,
+   "sx": -128.695,
+   "sy": -128.695
+  },
+  "Higashi-ikebukuro": {
+   "name": "Higashi-ikebukuro",
+   "gx": -242.61077007841553,
+   "gy": -281.61378000003697,
+   "sx": -110.31,
+   "sy": -110.31
+  },
+  "Gokokuji": {
+   "name": "Gokokuji",
+   "gx": -202.07986209053516,
+   "gy": -240.05142000002664,
+   "sx": -91.925,
+   "sy": -91.925
+  },
+  "Edogawabashi": {
+   "name": "Edogawabashi",
+   "gx": -170.91523074495956,
+   "gy": -179.9884800000278,
+   "sx": -73.54,
+   "sy": -73.54
+  },
+  "Ichigaya": {
+   "name": "Ichigaya",
+   "gx": -154.85495504472547,
+   "gy": -74.59263000000362,
+   "sx": -73.54,
+   "sy": -36.77
+  },
+  "Kojimachi": {
+   "name": "Kojimachi",
+   "gx": -150.07944864533118,
+   "gy": -19.090260000030668,
+   "sx": -73.54,
+   "sy": -10.77
+  },
+  "Nagatacho": {
+   "name": "Nagatacho",
+   "gx": -139.19263821093787,
+   "gy": 17.30063999999203,
+   "sx": -55.155,
+   "sy": 7.615
+  },
+  "Sakuradamon": {
+   "name": "Sakuradamon",
+   "gx": -78.36395166620723,
+   "gy": 22.313340000004445,
+   "sx": -29.155,
+   "sy": 7.615
+  },
+  "Yurakucho": {
+   "name": "Yurakucho",
+   "gx": -24.81400614037956,
+   "gy": 31.36202999997053,
+   "sx": -3.155,
+   "sy": 7.615
+  },
+  "Ginza-itchome": {
+   "name": "Ginza-itchome",
+   "gx": 0.2896417297138943,
+   "gy": 41.714820000001396,
+   "sx": 22.845,
+   "sy": 7.615
+  },
+  "Shintomicho": {
+   "name": "Shintomicho",
+   "gx": 32.89992305148661,
+   "gy": 65.20247999998645,
+   "sx": 41.23,
+   "sy": 26.0
+  },
+  "Tsukishima": {
+   "name": "Tsukishima",
+   "gx": 90.9147521322323,
+   "gy": 103.51088999997557,
+   "sx": 59.615,
+   "sy": 44.385
+  },
+  "Toyosu": {
+   "name": "Toyosu",
+   "gx": 149.6823426695785,
+   "gy": 163.2909599999813,
+   "sx": 78.0,
+   "sy": 62.77
+  },
+  "Tatsumi": {
+   "name": "Tatsumi",
+   "gx": 223.85211833415346,
+   "gy": 223.50383999998655,
+   "sx": 96.385,
+   "sy": 81.155
+  },
+  "Shin-kiba": {
+   "name": "Shin-kiba",
+   "gx": 305.2516790831374,
+   "gy": 220.66127999998315,
+   "sx": 122.385,
+   "sy": 81.155
+  },
+  "Oshiage (SKYTREE)": {
+   "name": "Oshiage (SKYTREE)",
+   "gx": 237.320458767304,
+   "gy": -182.35035000000934,
+   "sx": 96.385,
+   "sy": -70.385
+  },
+  "Kinshicho": {
+   "name": "Kinshicho",
+   "gx": 246.13662081697123,
+   "gy": -96.65585999999493,
+   "sx": 96.385,
+   "sy": -44.385
+  },
+  "Sumiyoshi": {
+   "name": "Sumiyoshi",
+   "gx": 249.09342278602492,
+   "gy": -48.72357000003262,
+   "sx": 96.385,
+   "sy": -18.385
+  },
+  "Kiyosumi-shirakawa": {
+   "name": "Kiyosumi-shirakawa",
+   "gx": 164.98883344426312,
+   "gy": -6.471990000025585,
+   "sx": 78.0,
+   "sy": -0.0
+  },
+  "Suitengumae": {
+   "name": "Suitengumae",
+   "gx": 95.03063275476148,
+   "gy": -9.463860000028035,
+   "sx": 52.0,
+   "sy": -0.0
+  },
+  "Jimbocho": {
+   "name": "Jimbocho",
+   "gx": -51.53166463866181,
+   "gy": -93.67029000002134,
+   "sx": -26.0,
+   "sy": 0.0
+  },
+  "Hanzomon": {
+   "name": "Hanzomon",
+   "gx": -129.8695178452165,
+   "gy": -26.589150000015138,
+   "sx": -55.155,
+   "sy": -18.385
+  },
+  "Meguro": {
+   "name": "Meguro",
+   "gx": -262.6027019796058,
+   "gy": 305.6180399999711,
+   "sx": -107.155,
+   "sy": 185.155
+  },
+  "Shirokanedai": {
+   "name": "Shirokanedai",
+   "gx": -206.96692661190946,
+   "gy": 270.1635299999836,
+   "sx": -88.77,
+   "sy": 166.77
+  },
+  "Shirokane-takanawa": {
+   "name": "Shirokane-takanawa",
+   "gx": -168.24346489520406,
+   "gy": 239.73641999997142,
+   "sx": -70.385,
+   "sy": 148.385
+  },
+  "Azabu-juban": {
+   "name": "Azabu-juban",
+   "gx": -153.18311841728516,
+   "gy": 162.68426999996422,
+   "sx": -70.385,
+   "sy": 122.385
+  },
+  "Roppongi-itchome": {
+   "name": "Roppongi-itchome",
+   "gx": -143.5978194069616,
+   "gy": 101.05955999997818,
+   "sx": -70.385,
+   "sy": 96.385
+  },
+  "Todaimae": {
+   "name": "Todaimae",
+   "gx": -45.3795924213421,
+   "gy": -228.74229000001094,
+   "sx": -44.385,
+   "sy": -81.155
+  },
+  "Hon-komagome": {
+   "name": "Hon-komagome",
+   "gx": -68.36875331739652,
+   "gy": -275.65461000000585,
+   "sx": -62.77,
+   "sy": -99.54
+  },
+  "Komagome": {
+   "name": "Komagome",
+   "gx": -103.91178508646829,
+   "gy": -346.29588000003014,
+   "sx": -81.155,
+   "sy": -117.925
+  },
+  "Nishigahara": {
+   "name": "Nishigahara",
+   "gx": -127.33336163919566,
+   "gy": -409.608990000006,
+   "sx": -81.155,
+   "sy": -143.925
+  },
+  "Oji": {
+   "name": "Oji",
+   "gx": -151.22317526369983,
+   "gy": -459.52515000000886,
+   "sx": -99.54,
+   "sy": -162.31
+  },
+  "Oji-kamiya": {
+   "name": "Oji-kamiya",
+   "gx": -160.16931787759165,
+   "gy": -529.5087000000017,
+   "sx": -99.54,
+   "sy": -188.31
+  },
+  "Shimo": {
+   "name": "Shimo",
+   "gx": -176.66200923449867,
+   "gy": -610.3370700000006,
+   "sx": -99.54,
+   "sy": -214.31
+  },
+  "Akabane-iwabuchi": {
+   "name": "Akabane-iwabuchi",
+   "gx": -230.74722905247694,
+   "gy": -645.059520000028,
+   "sx": -117.925,
+   "sy": -232.695
+  },
+  "Zoshigaya": {
+   "name": "Zoshigaya",
+   "gx": -267.4104476526372,
+   "gy": -246.74075999999587,
+   "sx": -128.695,
+   "sy": -102.695
+  },
+  "Nishi-waseda": {
+   "name": "Nishi-waseda",
+   "gx": -296.4764557939005,
+   "gy": -169.58025000002053,
+   "sx": -128.695,
+   "sy": -76.695
+  },
+  "Higashi-shinjuku": {
+   "name": "Higashi-shinjuku",
+   "gx": -303.31578745116127,
+   "gy": -113.05035000003656,
+   "sx": -162.31,
+   "sy": -62.77
+  },
+  "Kita-sando": {
+   "name": "Kita-sando",
+   "gx": -314.73821333406994,
+   "gy": 15.862770000005355,
+   "sx": -162.31,
+   "sy": -10.77
+  },
+  "Meiji-jingumae 'Harajuku'": {
+   "name": "Meiji-jingumae 'Harajuku'",
+   "gx": -315.26222946705496,
+   "gy": 79.4051999999752,
+   "sx": -117.925,
+   "sy": 18.385
+  }
+ },
+ "lines": [
+  {
+   "code": "G",
+   "name": "Ginza",
+   "color": "#FF9500",
+   "stations": [
+    "Shibuya",
+    "Omote-sando",
+    "Gaiemmae",
+    "Aoyama-itchome",
+    "Akasaka-mitsuke",
+    "Tameike-sanno",
+    "Toranomon",
+    "Shimbashi",
+    "Ginza",
+    "Kyobashi",
+    "Nihombashi",
+    "Mitsukoshimae",
+    "Kanda",
+    "Suehirocho",
+    "Ueno-hirokoji",
+    "Ueno",
+    "Inaricho",
+    "Tawaramachi",
+    "Asakusa"
+   ]
+  },
+  {
+   "code": "M",
+   "name": "Marunouchi",
+   "color": "#F62E36",
+   "stations": [
+    "Ogikubo",
+    "Minami-asagaya",
+    "Shin-koenji",
+    "Higashi-koenji",
+    "Shin-nakano",
+    "Nakano-sakaue",
+    "Nishi-shinjuku",
+    "Shinjuku",
+    "Shinjuku-sanchome",
+    "Shinjuku-gyoemmae",
+    "Yotsuya-sanchome",
+    "Yotsuya",
+    "Akasaka-mitsuke",
+    "Kokkai-gijidomae",
+    "Kasumigaseki",
+    "Ginza",
+    "Tokyo",
+    "Otemachi",
+    "Awajicho",
+    "Ochanomizu",
+    "Hongo-sanchome",
+    "Korakuen",
+    "Myogadani",
+    "Shin-otsuka",
+    "池袋"
+   ]
+  },
+  {
+   "code": "M",
+   "name": "Marunouchi",
+   "color": "#F62E36",
+   "stations": [
+    "Nakano-sakaue",
+    "Nakano-shimbashi",
+    "Nakano-fujimicho",
+    "Honancho"
+   ]
+  },
+  {
+   "code": "H",
+   "name": "Hibiya",
+   "color": "#B5B5AC",
+   "stations": [
+    "Naka-meguro",
+    "Ebisu",
+    "Hiro-o",
+    "Roppongi",
+    "Kamiyacho",
+    "Toranomon Hills",
+    "Kasumigaseki",
+    "Hibiya",
+    "Ginza",
+    "Higashi-Ginza",
+    "Tsukiji",
+    "Hatchobori",
+    "Kayabacho",
+    "Ningyocho",
+    "Kodemmacho",
+    "Akihabara",
+    "Naka-okachimachi",
+    "Ueno",
+    "Iriya",
+    "Minowa",
+    "Minami-senju",
+    "Kita-Senju"
+   ]
+  },
+  {
+   "code": "T",
+   "name": "Tozai",
+   "color": "#009BBF",
+   "stations": [
+    "Nakano",
+    "Ochiai",
+    "Takadanobaba",
+    "Waseda",
+    "Kagurazaka",
+    "Iidabashi",
+    "Kudanshita",
+    "Takebashi",
+    "Otemachi",
+    "Nihombashi",
+    "茅場町",
+    "Monzen-nakacho",
+    "木場",
+    "Toyocho",
+    "Minami-sunamachi",
+    "Nishi-kasai",
+    "Kasai",
+    "Urayasu",
+    "Minami-gyotoku",
+    "Gyotoku",
+    "Myoden",
+    "Baraki-nakayama",
+    "Nishi-Funabashi"
+   ]
+  },
+  {
+   "code": "C",
+   "name": "Chiyoda",
+   "color": "#00BB85",
+   "stations": [
+    "Yoyogi-Uehara",
+    "Yoyogi-koen",
+    "明治神宮前〈原宿〉",
+    "Omote-sando",
+    "Nogizaka",
+    "Akasaka",
+    "Kokkai-gijidomae",
+    "Kasumigaseki",
+    "Hibiya",
+    "Nijubashimae 'Marunouchi'",
+    "Otemachi",
+    "Shin-ochanomizu",
+    "Yushima",
+    "Nezu",
+    "Sendagi",
+    "Nishi-Nippori",
+    "Machiya",
+    "Kita-Senju",
+    "Ayase"
+   ]
+  },
+  {
+   "code": "Y",
+   "name": "Yurakucho",
+   "color": "#C1A470",
+   "stations": [
+    "Wakoshi",
+    "Chikatetsu-narimasu",
+    "Chikatetsu-akatsuka",
+    "Heiwadai",
+    "Hikawadai",
+    "Kotake-mukaihara",
+    "Senkawa",
+    "Kanamecho",
+    "Ikebukuro",
+    "Higashi-ikebukuro",
+    "Gokokuji",
+    "Edogawabashi",
+    "Iidabashi",
+    "Ichigaya",
+    "Kojimachi",
+    "Nagatacho",
+    "Sakuradamon",
+    "Yurakucho",
+    "Ginza-itchome",
+    "Shintomicho",
+    "Tsukishima",
+    "Toyosu",
+    "Tatsumi",
+    "Shin-kiba"
+   ]
+  },
+  {
+   "code": "Z",
+   "name": "Hanzomon",
+   "color": "#8F76D6",
+   "stations": [
+    "Oshiage (SKYTREE)",
+    "Kinshicho",
+    "Sumiyoshi",
+    "Kiyosumi-shirakawa",
+    "Suitengumae",
+    "Mitsukoshimae",
+    "Otemachi",
+    "Jimbocho",
+    "Kudanshita",
+    "Hanzomon",
+    "Nagatacho",
+    "Aoyama-itchome",
+    "Omote-sando",
+    "Shibuya"
+   ]
+  },
+  {
+   "code": "N",
+   "name": "Namboku",
+   "color": "#00AC9B",
+   "stations": [
+    "Meguro",
+    "Shirokanedai",
+    "Shirokane-takanawa",
+    "Azabu-juban",
+    "Roppongi-itchome",
+    "Tameike-sanno",
+    "Nagatacho",
+    "Yotsuya",
+    "Ichigaya",
+    "Iidabashi",
+    "Korakuen",
+    "Todaimae",
+    "Hon-komagome",
+    "Komagome",
+    "Nishigahara",
+    "Oji",
+    "Oji-kamiya",
+    "Shimo",
+    "Akabane-iwabuchi"
+   ]
+  },
+  {
+   "code": "F",
+   "name": "Fukutoshin",
+   "color": "#9C5E31",
+   "stations": [
+    "Wakoshi",
+    "Chikatetsu-narimasu",
+    "Chikatetsu-akatsuka",
+    "Heiwadai",
+    "Hikawadai",
+    "Kotake-mukaihara",
+    "Senkawa",
+    "Kanamecho",
+    "Ikebukuro",
+    "Zoshigaya",
+    "Nishi-waseda",
+    "Higashi-shinjuku",
+    "Shinjuku-sanchome",
+    "Kita-sando",
+    "Meiji-jingumae 'Harajuku'",
+    "Shibuya"
+   ]
+  }
+ ]
+}

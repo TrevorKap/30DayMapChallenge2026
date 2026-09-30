@@ -1,0 +1,195 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tokyo Metro network</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0c16;
+    --card:#0d1020;
+    --border:rgba(140,170,255,0.14);
+    --ink:#f2f5ff;
+    --ink-soft:#7f8bb3;
+    --ink-dim:#3c4568;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;}
+  body{
+    background:
+      radial-gradient(ellipse 1400px 800px at 20% -10%, rgba(90,140,255,0.10), transparent 60%),
+      var(--bg);
+    height:100%;
+    display:flex; flex-direction:column;
+    font-family:"Manrope", ui-sans-serif, system-ui, sans-serif;
+  }
+  .hdr{ padding:22px 28px 10px; flex:none; }
+  h1{
+    font-family:"Sora", ui-sans-serif, system-ui, sans-serif;
+    font-weight:800; font-size:1.5rem; letter-spacing:-0.01em;
+    color:var(--ink); margin:0 0 6px;
+  }
+  .toggle{
+    font-family:"IBM Plex Mono", ui-monospace, monospace;
+    font-size:12px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--ink-dim); margin:0;
+  }
+  .toggle b{ font-weight:600; transition:color 0.15s linear; }
+  .map-wrap{ flex:1; min-height:0; min-width:0; }
+  svg{ display:block; width:100%; height:100%; }
+  .station{ fill:#0d1020; stroke:#e8ecff; stroke-width:1.6; }
+  .station.hub{ stroke-width:2.1; }
+  .lbl-pill rect{ rx:4; }
+  .lbl-pill text{
+    font-family:"IBM Plex Mono", ui-monospace, monospace;
+    font-weight:600; font-size:11px; fill:#fff; text-anchor:middle;
+  }
+  .credit{ font-size:11px; color:var(--ink-dim); text-align:right; padding:0 28px 14px; flex:none; }
+</style>
+
+<div class="hdr">
+  <h1>Tokyo Metro network</h1>
+  <p class="toggle"><b id="lbl-geo">GEOGRAPHIC</b> vs <b id="lbl-schem">SCHEMATIC</b></p>
+</div>
+<div class="map-wrap"><svg id="map"></svg></div>
+<p class="credit">real station data via OpenStreetMap / Overpass</p>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const PAD = 48;
+
+function fit(points, w, h, pad){
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  for(const p of points){
+    if(p.x<minX)minX=p.x; if(p.x>maxX)maxX=p.x;
+    if(p.y<minY)minY=p.y; if(p.y>maxY)maxY=p.y;
+  }
+  const cx=(minX+maxX)/2, cy=(minY+maxY)/2;
+  const scale = Math.min((w-2*pad)/(maxX-minX), (h-2*pad)/(maxY-minY));
+  return {cx, cy, scale};
+}
+
+Promise.all([
+  fetch("data/lines.json").then(r=>r.json()),
+  fetch("data/basemap.json").then(r=>r.json())
+]).then(([data, basemap])=>{
+  const stations = data.stations;
+  const names = Object.keys(stations);
+  const svg = document.getElementById("map");
+  const wrap = document.querySelector(".map-wrap");
+
+  let VB_W = 660, VB_H = 800;
+  let geoPx = {}, schemPx = {}, bmTL = {x:0,y:0}, bmBR = {x:0,y:0};
+
+  const px = (fitInfo, x, y) => ({
+    x: (x - fitInfo.cx) * fitInfo.scale + VB_W/2,
+    y: (y - fitInfo.cy) * fitInfo.scale + VB_H/2
+  });
+
+  function relayout(){
+    VB_W = wrap.clientWidth || 660;
+    VB_H = wrap.clientHeight || 800;
+    svg.setAttribute("viewBox", `0 0 ${VB_W} ${VB_H}`);
+
+    const gFit = fit(names.map(n=>({x:stations[n].gx,y:stations[n].gy})), VB_W, VB_H, PAD);
+    const sFit = fit(names.map(n=>({x:stations[n].sx,y:stations[n].sy})), VB_W, VB_H, PAD);
+    for(const n of names){
+      geoPx[n] = px(gFit, stations[n].gx, stations[n].gy);
+      schemPx[n] = px(sFit, stations[n].sx, stations[n].sy);
+    }
+    bmTL = px(gFit, basemap.gx0, basemap.gy0);
+    bmBR = px(gFit, basemap.gx1, basemap.gy1);
+    bmImg.setAttribute("x", bmTL.x); bmImg.setAttribute("y", bmTL.y);
+    bmImg.setAttribute("width", bmBR.x - bmTL.x); bmImg.setAttribute("height", bmBR.y - bmTL.y);
+  }
+
+  const degree = {};
+  for(const l of data.lines) for(const n of l.stations) degree[n] = (degree[n]||0)+1;
+
+  // basemap image, placed with the same gFit transform as the geographic
+  // station layout; only fades in as the morph approaches "geographic".
+  const bmImg = document.createElementNS(NS, "image");
+  bmImg.setAttribute("href", "data/basemap.png");
+  bmImg.setAttribute("preserveAspectRatio", "none");
+  svg.appendChild(bmImg);
+
+  // line polylines
+  const polylines = data.lines.map(l=>{
+    const pl = document.createElementNS(NS, "polyline");
+    pl.setAttribute("fill","none");
+    pl.setAttribute("stroke", l.color);
+    pl.setAttribute("stroke-width","4");
+    pl.setAttribute("stroke-linecap","round");
+    pl.setAttribute("stroke-linejoin","round");
+    pl.setAttribute("opacity","0.92");
+    svg.appendChild(pl);
+    return {pl, stations: l.stations};
+  });
+
+  // station dots (unique, drawn above lines)
+  const dots = {};
+  for(const n of names){
+    const c = document.createElementNS(NS, "circle");
+    c.setAttribute("r", degree[n] > 1 ? 4.2 : 2.6);
+    c.setAttribute("class", "station" + (degree[n] > 2 ? " hub" : ""));
+    svg.appendChild(c);
+    dots[n] = c;
+  }
+
+  // endpoint pill labels (first + last station of each line segment)
+  const pills = [];
+  for(const l of data.lines){
+    for(const n of [l.stations[0], l.stations[l.stations.length-1]]){
+      const g = document.createElementNS(NS,"g");
+      g.setAttribute("class","lbl-pill");
+      const rect = document.createElementNS(NS,"rect");
+      rect.setAttribute("width","20"); rect.setAttribute("height","16");
+      rect.setAttribute("rx","4"); rect.setAttribute("fill", l.color);
+      const text = document.createElementNS(NS,"text");
+      text.setAttribute("x","10"); text.setAttribute("y","11.5");
+      text.textContent = l.code;
+      g.appendChild(rect); g.appendChild(text);
+      svg.appendChild(g);
+      pills.push({g, name:n});
+    }
+  }
+
+  relayout();
+  new ResizeObserver(relayout).observe(wrap);
+
+  const lblGeo = document.getElementById("lbl-geo");
+  const lblSchem = document.getElementById("lbl-schem");
+  const CYCLE_MS = 4600;
+
+  function frame(now){
+    const t = (Math.sin((now / CYCLE_MS) * Math.PI * 2 - Math.PI/2) + 1) / 2; // 0..1..0, eased
+
+    for(const n of names){
+      const a = schemPx[n], b = geoPx[n];
+      const x = a.x + (b.x - a.x) * t;
+      const y = a.y + (b.y - a.y) * t;
+      const c = dots[n];
+      c.setAttribute("cx", x); c.setAttribute("cy", y);
+      dots[n]._x = x; dots[n]._y = y;
+    }
+    for(const {pl, stations: sn} of polylines){
+      pl.setAttribute("points", sn.map(n=>`${dots[n]._x},${dots[n]._y}`).join(" "));
+    }
+    for(const {g, name} of pills){
+      const cxp = dots[name]._x, cyp = dots[name]._y;
+      const dx = cxp - VB_W/2, dy = cyp - VB_H/2;
+      const len = Math.hypot(dx,dy) || 1;
+      const ox = cxp + dx/len*22 - 10, oy = cyp + dy/len*22 - 8;
+      g.setAttribute("transform", `translate(${ox},${oy})`);
+    }
+
+    bmImg.setAttribute("opacity", t);
+
+    lblSchem.style.color = `rgba(242,245,255,${1-t*0.82})`;
+    lblGeo.style.color = `rgba(242,245,255,${0.18+t*0.82})`;
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+});
+</script>
