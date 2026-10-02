@@ -1,0 +1,186 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Germany Rail Travel</title>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<style>
+  html,body{margin:0;padding:0;background:#05080b;overflow:hidden;height:100%;width:100%;}
+  body{display:flex;flex-direction:column;}
+  body,input,button{font-family:"SF Mono", Consolas, "IBM Plex Mono", monospace;}
+  header,footer{
+    flex:none;display:flex;align-items:center;justify-content:space-between;
+    gap:16px;padding:10px 28px;color:rgba(255,255,255,0.78);
+  }
+  header{min-height:40px;font-size:17px;letter-spacing:0.03em;}
+  header b{font-weight:700;color:#fff;}
+  footer{min-height:18px;font-size:11.5px;letter-spacing:0.02em;color:rgba(255,255,255,0.42);white-space:nowrap;}
+  #clock{font-weight:700;color:rgba(255,255,255,0.9);letter-spacing:0.06em;}
+  #frame{position:relative;flex:1 1 auto;min-height:0;}
+  #map,#fx{position:absolute;inset:0;width:100%;height:100%;}
+  #fx{pointer-events:none;}
+  #msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ff9a7a;font-size:14px;padding:30px;text-align:center;}
+</style>
+<header>
+  <span><b>Germany Rail Travel</b></span>
+  <span id="clock"></span>
+</header>
+<div id="frame">
+  <div id="map"></div>
+  <canvas id="fx"></canvas>
+</div>
+<footer>
+  <span>Thursday 1 October 2026 &middot; published timetable</span>
+  <span>Source: DB Fernverkehr &amp; Regio via gtfs.de</span>
+</footer>
+<script>
+// two complementary pairs on the color wheel (hue + 180deg = exact opposite)
+const HUE = {
+  high_speed: 195,  // azure
+  regional:   15,   // opposite of high_speed: orange-red
+  intercity:  285,  // violet
+  night:      105,  // opposite of intercity: yellow-green
+};
+function colorFor(cat, alpha){ return `hsla(${HUE[cat]},85%,62%,${alpha})`; }
+
+const DAY_LOOP_SECONDS = 60; // one full 24h cycle every 60s of real time
+const BG = "#05080b";
+const BOUNDS = [[5.6, 47.0], [15.4, 55.3]];
+
+const frame = document.getElementById("frame");
+const fx = document.getElementById("fx"), fctx = fx.getContext("2d");
+const clockEl = document.getElementById("clock");
+let map, width, height, dpr, trains = [], moving = false;
+
+function sizeFx(){
+  width = frame.clientWidth; height = frame.clientHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  fx.width = width * dpr; fx.height = height * dpr;
+  fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function pointAt(trip, tc){
+  const p = trip.p;
+  const t0 = p[0][0], t1 = p[p.length - 1][0];
+  let tt = tc;
+  if (!(t0 <= tt && tt <= t1)){
+    tt = tc + 1440;
+    if (!(t0 <= tt && tt <= t1)) return null;
+  }
+  for (let i = 1; i < p.length; i++){
+    if (tt <= p[i][0]){
+      const a = p[i - 1], b = p[i];
+      const f = a[0] === b[0] ? 0 : (tt - a[0]) / (b[0] - a[0]);
+      return [a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+    }
+  }
+  return null;
+}
+
+const t0Perf = performance.now();
+function tick(now){
+  const tc = ((now - t0Perf) / 1000 / DAY_LOOP_SECONDS) * 1440 % 1440;
+  clockEl.textContent =
+    String(Math.floor(tc / 60)).padStart(2, "0") + ":" + String(Math.floor(tc % 60)).padStart(2, "0");
+
+  // fade old frames to transparent (comet trails); wipe fully while the camera moves
+  fctx.globalCompositeOperation = "destination-out";
+  fctx.fillStyle = moving ? "rgba(0,0,0,1)" : "rgba(0,0,0,0.14)";
+  fctx.fillRect(0, 0, width, height);
+  fctx.globalCompositeOperation = "source-over";
+
+  for (const trip of trains){
+    const ll = pointAt(trip, tc);
+    if (!ll || ll[0] < 5.5 || ll[0] > 15.2 || ll[1] < 47.2 || ll[1] > 55.1) continue;
+    const xy = map.project(ll);
+    fctx.beginPath();
+    fctx.arc(xy.x, xy.y, trip.c === "high_speed" ? 2 : 1.4, 0, 6.283);
+    fctx.fillStyle = colorFor(trip.c, 0.95);
+    fctx.fill();
+  }
+  requestAnimationFrame(tick);
+}
+
+function initMap(token, states, tracks){
+  mapboxgl.accessToken = token;
+  map = new mapboxgl.Map({
+    container: "map",
+    style: "mapbox://styles/mapbox/satellite-v9",
+    bounds: BOUNDS,
+    pitch: 52,
+    maxPitch: 75,
+    attributionControl: false,
+    antialias: true,
+  });
+
+  map.on("style.load", () => {
+    map.setFog({color: BG, "high-color": BG, "horizon-blend": 0.08, "space-color": BG, "star-intensity": 0});
+
+    // mute the imagery so relief + trains carry the picture
+    map.setPaintProperty("satellite", "raster-saturation", -0.65);
+    map.setPaintProperty("satellite", "raster-brightness-max", 0.8);
+    map.setPaintProperty("satellite", "raster-contrast", 0.3);
+
+    map.addSource("dem", {type: "raster-dem", url: "mapbox://mapbox.mapbox-terrain-dem-v1", tileSize: 512, maxzoom: 14});
+    map.setTerrain({source: "dem", exaggeration: 3.5});
+    map.addLayer({
+      id: "relief", type: "hillshade", source: "dem",
+      paint: {
+        "hillshade-exaggeration": 1,
+        "hillshade-shadow-color": "#000000",
+        "hillshade-highlight-color": "#d8e2ea",
+        "hillshade-accent-color": "#000000",
+        "hillshade-illumination-direction": 315,
+      },
+    });
+
+    // dim everything outside Germany
+    map.addSource("countries", {type: "vector", url: "mapbox://mapbox.country-boundaries-v1"});
+    const wv = ["any", ["==", ["get", "worldview"], "all"], ["in", "US", ["get", "worldview"]]];
+    map.addLayer({
+      id: "outside", type: "fill", source: "countries", "source-layer": "country_boundaries",
+      filter: ["all", wv, ["!=", ["get", "iso_3166_1"], "DE"]],
+      paint: {"fill-color": BG, "fill-opacity": 0.72},
+    });
+    map.addLayer({
+      id: "de-outline", type: "line", source: "countries", "source-layer": "country_boundaries",
+      filter: ["all", wv, ["==", ["get", "iso_3166_1"], "DE"]],
+      paint: {"line-color": "#ffffff", "line-width": 1.6, "line-opacity": 0.9},
+    });
+
+    map.addSource("states", {type: "geojson", data: states});
+    map.addLayer({
+      id: "state-lines", type: "line", source: "states",
+      paint: {"line-color": "#ffffff", "line-width": 0.6, "line-opacity": 0.25},
+    });
+
+    map.addSource("tracks", {type: "geojson", data: tracks});
+    map.addLayer({
+      id: "tracks", type: "line", source: "tracks",
+      paint: {"line-color": "#cfe0ee", "line-width": 0.7, "line-opacity": 0.3},
+    });
+  });
+
+  map.on("movestart", () => { moving = true; });
+  map.on("moveend", () => { moving = false; });
+  map.on("resize", sizeFx);
+  map.once("load", () => {
+    map.resize(); sizeFx();
+    map.fitBounds(BOUNDS, {padding: 10, pitch: 52, bearing: 0, duration: 0});
+    requestAnimationFrame(tick);
+  });
+}
+
+Promise.all([
+  fetch("../.env", {cache: "no-store"}).then(r => r.text()),
+  fetch("data/germany_states.geojson").then(r => r.json()),
+  fetch("data/tracks.geojson").then(r => r.json()),
+  fetch("data/trains.json").then(r => r.json()),
+]).then(([env, states, tracks, data]) => {
+  const m = env.match(/^\s*MAPBOX_TOKEN\s*=\s*"?([^"\r\n]+)"?/m);
+  if (!m) throw new Error("MAPBOX_TOKEN not found in ../.env");
+  trains = data;
+  initMap(m[1].trim(), states, tracks);
+}).catch(err => {
+  frame.insertAdjacentHTML("beforeend", `<div id="msg">${err.message} — serve the repo root over http (python serve.py)</div>`);
+});
+</script>
