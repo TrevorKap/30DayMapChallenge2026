@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speedrun Transit Topology</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#e9ecef;--mut:#8b98a5;--dim:#5b6874;--acc:#e8b04a;--sea:#090d11;--land:#18202a;--bd:#263240;--panel:rgba(9,13,17,.93);--mono:'IBM Plex Mono',ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--sea);overflow:hidden;color:var(--ink);font:12px/1.45 'IBM Plex Sans',system-ui,sans-serif}
+svg{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}svg:active{cursor:grabbing}
+.sph{fill:var(--sea)}
+.land{fill:var(--land);stroke:var(--bd);stroke-width:.5;vector-effect:non-scaling-stroke}
+.line{fill:none;stroke-width:3;vector-effect:non-scaling-stroke;transition:opacity .2s}
+.lbl{font:500 10.5px 'IBM Plex Sans';letter-spacing:.14em;text-transform:uppercase;fill:var(--ink);paint-order:stroke;stroke:var(--sea);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+.lbl.sub{font:400 10px var(--mono);letter-spacing:.02em;fill:var(--mut);text-transform:none}
+.lbl.hub{font-size:9.5px;letter-spacing:.08em}
+.nd{cursor:pointer}.nd circle{transition:stroke-width .15s,fill .15s}
+.nd:hover .ring,.nd.hot .ring{stroke-width:2.6;fill:rgba(232,176,74,.3);filter:drop-shadow(0 0 5px rgba(232,176,74,.9))}
+.hb:hover circle{filter:drop-shadow(0 0 5px #fff);stroke-width:2.6}
+/* overlay card */
+#card{position:fixed;left:16px;top:16px;z-index:5;width:286px;max-height:calc(100vh - 32px);overflow:auto;background:var(--panel);border:1px solid #2c3845;border-top:3px solid var(--acc);padding:16px 16px 12px}
+#card .k{font:500 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--acc)}
+#card h1{margin:6px 0 8px;font:800 25px/1.05 'Playfair Display',Georgia,serif;letter-spacing:-.01em}
+#card p{margin:0 0 12px;color:var(--mut);font-size:11.5px}
+.lg{border-top:1px solid #2c3845;padding-top:10px;margin-top:10px}
+.lg h3{margin:0 0 7px;font:500 9.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.sz{display:flex;align-items:flex-end;gap:14px;font:10px var(--mono);color:var(--mut)}
+.sz div{text-align:center}.sz i{display:block;margin:0 auto 3px;border:1.5px solid var(--acc);border-radius:50%;background:rgba(232,176,74,.12)}
+.row{display:flex;align-items:center;gap:9px;font:10.5px var(--mono);color:var(--mut);margin:4px 0}
+.row svg{position:static;width:30px;height:12px;flex:none;cursor:default}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.cols button{display:flex;justify-content:space-between;gap:6px;padding:2px 3px;font:10.5px var(--mono);color:var(--mut);background:none;border:0;border-left:2px solid transparent;cursor:pointer;text-align:left}
+.cols button b{font-weight:500;color:var(--ink);font-family:'IBM Plex Sans'}.cols button:hover,.cols button.on{background:#151c24;border-left-color:var(--acc);color:var(--ink)}
+.ctl{margin-top:10px;display:flex;justify-content:space-between;font:10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.ctl button{background:none;border:0;color:var(--acc);font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;padding:0}
+.src{margin-top:8px;font-size:9.5px;color:var(--dim);line-height:1.4}
+#zm{position:fixed;right:16px;bottom:14px;z-index:4;font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);text-align:right;pointer-events:none}
+/* notices */
+#load{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;background:var(--sea);font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);transition:opacity .4s;text-align:center}
+#load .tr{width:160px;height:2px;background:#222b35}#load .tr i{display:block;width:30%;height:100%;background:var(--acc);animation:ld 1.1s infinite ease-in-out}
+#load.err .tr{display:none}#load.err{color:var(--ink)}
+@keyframes ld{0%{margin-left:-30%}100%{margin-left:100%}}
+#load button,#nodata button{border:1px solid var(--acc);color:var(--acc);padding:4px 10px;background:none;font:inherit;text-transform:uppercase;cursor:pointer}
+#nodata{position:fixed;top:0;left:0;right:0;z-index:6;display:none;justify-content:center;align-items:center;gap:14px;padding:8px;background:#2a2112;border-bottom:1px solid var(--acc);color:var(--acc);font:11px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+/* tooltip */
+#tip{position:fixed;z-index:8;pointer-events:none;display:none;min-width:210px;max-width:270px;background:var(--panel);border:1px solid #3a4756;border-left:3px solid var(--acc);padding:10px 12px;box-shadow:4px 4px 0 rgba(0,0,0,.4)}
+#tip .n{font:700 15px/1.1 'Playfair Display',Georgia,serif}#tip .t{font:500 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin-bottom:3px}
+#tip .m{font:700 22px/1.1 'IBM Plex Sans';margin:7px 0 2px}#tip .m small{font:400 11px var(--mono);color:var(--mut);margin-left:4px}
+#tip dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0 0;padding-top:8px;border-top:1px solid #2c3845;font:11px var(--mono)}
+#tip dt{color:var(--dim);text-transform:uppercase;font-size:9.5px;letter-spacing:.08em;padding-top:1px}#tip dd{margin:0}
+.chip{display:inline-flex;align-items:center;gap:4px;margin-right:8px}.chip s{width:12px;height:4px;display:inline-block}
+@media(max-width:640px){#card{width:calc(100vw - 32px);max-height:46vh}}
+</style>
+</head>
+<body>
+<svg id="map"></svg>
+
+<section id="card">
+  <div class="k">Speedrun Transit Topology</div>
+  <h1>Ten metros, ten straight lines</h1>
+  <p>The world's longest subway networks stripped to their core hubs, each pair joined by one straight chord in the line's official colour. Hub positions are real; the geometry is schematic.</p>
+  <div class="lg"><h3>Network length (ring area)</h3>
+    <div class="sz"><div><i style="width:16px;height:16px"></i>450</div><div><i style="width:23px;height:23px"></i>650</div><div><i style="width:31px;height:31px"></i>940 km</div></div></div>
+  <div class="lg"><h3>Symbols · appear as you zoom</h3>
+    <div class="row"><svg viewBox="0 0 30 12"><path d="M1 10 29 2" stroke="#00A1E0" stroke-width="3"/></svg>Metro line · official colour</div>
+    <div class="row"><svg viewBox="0 0 30 12"><circle cx="15" cy="6" r="5" fill="#f2f4f6" stroke="#0c1014" stroke-width="1.6"/></svg>Core hub · served by 2+ lines</div>
+    <div class="row"><svg viewBox="0 0 30 12"><circle cx="15" cy="6" r="4" fill="#0c1014" stroke="#f2f4f6" stroke-width="1.6"/></svg>Terminal · end of a chord</div></div>
+  <div class="lg"><h3>Ranked by length · click to fly</h3><div class="cols" id="rank"></div></div>
+  <div class="ctl"><span id="zl">World · 1.0×</span><button id="fitall">Reset ⟲</button></div>
+  <div class="src">Lengths rounded, c. 2024; rankings shift with how a network is defined (Seoul = whole metropolitan system). Land: Natural Earth.</div>
+</section>
+
+<div id="nodata"><span>No data found in this viewport</span><button id="nd-fit">Fit all networks</button></div>
+<div id="tip"></div>
+<div id="zm"></div>
+<div id="load"><div id="ltxt">Loading basemap</div><div class="tr"><i></i></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+// hubs: id -> [name, lon, lat]; lines: [label, colour, hubA, hubB]
+const DATA=[
+{id:'se',name:'Seoul',km:940,open:1974,lab:'r',hubs:{sst:['Seoul Station',126.972,37.556],cgn:['Cheongnyangni',127.047,37.580],hdy:['Hongik Univ.',126.924,37.557],jam:['Jamsil',127.100,37.513],gnm:['Gangnam',127.028,37.498],ebt:['Express Bus Terminal',127.004,37.505]},lines:[['L1','#0052A4','sst','cgn'],['L2','#00A84D','hdy','jam'],['L9','#BDB092','ebt','gnm'],['L3','#EF7C1C','ebt','cgn']]},
+{id:'bj',name:'Beijing',km:836,open:1969,lab:'l',hubs:{xzm:['Xizhimen',116.355,39.940],dzm:['Dongzhimen',116.434,39.941],gm:['Guomao',116.461,39.909],bws:['Beijing West Rly',116.322,39.895],bss:['Beijing South Rly',116.379,39.865],zgc:['Zhongguancun',116.317,39.983]},lines:[['L1','#C23A30','bws','gm'],['L2','#006098','xzm','dzm'],['L4','#008E9C','zgc','bss'],['L10','#009BC0','gm','zgc']]},
+{id:'sh',name:'Shanghai',km:831,open:1993,lab:'r',hubs:{srs:['Shanghai Rly',121.455,31.252],xjh:['Xujiahui',121.437,31.193],hqr:['Hongqiao Rly',121.320,31.194],lyr:['Longyang Rd',121.552,31.205],pls:['People\'s Square',121.475,31.232],cen:['Century Ave',121.540,31.220]},lines:[['L1','#E4002B','srs','xjh'],['L2','#97D700','hqr','lyr'],['L8','#0094D8','pls','cen'],['L9','#87CEEB','xjh','cen']]},
+{id:'cd',name:'Chengdu',km:640,open:2010,lab:'l',hubs:{tfs:['Tianfu Square',104.066,30.657],cxr:['Chunxi Road',104.080,30.657],ces:['Chengdu East Rly',104.140,30.630],wsy:['Wenshuyuan',104.075,30.686],hzm:['Huaxi',104.000,30.600]},lines:[['L1','#1D2088','tfs','wsy'],['L2','#E6821E','tfs','ces'],['L3','#E64B96','cxr','wsy'],['L4','#00A19F','hzm','ces']]},
+{id:'gz',name:'Guangzhou',km:620,open:1997,lab:'l',hubs:{gzd:['Guangzhou East',113.326,23.150],zjn:['Zhujiang New Town',113.322,23.119],gyq:['Gongyuanqian',113.267,23.122],gzs:['Guangzhou South',113.270,22.990],thc:['Tianhe Coach Term.',113.348,23.180]},lines:[['L1','#F3D03E','gyq','gzd'],['L2','#00629B','gyq','gzs'],['L3','#ECA154','thc','zjn'],['L5','#C5003E','zjn','gyq']]},
+{id:'sz',name:'Shenzhen',km:560,open:2004,lab:'r',hubs:{ftm:['Futian',114.055,22.535],lh:['Luohu',114.117,22.531],snr:['Shenzhen North',114.030,22.610],ww:['Window of the World',113.975,22.540],sza:['Airport East',113.845,22.640]},lines:[['L1','#00A040','lh','ww'],['L4','#E3002B','ftm','snr'],['L11','#6D3A9C','ftm','sza']]},
+{id:'wh',name:'Wuhan',km:530,open:2004,lab:'l',hubs:{jhl:['Jianghan Rd',114.290,30.585],hkr:['Hankou Rly',114.255,30.625],wcr:['Wuchang Rly',114.320,30.527],whr:['Wuhan Rly',114.425,30.607]},lines:[['L2','#00A0E9','hkr','jhl'],['L4','#6DBF3C','wcr','whr'],['L6','#008C50','jhl','wcr']]},
+{id:'cq',name:'Chongqing',km:500,open:2005,lab:'l',hubs:{lkk:['Lianglukou',106.545,29.553],jck:['Jiaochangkou',106.572,29.562],cqn:['Chongqing North',106.555,29.610],spb:['Shapingba',106.455,29.550]},lines:[['L1','#D32F2F','spb','jck'],['L2','#00A650','lkk','jck'],['L3','#0072BC','cqn','lkk'],['L6','#E6007A','cqn','jck']]},
+{id:'mo',name:'Moscow',km:470,open:1935,lab:'r',hubs:{kom:['Komsomolskaya',37.655,55.776],bel:['Belorusskaya',37.582,55.777],teat:['Teatralnaya',37.619,55.757],kur:['Kurskaya',37.659,55.758],kiev:['Kievskaya',37.567,55.743],pav:['Paveletskaya',37.639,55.731]},lines:[['Ring','#8D5B2D','bel','kom'],['Ring','#8D5B2D','kiev','bel'],['L2','#2DBE2C','teat','pav'],['L3','#0078BE','kur','kiev']]},
+{id:'nj',name:'Nanjing',km:450,open:2005,lab:'r',hubs:{xjk:['Xinjiekou',118.784,32.043],njs:['Nanjing Station',118.800,32.090],njn:['Nanjing South',118.800,31.970],jqm:['Jiqingmen',118.755,32.044]},lines:[['L1','#00A1E0','njs','xjk'],['L3','#00A64F','njs','njn'],['L2','#E50012','xjk','jqm'],['L4','#7E3F98','jqm','njs']]}
+];
+const KM=6371,$=s=>document.querySelector(s),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+let W,H,proj,path,zoom,world,sel=null,hot=null,T=d3.zoomIdentity,svg,vp,G={},vt;
+
+DATA.sort((a,b)=>b.km-a.km).forEach((c,i)=>{
+  c.rank=i+1;
+  c.H=Object.entries(c.hubs).map(([id,[n,lo,la]])=>({id,n,lo,la,c}));
+  const m=Object.fromEntries(c.H.map(h=>[h.id,h]));
+  c.L=c.lines.map(([n,col,a,b])=>({n,col,a:m[a],b:m[b],c,len:d3.geoDistance([m[a].lo,m[a].la],[m[b].lo,m[b].la])*KM}));
+  c.H.forEach(h=>{h.ls=c.L.filter(l=>l.a===h||l.b===h);h.core=new Set(h.ls.map(l=>l.n)).size>1;});
+  c.lo=d3.mean(c.H,h=>h.lo);c.la=d3.mean(c.H,h=>h.la);
+});
+
+function fail(msg){$('#load').classList.add('err');$('#ltxt').innerHTML=msg+'<br><br><button id="retry">Retry</button>';$('#retry').onclick=()=>{$('#load').classList.remove('err');$('#ltxt').textContent='Loading basemap';init();};}
+async function init(){
+  if(typeof d3==='undefined'||typeof topojson==='undefined')return fail('Map libraries failed to load');
+  try{const r=await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json');if(!r.ok)throw 0;world=await r.json();}
+  catch(e){return fail('Basemap failed to load');}
+  build();$('#load').style.opacity=0;setTimeout(()=>$('#load').style.display='none',400);
+}
+
+function build(){
+  W=innerWidth;H=innerHeight;
+  proj=d3.geoNaturalEarth1().fitExtent([[0,0],[W,H]],{type:'Sphere'});path=d3.geoPath(proj);
+  svg=d3.select('#map');svg.selectAll('*').remove();
+  const rg=svg.append('defs').append('radialGradient').attr('id','glow');
+  rg.append('stop').attr('offset','0').attr('stop-color','#e8b04a').attr('stop-opacity',.45);
+  rg.append('stop').attr('offset','1').attr('stop-color','#e8b04a').attr('stop-opacity',0);
+  vp=svg.append('g');
+  vp.append('path').attr('class','sph').attr('d',path({type:'Sphere'}));
+  vp.append('path').attr('class','land').style('stroke','none').attr('d',path(topojson.feature(world,world.objects.land)));
+  vp.append('path').attr('class','land').style('fill','none').attr('d',path(topojson.mesh(world,world.objects.countries)));
+  G.halo=vp.append('g').attr('pointer-events','none');G.lines=vp.append('g');G.hubs=vp.append('g');G.nodes=vp.append('g');G.lab=vp.append('g');
+  DATA.forEach(c=>{c.xy=proj([c.lo,c.la]);c.H.forEach(h=>h.xy=proj([h.lo,h.la]));c.r=4+Math.sqrt(c.km)/2.4;});
+
+  G.halo.selectAll('circle').data(DATA).join('circle').attr('fill','url(#glow)').attr('cx',d=>d.xy[0]).attr('cy',d=>d.xy[1]);
+  G.lines.selectAll('line').data(DATA.flatMap(c=>c.L)).join('line').attr('class','line').attr('stroke',d=>d.col)
+    .attr('x1',d=>d.a.xy[0]).attr('y1',d=>d.a.xy[1]).attr('x2',d=>d.b.xy[0]).attr('y2',d=>d.b.xy[1]);
+  const hub=G.hubs.selectAll('g').data(DATA.flatMap(c=>c.H)).join('g').attr('class','nd hb');
+  hub.append('circle').attr('r',d=>d.core?5.5:4).attr('fill',d=>d.core?'#f2f4f6':'#0c1014').attr('stroke',d=>d.core?'#0c1014':'#f2f4f6').attr('stroke-width',1.6);
+  hub.on('mousemove',(e,d)=>tip(e,hubTip(d))).on('mouseleave',untip);
+  const nd=G.nodes.selectAll('g').data(DATA).join('g').attr('class','nd');
+  nd.append('circle').attr('class','ring').attr('r',d=>d.r).attr('fill','rgba(232,176,74,.12)').attr('stroke','#e8b04a').attr('stroke-width',1.3);
+  nd.append('circle').attr('r',2).attr('fill','#e8b04a');
+  nd.on('mousemove',(e,d)=>tip(e,nodeTip(d))).on('mouseleave',untip).on('click',(e,d)=>{e.stopPropagation();select(d);});
+  const lab=G.lab.selectAll('g.c').data(DATA).join('g').attr('class','c');
+  lab.append('text').attr('class','lbl').text(d=>d.name);
+  lab.append('text').attr('class','lbl sub').attr('dy','12').text(d=>d.km+' km');
+  G.hl=G.lab.selectAll('text.h').data(DATA.flatMap(c=>c.H)).join('text').attr('class','lbl hub h').attr('dx',9).attr('dy',3).text(d=>d.n);
+
+  zoom=d3.zoom().scaleExtent([1,6000]).translateExtent([[0,0],[W,H]]).on('zoom',e=>{T=e.transform;render();}).on('end',check);
+  svg.call(zoom).on('dblclick.zoom',null);
+  svg.call(zoom.transform,d3.zoomIdentity);
+  if(sel){const c=sel;sel=null;select(c);}else{render();check();}
+}
+
+// zoom-dependent styling: world (markers+halo) -> city (chords) -> station (hubs, names)
+function render(){
+  const k=T.k,a=clamp((k-30)/40),s=`scale(${1/k})`;
+  vp.attr('transform',T);
+  G.halo.style('opacity',1-a).selectAll('circle').attr('r',d=>d.r*3.2/k);
+  G.lines.style('opacity',a).selectAll('line').style('opacity',d=>sel&&sel!==d.c?.2:1)
+    .attr('stroke-width',clamp(1.2+k/120,1.2,4.5));
+  G.hubs.style('opacity',clamp((k-60)/40)).attr('pointer-events',k>=60?null:'none')
+    .selectAll('g').attr('transform',d=>`translate(${d.xy})scale(${clamp(0.7+k/700,0.7,1.2)/k})`).style('opacity',d=>sel&&sel!==d.c?.25:1);
+  G.nodes.style('opacity',1-clamp((k-70)/40)).attr('pointer-events',k<110?null:'none')
+    .selectAll('g').attr('transform',d=>`translate(${d.xy})${s}`).style('opacity',d=>sel&&sel!==d?.4:1);
+  const boxes=[];
+  G.lab.selectAll('g.c').attr('transform',d=>`translate(${d.xy[0]+(d.lab==='r'?1:-1)*(d.r+6)/k},${d.xy[1]-2/k})${s}`)
+    .style('display',d=>{
+      if(k>110)return 'none';
+      const x=T.applyX(d.xy[0]),y=T.applyY(d.xy[1]),w=d.name.length*8+44,x0=d.lab==='r'?x:x-w,b=[x0,y-12,x0+w,y+14];
+      if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))return 'none';
+      boxes.push(b);return null;
+    }).style('opacity',1-clamp((k-70)/40)).selectAll('text').attr('text-anchor',function(){return this.parentNode.__data__.lab==='r'?'start':'end'});
+  G.hl.style('display',k>=150?null:'none').attr('transform',d=>`translate(${d.xy})${s}`).style('opacity',d=>sel&&sel!==d.c?.3:1);
+  const m=k<30?'World':k<150?'City':'Station';
+  $('#zl').textContent=`${m} · ${k<10?k.toFixed(1):Math.round(k)}×`;
+}
+
+function check(){
+  const n=DATA.filter(c=>{const x=T.applyX(c.xy[0]),y=T.applyY(c.xy[1]);return x>=0&&x<=W&&y>=0&&y<=H;}).length;
+  const g=proj.invert([T.invertX(W/2),T.invertY(H/2)]);
+  $('#zm').textContent=(g?`${g[1].toFixed(2)}°, ${g[0].toFixed(2)}°`:'')+` · ${n} of 10 in view`;
+  $('#nodata').style.display=n?'none':'flex';
+}
+
+function fitTo(pts,pad,dur=1100){
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const k=clamp(Math.min(W/((x1-x0)*pad||1),H/((y1-y0)*pad||1)),1,6000);
+  svg.transition().duration(dur).call(zoom.transform,d3.zoomIdentity.translate(W/2-k*(x0+x1)/2,H/2-k*(y0+y1)/2).scale(k));
+}
+function select(c){
+  sel=c;untip();
+  document.querySelectorAll('#rank button').forEach(r=>r.classList.toggle('on',!!c&&r.dataset.id===c.id));
+  if(c){// offset centre right so the card never covers the network
+    const off=innerWidth>640?150:0;
+    const xs=c.H.map(h=>h.xy[0]),ys=c.H.map(h=>h.xy[1]);
+    const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    const k=clamp(Math.min((W-300-off)/((x1-x0)*1.8||1),H/((y1-y0)*1.8||1)),1,6000);
+    svg.transition().duration(1100).call(zoom.transform,d3.zoomIdentity.translate(W/2+off-k*(x0+x1)/2,H/2-k*(y0+y1)/2).scale(k));
+  }
+  render();
+}
+function all(){select(null);fitTo(DATA.map(c=>c.xy),1.2,900);}
+
+const chips=ls=>[...new Map(ls.map(l=>[l.n+l.col,l])).values()].map(l=>`<span class="chip"><s style="background:${l.col}"></s>${l.n}</span>`).join('');
+const nodeTip=c=>`<div class="t">Metro network · #${c.rank} of 10</div><div class="n">${c.name}</div><div class="m">~${c.km}<small>km of track</small></div><dl><dt>Opened</dt><dd>${c.open}</dd><dt>Core hubs</dt><dd>${c.H.filter(h=>h.core).length} of ${c.H.length}</dd><dt>Lines</dt><dd>${chips(c.L)}</dd></dl>`;
+const hubTip=h=>`<div class="t">${h.core?'Core hub':'Terminal'} · ${h.c.name}</div><div class="n">${h.n}</div><div class="m">${new Set(h.ls.map(l=>l.n)).size}<small>line${h.ls.length>1?'s':''} on chords</small></div><dl><dt>Lines</dt><dd>${chips(h.ls)}</dd><dt>Position</dt><dd>${h.la.toFixed(3)}°, ${h.lo.toFixed(3)}°</dd></dl>`;
+function tip(e,html){
+  const t=$('#tip');t.innerHTML=html;t.style.display='block';
+  t.style.left=Math.min(e.clientX+16,innerWidth-t.offsetWidth-8)+'px';
+  t.style.top=Math.min(e.clientY+16,innerHeight-t.offsetHeight-8)+'px';
+}
+function untip(){$('#tip').style.display='none';}
+
+$('#rank').innerHTML=DATA.map(c=>`<button data-id="${c.id}"><b>${c.name}</b>${c.km}</button>`).join('');
+$('#rank').onclick=e=>{const b=e.target.closest('button');if(b)select(DATA.find(c=>c.id===b.dataset.id));};
+$('#fitall').onclick=all;$('#nd-fit').onclick=all;
+addEventListener('keydown',e=>{if(e.key==='Escape')all();});
+addEventListener('resize',()=>{clearTimeout(vt);vt=setTimeout(()=>world&&build(),150);});
+init();
+</script>
+</body>
+</html>
