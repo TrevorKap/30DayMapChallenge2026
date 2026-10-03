@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grindelwald Voxel Canopy</title>
+<script src="https://unpkg.com/deck.gl@9.0.38/dist.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0d10;--ink:#e8e6df;--mute:#8d949a;--rule:#2a3036;--amber:#d9a441;--ice:#cfdbe2}
+html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:Inter,sans-serif}
+#map{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 35%,#141a20 0%,#0a0d10 70%)}
+#card{position:fixed;left:20px;bottom:20px;width:292px;box-sizing:border-box;padding:16px 18px 14px;background:rgba(10,13,16,.9);color:var(--ink);border:1px solid var(--ink);border-radius:0;z-index:2}
+#card h1{margin:0 0 2px;font:700 22px/1.05 Inter,sans-serif;letter-spacing:-.01em}
+#card .k{font:600 10px/1 inherit;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin-bottom:9px}
+#card p{margin:0 0 12px;font-size:12px;line-height:1.45;color:#c4c6c2}
+.lg{border-top:1px solid var(--rule);padding-top:10px}
+.lg .t{font:600 9.5px/1 inherit;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:7px}
+#ramp{height:10px;border:1px solid #000}
+.tk{display:flex;justify-content:space-between;font:11px/1 inherit;margin:4px 0 11px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-size:11px}
+.keys span{display:flex;align-items:center;gap:6px}.keys i{width:10px;height:10px;display:inline-block;border:1px solid #000}
+.src{margin-top:11px;font-size:9.5px;line-height:1.4;color:var(--mute)}
+@media(max-width:600px){#card{left:10px;right:10px;bottom:10px;width:auto}}
+</style></head><body>
+<div id="map"></div>
+<div id="card">
+  <div class="k">Swiss Bernese Alps · Voxel relief</div>
+  <h1>Grindelwald, one column at a time</h1>
+  <p>Every 60 m cell of the valley is raised to its ground elevation; trees stand on top of it, as tall as the canopy measured there. The forest ends where the rock begins.</p>
+  <div class="lg"><div class="t">Canopy height (columns, ×3)</div>
+    <div id="ramp"></div><div class="tk"><span>2 m</span><span>12 m</span><span>25 m +</span></div>
+    <div class="t">Ground (terrain ×1.5)</div>
+    <div class="keys"><span><i style="background:#4a545a"></i>Meadow &amp; forest floor</span><span><i style="background:#8a8782"></i>Rock &amp; scree</span><span><i style="background:var(--ice)"></i>Glacier &amp; snow</span><span><i style="background:var(--amber)"></i>Settlement</span></div></div>
+  <div class="src">Meta/WRI canopy height 2020 (1 m) · ESA WorldCover 2021 · AWS Terrain Tiles. Drag to orbit, right-drag to tilt.</div>
+</div>
+<script>
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.fonts.load('700 14px Inter');
+const VE=1.5, CVE=3, BASE=650, R=60*Math.SQRT1_2;
+const RAMP=[[2,[31,77,61]],[8,[63,120,84]],[14,[130,170,100]],[20,[205,225,140]],[25,[240,244,190]]];
+const lerp=(a,b,t)=>a+(b-a)*t;
+function ramp(h){let i=0;while(i<RAMP.length-2&&h>RAMP[i+1][0])i++;const[a,ca]=RAMP[i],[b,cb]=RAMP[i+1];const t=Math.max(0,Math.min(1,(h-a)/(b-a)));return ca.map((v,k)=>Math.round(lerp(v,cb[k],t)))}
+document.getElementById('ramp').style.background='linear-gradient(90deg,'+RAMP.map(([h,c])=>`rgb(${c}) ${(h-2)/23*100}%`).join(',')+')';
+const CLS={10:['Tree cover','veg'],20:['Shrubland','veg'],30:['Grassland','veg'],40:['Cropland','veg'],90:['Wetland','veg'],50:['Settlement','built'],60:['Bare rock & scree','rock'],100:['Moss & lichen','rock'],70:['Glacier & snow','ice'],80:['Water','water']};
+const GROUND={veg:[74,84,90],rock:[138,135,130],ice:[207,219,226],built:[217,164,65],water:[47,93,120]};
+const PEAKS=[['EIGER',46.5775,8.0053,3967,1],['MÖNCH',46.5586,7.9972,4107,1],['SCHRECKHORN',46.5886,8.1175,4078,1],['WETTERHORN',46.6306,8.1183,3692,1],
+ ['Faulhorn',46.6769,8.0258,2681,0],['First',46.6603,8.0536,2168,0],['Männlichen',46.6122,7.9439,2343,0],['Kleine Scheidegg',46.5855,7.9611,2061,0],['GRINDELWALD',46.6242,8.0414,1034,0]];
+const lum=(c,s)=>c.map(v=>Math.min(255,Math.round(v*(.45+.95*s))));
+fetch('data.json').then(r=>r.json()).then(d=>{
+  const N=d.lon.length,cells=new Array(N);
+  for(let i=0;i<N;i++){const c=CLS[d.cls[i]]||CLS[30];cells[i]={p:[d.lon[i],d.lat[i]],e:d.elev[i],h:d.canopy[i],cv:d.cover[i],sl:d.slope[i],n:c[0],g:c[1],col:lum(GROUND[c[1]],d.shade[i])}}
+  const trees=cells.filter(c=>c.h>0);
+  let vs={longitude:8.03,latitude:46.605,zoom:11.9,pitch:62,bearing:195,position:[0,0,1500],maxPitch:82,minZoom:9.5,maxZoom:15.5};
+  const deckgl=new deck.Deck({parent:document.getElementById('map'),views:new deck.MapView({controller:true}),initialViewState:vs,controller:true,
+    onViewStateChange:({viewState})=>{vs=viewState;render()},
+    parameters:{clearColor:[0,0,0,0]}});
+  function render(){
+    const z=vs.zoom, hi=z>=11.3;
+    const shared={diskResolution:4,angle:45,extruded:true,pickable:true,autoHighlight:true,highlightColor:[255,255,255,90],getPosition:d=>d.p,material:{ambient:.55,diffuse:.6,shininess:8,specularColor:[40,40,40]}};
+    deckgl.setProps({layers:[
+      new deck.ColumnLayer({...shared,id:'ground',data:cells,radius:R*1.01,getElevation:d=>(d.e-BASE)*VE,getFillColor:d=>d.col}),
+      new deck.ColumnLayer({...shared,id:'canopy',data:trees,radius:R*(z>12.3?.82:.94),getPosition:d=>[d.p[0],d.p[1],(d.e-BASE)*VE],getElevation:d=>d.h*CVE,getFillColor:d=>ramp(d.h),updateTriggers:{radius:z>12.3}}),
+      new deck.TextLayer({id:'lab',data:PEAKS.filter(p=>p[4]||hi),getPosition:p=>[p[2],p[1],(p[3]-BASE)*VE+260],getText:p=>p[0],
+        getSize:p=>p[4]?14:12,sizeUnits:'pixels',getColor:[240,238,230],outlineWidth:3,outlineColor:[10,13,16,255],fontSettings:{sdf:true,buffer:8,radius:6},
+        fontFamily:'Inter',fontWeight:700,characterSet:'auto',getTextAnchor:'middle',getAlignmentBaseline:'bottom',billboard:true,pickable:false,
+        getPixelOffset:[0,-2],extensions:[],parameters:{depthWriteEnabled:false,depthCompare:'always'},updateTriggers:{getText:hi}})
+    ]});
+  }
+  render();
+});
+</script></body></html>
