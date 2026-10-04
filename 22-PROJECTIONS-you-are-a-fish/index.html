@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Point of View: You Are a Fish</title>
+<style>
+:root{--bg:#070b11;--ink:#e8f3f5;--mute:#8aa3ad;--acc:#ffb347;--shore:#7ff5e0}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);overflow:hidden;font-family:Georgia,'Times New Roman',serif;color:var(--ink)}
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas.drag{cursor:grabbing}
+#card{position:fixed;left:0;top:0;width:250px;background:rgba(7,11,17,.9);border:1px solid #2a3b46;border-left:4px solid var(--acc);padding:12px 14px 10px;visibility:hidden}
+#card .k{font:600 10px/1 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--acc)}
+#card h1{font-size:21px;line-height:1.08;font-weight:700;margin:6px 0 6px;letter-spacing:-.01em}
+#card p{font-size:11.5px;line-height:1.4;color:#c4d4d9}
+.ramp{height:9px;margin:10px 0 3px;background:linear-gradient(90deg,#7ff5e0,#1aa6b7 25%,#0b4a7a 50%,#0a1b4d 78%,#060a24);border:1px solid #2a3b46}
+.rl{display:flex;justify-content:space-between;font:11px system-ui,sans-serif;color:var(--mute)}
+.lt{display:none}
+.key{display:flex;gap:12px;align-items:center;margin-top:9px;font:11px system-ui,sans-serif;color:#c4d4d9}
+.key i{display:inline-block;vertical-align:middle;margin-right:5px}
+.ln{width:18px;border-top:1px solid #9fe8ee;opacity:.7}
+.mk{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--acc);position:relative}
+.mk:after{content:'';position:absolute;inset:2px;background:var(--acc);border-radius:50%}
+.ld{width:12px;height:10px;background:#0b0f15;border:1px solid #4a5b68}
+#src{font:9px/1.35 system-ui,sans-serif;color:#62777f;margin-top:8px}
+#tip{position:fixed;pointer-events:none;display:none;min-width:200px;max-width:270px;background:#02050af2;border:1px solid #3a4c58;border-top:3px solid var(--acc);padding:10px 12px;font-family:system-ui,sans-serif;z-index:5}
+#tip .n{font:700 14px Georgia,serif}#tip .s{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-top:2px}
+#tip .m{font:700 26px/1.1 Georgia,serif;color:var(--shore);margin:8px 0 1px}#tip .u{font-size:11px;color:var(--mute)}
+#tip dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin-top:8px;font-size:11px;border-top:1px solid #1d2a33;padding-top:7px}
+#tip dt{color:var(--mute)}#tip dd{text-align:right}#tip .t{font:italic 11.5px/1.4 Georgia,serif;color:#b6c8ce;margin-top:8px}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="card">
+ <div class="k">A Spilhaus map of the world ocean</div>
+ <h1>Point of View: You Are a Fish</h1>
+ <p>One ocean, cut along the coasts. Brightness is how far you would swim to reach land.</p>
+ <div class="ramp"></div>
+ <div class="rl"><span>0 km shore</span><span>1,400</span><span>2,800+ km</span></div>
+ <div class="lt">Key</div>
+ <div class="key"><span><i class="ln"></i>500 km rings</span><span><i class="mk"></i>Straits</span><span><i class="ld"></i>Land</span></div>
+ <div id="src">Natural Earth 50 m coastlines. Scroll to zoom, drag to pan.</div>
+</div>
+<div id="tip"></div>
+<script>
+const cv=document.getElementById('c'),cx=cv.getContext('2d'),tip=document.getElementById('tip');
+let D,grid,meta,off,V={k:1,x:0,y:0},base=1,dpr=devicePixelRatio||1,W,H,hov=null,drag=null;
+const F={gibraltar:['14','km wide'],malacca:['2.8','km at its narrowest'],babelmandeb:['29','km wide'],hormuz:['39','km wide'],dover:['33','km wide']};
+const ramp=[[0,[127,245,224]],[.25,[26,166,183]],[.5,[11,74,122]],[.78,[10,27,77]],[1,[6,10,36]]];
+function col(t){for(let i=1;i<ramp.length;i++)if(t<=ramp[i][0]){const a=ramp[i-1],b=ramp[i],u=(t-a[0])/(b[0]-a[0]);return a[1].map((v,j)=>v+(b[1][j]-v)*u)}return ramp[4][1]}
+Promise.all([fetch('data/map.json?v='+Date.now()).then(r=>r.json()),fetch('data/meta.json?v='+Date.now()).then(r=>r.json()),new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src='data/grid.png?v='+Date.now()})]).then(([d,m,img])=>{
+ D=d;meta=m;const N=D.N;
+ const t=document.createElement('canvas');t.width=t.height=N;const tc=t.getContext('2d');tc.drawImage(img,0,0);
+ grid=tc.getImageData(0,0,N,N).data;
+ const o=tc.createImageData(N,N),lut=[];for(let i=0;i<=255;i++)lut.push(col(Math.pow(i/255,.62)));
+ for(let p=0;p<N*N;p++){if(grid[p*4+2]){o.data[p*4+3]=0;continue}
+  const dkm=((grid[p*4]<<8)|grid[p*4+1])/8,c=lut[Math.min(255,Math.round(dkm/meta.maxd*255))],g=Math.max(0,1-dkm/90)*40;
+  o.data[p*4]=Math.min(255,c[0]+g);o.data[p*4+1]=Math.min(255,c[1]+g);o.data[p*4+2]=Math.min(255,c[2]+g*.8);o.data[p*4+3]=255}
+ tc.putImageData(o,0,0);off=t;
+ D.landP=new Path2D(D.land);D.landF=new Path2D(`M-9 -9H${N+9}V${N+9}H-9Z`+D.land);D.isoP={};for(const k in D.iso)D.isoP[k]=new Path2D(D.iso[k]);
+ resize();
+});
+function resize(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;if(!D)return;
+ base=Math.min(W,H)*.97/D.N;V.k=1;V.x=(W-D.N*base)/2;V.y=(H-D.N*base)/2;placeCard();draw()}
+function placeCard(){const c=document.getElementById('card'),side=D.N*base,z=side*.25/250,m=side*.014;c.style.zoom=z;c.style.left=(V.x+side-m)/z-250-8+'px';c.style.top=(V.y+m)/z+'px';c.style.visibility='visible'}
+addEventListener('resize',resize);
+const S=()=>base*V.k;
+function draw(){const s=S(),z=V.k;cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#070b11';cx.fillRect(0,0,W,H);
+ cx.save();cx.translate(V.x,V.y);cx.scale(s,s);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(off,0,0);
+ const lv=z<1.8?['500','1000','2000']:z<4?['250','500','1000','1500','2000','2500']:Object.keys(D.iso);
+ cx.strokeStyle='#bff6ff';cx.lineJoin='round';
+ for(const k of lv){cx.globalAlpha=(k%500==0?.34:.18);cx.lineWidth=(k%1000==0?1.1:.7)/s;cx.stroke(D.isoP[k])}
+ cx.globalAlpha=1;cx.fillStyle='#070b11';cx.fill(D.landF,'evenodd');cx.strokeStyle='#52697a';cx.lineWidth=Math.max(.6,1.1/Math.sqrt(z))/s;cx.stroke(D.landP);
+ cx.restore();
+ cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
+ for(const L of D.labels){const [x,y]=L.xy,sx=V.x+x*s,sy=V.y+y*s;if(sx<-50||sy<-20||sx>W+50||sy>H+20)continue;
+  const ocean=L.k=='o',a=ocean?Math.max(0,Math.min(1,(4-z)/2)):1;if(a<=0)continue;
+  cx.globalAlpha=a;cx.font=ocean?`italic 600 ${Math.round(17+3*Math.min(z,2))}px Georgia`:`600 ${Math.round(10+Math.min(z,3))}px system-ui`;
+  cx.letterSpacing=ocean?'.28em':'.16em';cx.lineWidth=4;cx.strokeStyle='rgba(2,5,10,.75)';cx.strokeText(L.t,sx,sy);
+  cx.fillStyle=ocean?'#d9fbff':'#8aa3ad';cx.fillText(L.t,sx,sy)}
+ cx.globalAlpha=1;cx.letterSpacing='0px';
+ const r=6+3*Math.min(Math.sqrt(z),3);
+ for(const M of D.markers){const sx=V.x+M.xy[0]*s,sy=V.y+M.xy[1]*s,h=hov&&hov.id==M.id;
+  if(h){cx.beginPath();cx.arc(sx,sy,r+8,0,7);cx.fillStyle='rgba(255,179,71,.22)';cx.fill()}
+  cx.beginPath();cx.arc(sx,sy,r,0,7);cx.lineWidth=2;cx.strokeStyle='#ffb347';cx.stroke();
+  cx.beginPath();cx.arc(sx,sy,r*.42,0,7);cx.fillStyle='#ffb347';cx.fill();
+  if(z>1.4||h){cx.font='600 11px system-ui';cx.textAlign='left';cx.lineWidth=4;cx.strokeStyle='rgba(2,5,10,.85)';cx.strokeText(M.name,sx+r+6,sy);cx.fillStyle='#ffe2b8';cx.fillText(M.name,sx+r+6,sy);cx.textAlign='center'}}
+}
+const fmt=n=>Math.round(n).toLocaleString('en');
+const dm=(lat,lon)=>`${Math.abs(lat).toFixed(1)}°${lat<0?'S':'N'} ${Math.abs(lon).toFixed(1)}°${lon<0?'W':'E'}`;
+function probe(px,py){const s=S(),gx=Math.round((px-V.x)/s),gy=Math.round((py-V.y)/s),N=D.N;if(gx<0||gy<0||gx>=N||gy>=N)return null;
+ const p=(gy*N+gx)*4,S2=meta.S,i=Math.round(gy/(N-1)*(S2-1)),j=Math.round(gx/(N-1)*(S2-1));
+ return{b:grid[p+2],d:((grid[p]<<8)|grid[p+1])/8,lon:meta.lon[i][j],lat:meta.lat[i][j]}}
+function show(e){let h=null;const s=S(),R=Math.max(14,12+3*Math.min(Math.sqrt(V.k),3));
+ for(const M of D.markers)if(Math.hypot(V.x+M.xy[0]*s-e.clientX,V.y+M.xy[1]*s-e.clientY)<R)h=M;
+ const ch=(h&&h.id)!=(hov&&hov.id);hov=h;let html;
+ if(h){const f=F[h.id];html=`<div class="n">${h.name}</div><div class="s">${h.sub}</div><div class="m">${f[0]}</div><div class="u">${f[1]}</div><dl><dt>Position</dt><dd>${dm(h.lat,h.lon)}</dd><dt>Connects</dt><dd>${h.connects}</dd><dt>Typical depth</dt><dd>${h.depth}</dd></dl><div class="t">${h.note}</div>`}
+ else{const q=probe(e.clientX,e.clientY);if(!q||q.b==2){tip.style.display='none';if(ch)draw();return}
+  html=q.b==1?`<div class="n">Dry land</div><div class="s">The wall of the tank</div><div class="u" style="margin-top:6px">A fish would not get far here.</div>`
+   :`<div class="n">Open water</div><div class="s">${dm(q.lat,q.lon)}</div><div class="m">${fmt(q.d)} km</div><div class="u">to the nearest coast</div><dl><dt>Share of Point Nemo</dt><dd>${Math.round(100*q.d/meta.maxd)}%</dd><dt>Swim time</dt><dd>~${Math.max(1,Math.round(q.d/120))} days at 5 km/h</dd></dl>`}
+ tip.innerHTML=html;tip.style.display='block';const w=tip.offsetWidth,hh=tip.offsetHeight;
+ tip.style.left=Math.min(e.clientX+16,W-w-8)+'px';tip.style.top=Math.min(e.clientY+16,H-hh-8)+'px';if(ch)draw()}
+cv.addEventListener('pointermove',e=>{if(!D)return;if(drag){V.x=drag.x+e.clientX-drag.px;V.y=drag.y+e.clientY-drag.py;tip.style.display='none';draw();return}show(e)});
+cv.addEventListener('pointerdown',e=>{drag={px:e.clientX,py:e.clientY,x:V.x,y:V.y};cv.classList.add('drag');cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointerup',()=>{drag=null;cv.classList.remove('drag')});
+cv.addEventListener('pointerleave',()=>{tip.style.display='none'});
+cv.addEventListener('wheel',e=>{e.preventDefault();const nk=Math.max(1,Math.min(14,V.k*Math.exp(-e.deltaY*.0015))),r=nk/V.k;
+ V.x=e.clientX-(e.clientX-V.x)*r;V.y=e.clientY-(e.clientY-V.y)*r;V.k=nk;draw()},{passive:false});
+</script></body></html>
