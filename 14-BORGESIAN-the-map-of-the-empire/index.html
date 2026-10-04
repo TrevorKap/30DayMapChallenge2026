@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Map of the Empire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&family=Libre+Franklin:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<style>
+  :root{--ink:#141B22;--paper:#ECEDEE;--g2:#D5DADF;--g3:#8A929B;--g4:#5A626B;--red:#9B2B20;
+    --serif:"Source Serif 4",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;--sans:"Libre Franklin",system-ui,sans-serif;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;}
+  #map,#terr{position:fixed;inset:0;}
+  #terr{pointer-events:none;clip-path:polygon(0 0,0 0,0 0);z-index:2;}
+  #terr .mapboxgl-canvas{filter:grayscale(.2) contrast(1.05);}
+  #mapin{position:fixed;inset:0;pointer-events:none;clip-path:polygon(0 0,0 0,0 0);z-index:3;}
+  #grain{position:fixed;inset:0;pointer-events:none;z-index:4;mix-blend-mode:multiply;opacity:.2;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35 0 0 0 0 .32 0 0 0 0 .28 0 0 0 .9 0'/></filter><rect width='220' height='220' filter='url(%23n)'/></svg>");}
+  #lens{position:fixed;left:0;top:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .15s;overflow:visible;}
+  #lens.on{opacity:1;}
+  #hexO{fill:none;stroke:#141B22;stroke-width:1.6;} #hexI{fill:none;stroke:#9B2B20;stroke-width:1.2;stroke-dasharray:3 2;}
+  #lens rect{fill:#141B22;} #lens #tagI rect{fill:#9B2B20;}
+  #lens text{fill:#ECEDEE;font:500 8px "IBM Plex Mono",monospace;letter-spacing:.16em;text-anchor:middle;}
+  /* one anchored overlay, no frame: type on a fading wash */
+  #card{position:fixed;left:0;top:0;bottom:0;width:380px;padding:18px 78px 26px 18px;overflow:auto;z-index:6;scrollbar-width:none;
+    background:linear-gradient(90deg,rgba(236,237,238,.95) 0%,rgba(236,237,238,.88) 62%,rgba(236,237,238,0) 100%);
+    -webkit-mask-image:linear-gradient(90deg,#000 0,#000 84%,transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 84%,transparent 100%);}
+  #card::-webkit-scrollbar{display:none;}
+  .k{font:500 9px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--g4);}
+  h1{margin:6px 0 8px;font:600 28px/1 var(--serif);letter-spacing:-.015em;}
+  .epi{margin:0 0 9px;padding:0 0 0 9px;border-left:2px solid var(--red);font:italic 400 12.5px/1.35 var(--serif);color:#2c353e;}
+  .epi cite{display:block;margin-top:3px;font:500 8.5px var(--mono);font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--g4);}
+  .dek{margin:0 0 10px;font:italic 400 13px/1.4 var(--serif);color:#2c353e;}
+  h3{margin:10px 0 3px;font:600 8.5px/1 var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--g4);display:flex;gap:6px;align-items:center;}
+  h3::after{content:"";flex:1;height:1px;background:var(--g2);}
+  .key{display:grid;grid-template-columns:16px 1fr auto;gap:8px;align-items:baseline;padding:2px 0;}
+  .key svg{align-self:center;}
+  .key b{font:600 11.5px/1.2 var(--sans);}
+  .key b small{display:block;font:400 10px/1.3 var(--sans);color:var(--g4);}
+  .key em{font:400 9.5px var(--mono);font-style:normal;color:var(--g3);}
+  .scale{margin-top:10px;border-top:1px solid var(--ink);padding-top:7px;}
+  .scale .r{font:500 25px/1 var(--mono);letter-spacing:-.03em;}
+  .scale .r small{font:500 9px var(--mono);letter-spacing:.14em;color:var(--g4);margin-right:6px;text-transform:uppercase;letter-spacing:.14em;}
+  .bar{height:5px;margin:6px 0 4px;background:var(--g2);position:relative;}
+  .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--red);min-width:1px;}
+  .scale p{margin:0;font:italic 400 11.5px/1.4 var(--serif);color:#2c353e;}
+  .paper{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-top:7px;padding-top:5px;border-top:1px dotted var(--g3);font:400 9.5px/1.3 var(--mono);color:var(--g4);}
+  .paper b{font:500 12px var(--mono);color:var(--red);white-space:nowrap;}
+  sup{font-size:.7em;color:var(--red);}
+  .foot{margin-top:10px;font:400 9.5px/1.45 var(--sans);color:var(--g4);}
+  #status{position:fixed;top:0;left:0;right:0;z-index:6;font:500 11px/1 var(--mono);padding:8px 12px;background:#F2DDD8;border-bottom:1px solid var(--red);color:#5C1B13;display:none;text-align:center;}
+  #status.on{display:block;}
+  #bar{position:fixed;top:0;left:0;right:0;height:2px;z-index:7;overflow:hidden;opacity:0;transition:opacity .2s;pointer-events:none;}
+  #bar.on{opacity:1;} #bar::after{content:"";position:absolute;top:0;bottom:0;width:30%;background:var(--red);animation:ld 1s infinite ease-in-out;}
+  @keyframes ld{from{left:-30%;}to{left:100%;}}
+  #setup{position:fixed;inset:0;display:none;place-items:center;background:var(--paper);z-index:9;padding:24px;}
+  #setup div{max-width:420px;border:1px solid var(--ink);background:#fff;padding:14px 16px;font-size:12.5px;line-height:1.45;}
+  #setup h3{display:block;font-size:15px;margin:0 0 6px;letter-spacing:0;text-transform:none;font-family:var(--sans);}
+
+  .mapboxgl-popup-content{border-radius:0!important;padding:0!important;background:#fff!important;border:1px solid var(--ink);box-shadow:3px 3px 0 rgba(20,27,34,.18)!important;font-family:var(--sans);}
+  .mapboxgl-popup-tip{display:none;}
+  .bk-popup{pointer-events:none;} .bk-popup .mapboxgl-popup-content{width:268px;}
+  .bk-tip{pointer-events:none;} .bk-tip .mapboxgl-popup-content{padding:4px 8px!important;background:var(--ink)!important;color:#fff;border:0;box-shadow:none!important;font:600 11px var(--sans);white-space:nowrap;}
+  .bk-tip small{font:400 10px var(--mono);color:#b8c1c9;margin-left:7px;}
+  .ph{padding:8px 11px 7px;border-bottom:1px solid var(--ink);border-top:4px solid var(--ink);}
+  .ph .t{font:500 8.5px/1 var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--red);}
+  .ph b{display:block;font:600 19px/1.05 var(--serif);margin-top:4px;}
+  .ph small{font:400 9.5px var(--mono);color:var(--g3);}
+  .pk{display:flex;align-items:baseline;gap:9px;padding:9px 11px 6px;}
+  .pk .v{font:500 36px/1 var(--mono);letter-spacing:-.04em;}
+  .pk .l{font:400 11px/1.25 var(--sans);color:var(--g4);}
+  .kv{display:grid;grid-template-columns:1fr auto auto;border-top:1px solid var(--g2);font-size:10.5px;}
+  .kv>*{padding:4px 8px;border-bottom:1px solid var(--g2);}
+  .kv .h{font:500 8px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--g3);}
+  .kv span{color:var(--g4);padding-left:11px;} .kv b{font:500 10.5px var(--mono);text-align:right;}
+  .pn{padding:7px 11px 9px;font:italic 400 12px/1.4 var(--serif);color:#2c353e;}
+  .mapboxgl-ctrl-group{border-radius:0!important;box-shadow:none!important;border:1px solid var(--ink);}
+  .mapboxgl-ctrl-attrib{font-size:9px!important;}
+  @media (max-width:560px){#card{width:100vw;top:auto;max-height:52vh;padding:20px 14px 18px;background:linear-gradient(0deg,rgba(236,237,238,.96) 70%,rgba(236,237,238,0));-webkit-mask-image:none;mask-image:none;}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="terr"></div>
+<div id="mapin"></div>
+<div id="grain"></div>
+<svg id="lens" width="100%" height="100%"><polygon id="hexO" points=""/><polygon id="hexI" points=""/><g id="tagO"><rect/><text>THE TERRITORY</text></g><g id="tagI"><rect/><text>THE MAP, AGAIN</text></g></svg>
+<div id="bar"></div><div id="status"></div>
+<div id="setup"><div><h3>Add a Mapbox token to see the map</h3><span id="setupMsg"></span></div></div>
+
+<aside id="card">
+  <div class="k">Map XIV · Borgesian</div>
+  <h1>The Map of the Empire <span style="font-style:italic;font-weight:400;color:#5A626B">(and of itself)</span></h1>
+  <blockquote class="epi">“a Map of the Empire whose size was that of the Empire”<cite>J. L. Borges, On Exactitude in Science</cite></blockquote>
+  <p class="dek">Brooklyn, drawn at the scale of Brooklyn. Every building, tree and block is entered where it stands. The hexagon in the corner, the Library’s own shape, is the territory itself; the one inside it is this map, drawn again.<sup>‡</sup></p>
+  <h3>Legend</h3>
+  <div class="key"><svg width="16" height="12"><rect x="1" y="2" width="14" height="8" fill="#141B22"/></svg><b>Building<small>flat ink, true footprint</small></b><em>all</em></div>
+  <div class="key"><svg width="16" height="12"><circle cx="8" cy="6" r="3.2" fill="#9B2B20"/></svg><b>Street tree<small>one dot per trunk, sized by girth</small></b><em id="nTrees">–</em></div>
+  <div class="key"><svg width="16" height="12"><rect x="1.5" y="2.5" width="13" height="7" fill="none" stroke="#141B22" stroke-width=".8"/></svg><b>Census block<small>outlined; the grain of the survey</small></b><em id="nBlocks">–</em></div>
+  <div class="key"><svg width="16" height="14" viewBox="-8 -7 16 14"><polygon points="0,-6.5 5.6,-3.2 5.6,3.2 0,6.5 -5.6,3.2 -5.6,-3.2" fill="#8A929B" stroke="#141B22"/></svg><b>The territory<small>aerial photograph, inside the outer hexagon</small></b><em>1 : 1</em></div>
+  <div class="key"><svg width="16" height="14" viewBox="-8 -7 16 14"><polygon points="0,-6.5 5.6,-3.2 5.6,3.2 0,6.5 -5.6,3.2 -5.6,-3.2" fill="#ECEDEE" stroke="#9B2B20" stroke-dasharray="2 1.5"/></svg><b>The map of the map<small>this page, inside the territory, inside this page</small></b><em>1 : 1 : 1</em></div>
+  <div class="scale">
+    <div class="r"><small>Scale</small><span id="ratio">1 : –</span></div>
+    <div class="bar"><i id="fid"></i></div>
+    <p id="verdict"></p>
+    <div class="paper"><span>Paper for the whole borough at this scale</span><b id="paper">–</b></div>
+  </div>
+  <div class="foot"><sup>‡</sup> An earlier Empire kept such a map, a Guild’s labour, and its heirs, finding it a burden, left it out in the weather. This one will not last either: it needs a token, a network and your patience.<br><br>Not transcribed: weather, memory, the sound of the B train. Usefulness of this map: none; it is already here. Basemap © Mapbox © OpenStreetMap; imagery © Mapbox, Maxar; Census blocks; NYC street-tree census 2015.</div>
+</aside>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s);};
+var HOME=[[-74.045,40.565],[-73.833,40.742]];
+var FITPAD={top:30,bottom:30,left:window.innerWidth>700?400:20,right:30};
+var INK="#141B22", RED="#9B2B20";
+var META=null, BYID={}, DATA=null, map, terr, mapin, AREA=0, hoverId=null, selId=null, popup, tip, ready=false;
+var NOTES=["Consult the territory instead: it is two blocks away and needs no key.","The entry and the thing agree. Neither has been helped.","Every figure above is also true outside, for free.","To check this entry, walk to it. That is the whole method.","An exact copy is only a second place to look for the first."];
+var fmt=function(n,d){return n==null||!isFinite(n)?"–":Number(n).toLocaleString("en-US",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});};
+var bar=$("#bar"), status=$("#status");
+function busy(on){bar.classList.toggle("on",!!on);}
+function warn(m){status.innerHTML=m||"";status.classList.toggle("on",!!m);}
+function showSetup(m){$("#setup").style.display="grid";$("#setupMsg").textContent=m;busy(false);}
+
+busy(true);
+Promise.all([
+  fetch("./data/meta.json").then(function(r){if(!r.ok)throw new Error("meta.json "+r.status);return r.json();}),
+  fetch("./data/blocks.geojson").then(function(r){if(!r.ok)throw new Error("blocks.geojson "+r.status);return r.json();})
+]).then(function(a){
+  META=a[0]; prepare(a[1]);
+  $("#nTrees").textContent=fmt(META.city.n_trees); $("#nBlocks").textContent=fmt(META.city.n_blocks);
+  return fetch("./.env",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("could not read .env ("+r.status+")");return r.text();});
+}).then(function(t){
+  var m=/^\s*MAPBOX_TOKEN\s*=\s*(\S+)/m.exec(t);
+  if(!m||m[1].indexOf("YOUR_TOKEN_HERE")!==-1) return showSetup("Found .env but MAPBOX_TOKEN is missing or still the placeholder.");
+  init(m[1]);
+}).catch(function(e){showSetup("Serve this folder over http:// (python serve.py). "+e.message);});
+
+function prepare(g){
+  var strip=[];
+  g.features.forEach(function(f){AREA+=(f.properties.ha||0)*1e4;BYID[f.properties.id]=f; strip.push({type:"Feature",id:f.properties.id,properties:{id:f.properties.id},geometry:f.geometry});});
+  DATA={type:"FeatureCollection",features:strip};
+}
+
+/* live scale: ground metres per CSS pixel -> representative fraction on a 96 dpi screen (0.2646 mm / px) */
+function ratio(){
+  var lat=map.getCenter().lat, mpp=78271.517*Math.cos(lat*Math.PI/180)/Math.pow(2,map.getZoom());
+  return mpp/0.000264583;
+}
+function updateScale(){
+  var n=ratio(), r=Math.max(1,Math.round(n));
+  $("#ratio").textContent="1 : "+fmt(r);
+  $("#fid").style.width=Math.min(100,100/n)+"%";
+  var v;
+  if(n>50000) v="An abridged Empire: the cartographers were told to leave most of it out.";
+  else if(n>2000) v="Roughly "+fmt(100/n,4)+" % of the Empire is shown. The rest is nearer than it looks.";
+  else if(n>200) v="The map now fits in the territory only by being "+fmt(r)+" times smaller than it.";
+  else v="Closest the instrument permits: each step in halves the view and doubles the labour, and the Empire is still "+fmt(r)+" times larger than its map. Zeno would recognise the procedure.";
+  $("#verdict").textContent=v;
+  var m2=AREA/(r*r), km2=m2/1e6;
+  $("#paper").textContent = r<=1 ? fmt(AREA/1e6,0)+" km² (Brooklyn)" : km2>=1 ? fmt(km2,km2<10?1:0)+" km²" : m2>=1 ? fmt(m2,0)+" m²" : fmt(m2*1e4,0)+" cm²";
+}
+
+function init(token){
+  mapboxgl.accessToken=token;
+  var common={bounds:HOME,fitBoundsOptions:{padding:FITPAD},maxBounds:[[-74.35,40.38],[-73.55,40.95]],minZoom:9.5,maxZoom:24,attributionControl:false};
+  map=new mapboxgl.Map(Object.assign({container:"map",style:"mapbox://styles/mapbox/light-v11",maxPitch:0},common));
+  window.__map=map;
+  map.addControl(new mapboxgl.AttributionControl({compact:true}),"bottom-right");
+  map.addControl(new mapboxgl.NavigationControl({showCompass:false}),"top-right");
+  // the territory: aerial imagery on a second canvas, same camera, shown only through the lens
+  terr=new mapboxgl.Map(Object.assign({container:"terr",style:"mapbox://styles/mapbox/satellite-v9",interactive:false},common));
+  // the map of the map: this same ink map, drawn again inside the territory, same camera
+  mapin=new mapboxgl.Map(Object.assign({container:"mapin",style:"mapbox://styles/mapbox/light-v11",interactive:false,maxPitch:0},common));
+  mapin.on("style.load",function(){onStyle(mapin,false);});
+  var sync=function(){var c={center:map.getCenter(),zoom:map.getZoom(),bearing:map.getBearing(),pitch:map.getPitch()};terr.jumpTo(c);mapin.jumpTo(c);};
+  map.on("move",sync); map.on("resize",function(){terr.resize();mapin.resize();sync();});
+  tip=new mapboxgl.Popup({closeButton:false,closeOnClick:false,className:"bk-tip",offset:[0,-10]});
+  map.on("style.load",function(){onStyle(map,true);});
+  map.once("load",function(){map.resize();terr.resize();mapin.resize();map.fitBounds(HOME,{padding:FITPAD,duration:0});sync();updateScale();});
+  window.addEventListener("resize",function(){map.resize();terr.resize();mapin.resize();});
+  map.on("zoom",updateScale);
+  map.on("error",function(e){var m=(e&&e.error&&e.error.message)||"";console.warn("mapbox:",m);if(/access token|unauthorized|401|403|forbidden/i.test(m))showSetup("Mapbox rejected the token in .env. "+m);});
+  ["movestart","dataloading"].forEach(function(ev){map.on(ev,function(){busy(true);});});
+  map.on("idle",function(){busy(false);updateEmpty();});
+  map.on("moveend",updateEmpty);
+  // the lens follows the pointer: two nested hexagons (the Library's galleries), territory outside, map-again inside
+  var lens=$("#lens"), T=$("#terr"), M=$("#mapin");
+  var hex=function(x,y,r){var p=[];for(var k=0;k<6;k++){var a=Math.PI/6+k*Math.PI/3;p.push([x+r*Math.cos(a),y+r*Math.sin(a)]);}return p;};
+  var poly=function(p){return "polygon("+p.map(function(q){return q[0].toFixed(1)+"px "+q[1].toFixed(1)+"px";}).join(",")+")";};
+  var pts=function(p){return p.map(function(q){return q[0].toFixed(1)+","+q[1].toFixed(1);}).join(" ");};
+  var tag=function(id,x,y,w){var g=$("#"+id),t=$("text",g),r=$("rect",g);t.setAttribute("x",x);t.setAttribute("y",y+3);r.setAttribute("x",x-w/2);r.setAttribute("y",y-6);r.setAttribute("width",w);r.setAttribute("height",12);};
+  var off=function(){lens.classList.remove("on");T.style.clipPath="polygon(0 0,0 0,0 0)";M.style.clipPath="polygon(0 0,0 0,0 0)";};
+  var place=function(x,y){
+    var R=window.innerWidth<=560?95:140, r=R*0.52, o=hex(x,y,R), i=hex(x,y,r);
+    T.style.clipPath=poly(o); M.style.clipPath=poly(i);
+    $("#hexO").setAttribute("points",pts(o)); $("#hexI").setAttribute("points",pts(i));
+    tag("tagO",x,y+R*0.866+9,92); tag("tagI",x,y+r*0.866+9,92);
+    lens.classList.add("on");
+  };
+  // anchored in the lower-right corner, quiet: no pointer tracking
+  var dock=function(){var R=window.innerWidth<=560?95:140;if(window.innerWidth<=560){off();return;}place(window.innerWidth-R-34,window.innerHeight-R*0.866-58);};
+  dock(); window.addEventListener("resize",dock);
+}
+
+function tuneBase(map){ // blank paper: water, street hairlines, a few names
+  map.getStyle().layers.forEach(function(l){try{
+    var id=l.id;
+    if(l.type==="background"||id==="land") map.setPaintProperty(id,l.type==="background"?"background-color":"background-color","#ECEDEE");
+    if(id==="water") map.setPaintProperty(id,"fill-color","#D5DADF");
+    if(/poi|transit|airport|building|landuse|landcover|national-park|pitch|golf|aeroway|land-structure|admin|road-number|shield|ferry|waterway|hillshade/.test(id)) map.setLayoutProperty(id,"visibility","none");
+    if(l.type==="line"&&/^(road|bridge|tunnel)-/.test(id)){ map.setPaintProperty(id,"line-color","#5A626B"); map.setPaintProperty(id,"line-opacity",0.5); }
+    if(l.type==="symbol"&&l.layout&&l.layout["text-field"]){
+      map.setPaintProperty(id,"text-halo-color","#ECEDEE"); map.setPaintProperty(id,"text-halo-width",1.5); map.setPaintProperty(id,"text-color","#3b444d");
+      if(/settlement-subdivision|settlement-major|natural-label|water-label/.test(id)) map.setLayoutProperty(id,"text-letter-spacing",0.12);
+    }}catch(e){}});
+}
+function firstSymbol(map){var ls=map.getStyle().layers;for(var i=0;i<ls.length;i++)if(ls[i].type==="symbol")return ls[i].id;}
+
+function onStyle(map,main){
+  tuneBase(map);
+  var b=firstSymbol(map), EMPTY={type:"FeatureCollection",features:[]};
+  map.addSource("blocks",{type:"geojson",data:DATA});
+  map.addSource("trees",{type:"geojson",data:"./data/trees.geojson"});
+  map.addSource("hovb",{type:"geojson",data:EMPTY}); map.addSource("selb",{type:"geojson",data:EMPTY}); map.addSource("hovt",{type:"geojson",data:EMPTY});
+  // the silhouette of the Empire: a flat tone that dissolves as the true detail arrives
+  map.addLayer({id:"blocks-fill",type:"fill",source:"blocks",paint:{"fill-color":"#C9CED3","fill-opacity":["interpolate",["linear"],["zoom"],10,0.9,13,0.8,15,0.04,17,0.02]}},b);
+  map.addLayer({id:"blocks-hit",type:"fill",source:"blocks",paint:{"fill-color":RED,"fill-opacity":["case",["boolean",["feature-state","hover"],false],0.2,["boolean",["feature-state","sel"],false],0.14,0.004]}},b);
+  map.addLayer({id:"blocks-line",type:"line",source:"blocks",paint:{"line-color":"rgba(20,27,34,0.5)","line-width":["interpolate",["linear"],["zoom"],11,0,12.5,0.15,16,0.8,20,1.4]}},b);
+  map.addLayer({id:"blocks-hl",type:"line",source:"blocks",paint:{"line-color":RED,"line-width":["case",["boolean",["feature-state","sel"],false],2.5,["boolean",["feature-state","hover"],false],1.6,0]}},b);
+  map.addLayer({id:"bldg",type:"fill",source:"composite","source-layer":"building",minzoom:13,paint:{"fill-color":INK,"fill-opacity":["interpolate",["linear"],["zoom"],13,0.28,15,0.62,17,0.9]}},b);
+  map.addLayer({id:"bldg-edge",type:"line",source:"composite","source-layer":"building",minzoom:17,paint:{"line-color":"#ECEDEE","line-width":["interpolate",["linear"],["zoom"],17,0.3,21,1],"line-opacity":0.7}},b);
+  map.addLayer({id:"hovb-fill",type:"fill",source:"hovb",paint:{"fill-color":RED,"fill-opacity":0.55}},b);
+  map.addLayer({id:"hovb-line",type:"line",source:"hovb",paint:{"line-color":RED,"line-width":1.6}},b);
+  map.addLayer({id:"selb-fill",type:"fill",source:"selb",paint:{"fill-color":RED,"fill-opacity":0.7}},b);
+  map.addLayer({id:"selb-line",type:"line",source:"selb",paint:{"line-color":INK,"line-width":2}},b);
+  map.addLayer({id:"trees",type:"circle",source:"trees",minzoom:14.5,paint:{"circle-color":RED,"circle-opacity":0.85,"circle-stroke-color":"#ECEDEE","circle-stroke-width":0.5,
+    "circle-radius":["interpolate",["linear"],["zoom"],14.5,["*",0.35,["min",6,["+",1.5,["*",0.14,["get","d"]]]]],18,["*",2,["min",6,["+",1.5,["*",0.14,["get","d"]]]]],22,["*",5,["min",6,["+",1.5,["*",0.14,["get","d"]]]]]]}},b);
+  map.addLayer({id:"hovt",type:"circle",source:"hovt",paint:{"circle-radius":["+",["get","r"],3],"circle-color":"rgba(0,0,0,0)","circle-stroke-color":INK,"circle-stroke-width":1.5}},b);
+  if(main&&!ready){ready=true;wire();}
+  if(main)updateScale();
+}
+
+function setHover(id){
+  if(id===hoverId)return;
+  if(hoverId!=null)map.setFeatureState({source:"blocks",id:hoverId},{hover:false});
+  hoverId=id; if(id!=null)map.setFeatureState({source:"blocks",id:id},{hover:true});
+}
+function feat(g){return {type:"FeatureCollection",features:g?[{type:"Feature",geometry:g,properties:{}}]:[]};}
+function wire(){
+  var E={type:"FeatureCollection",features:[]};
+  map.on("mousemove",function(e){
+    var q=function(l){return map.getLayer(l)?map.queryRenderedFeatures(e.point,{layers:[l]}):[];};
+    var tr=q("trees"), bl=q("bldg");
+    map.getSource("hovt").setData(E); map.getSource("hovb").setData(E);
+    if(tr.length){var f=tr[0],d=f.properties.d,r=Math.min(6,1.5+0.14*d)*(0.35+1.65*Math.max(0,Math.min(1,(map.getZoom()-14.5)/3.5)));
+      map.getSource("hovt").setData({type:"FeatureCollection",features:[{type:"Feature",geometry:f.geometry,properties:{r:r}}]});
+      setHover(null);tip.setLngLat(f.geometry.coordinates).setHTML("A tree<small>"+d+" in trunk · also standing outside</small>").addTo(map);return;}
+    if(bl.length){setHover(null);map.getSource("hovb").setData(feat(bl[0].geometry));
+      var h=bl[0].properties.height;tip.setLngLat(e.lngLat).setHTML("A building<small>"+(h?fmt(h,0)+" m · ":"")+"drawn once, standing once</small>").addTo(map);return;}
+    var fs=map.queryRenderedFeatures(e.point,{layers:["blocks-hit"]});
+    if(!fs.length){setHover(null);tip.remove();return;}
+    var id=fs[0].properties.id,p=BYID[id].properties;setHover(id);
+    tip.setLngLat(e.lngLat).setHTML(esc(p.nta)+"<small>block "+esc(p.geoid)+" · "+fmt(p.pop)+" residents, on the map and off</small>").addTo(map);
+  });
+  map.getCanvas().addEventListener("mouseleave",function(){setHover(null);tip.remove();});
+  map.on("click",function(e){
+    var bl=map.getLayer("bldg")?map.queryRenderedFeatures(e.point,{layers:["bldg"]}):[];
+    if(bl.length&&!map.queryRenderedFeatures(e.point,{layers:["trees"]}).length){openBuilding(bl[0],e.lngLat);return;}
+    var fs=map.queryRenderedFeatures(e.point,{layers:["blocks-hit"]});
+    if(!fs.length){closePopup();return;}
+    openBlock(fs[0].properties.id,e.lngLat);
+  });
+}
+function closePopup(){
+  if(popup){var p=popup;popup=null;p.remove();}
+  if(selId!=null){map.setFeatureState({source:"blocks",id:selId},{sel:false});selId=null;}
+  map.getSource("selb").setData({type:"FeatureCollection",features:[]});
+}
+function place(ll){
+  var pt=map.project(ll),W=innerWidth,H=innerHeight,v=pt.y<190?"top":pt.y>H-190?"bottom":"",side=pt.x<W/2?"left":"right";
+  return v?v+"-"+side:side;
+}
+function pop(ll,html){
+  popup=new mapboxgl.Popup({closeButton:false,closeOnClick:false,className:"bk-popup",maxWidth:"280px",offset:14,anchor:place(ll)}).setLngLat(ll).setHTML(html).addTo(map);
+  tip.remove();
+}
+function row(a,m,t){return '<span>'+a+'</span><b>'+m+'</b><b>'+t+'</b>';}
+function openBlock(id,ll){
+  closePopup(); var p=BYID[id].properties;
+  selId=id; map.setFeatureState({source:"blocks",id:id},{sel:true});
+  pop(ll,'<div class="ph"><div class="t">Census block</div><b>'+esc(p.nta)+'</b><small>block '+esc(p.geoid)+'</small></div>'+
+    '<div class="pk"><div class="v">1 : 1</div><div class="l">map : territory, by declaration. Fidelity of this entry: total.</div></div>'+
+    '<div class="kv"><div class="h">&nbsp;</div><div class="h">map</div><div class="h">territory</div>'+
+    row("Residents",fmt(p.pop),fmt(p.pop))+row("Land, ha",fmt(p.ha,1),fmt(p.ha,1))+row("Street trees",fmt(p.trees),fmt(p.trees))+row("Built cover",p.cov+"%",p.cov+"%")+row("Difference","none","none")+'</div>'+
+    '<div class="pn">'+NOTES[id%NOTES.length]+'</div>');
+}
+function openBuilding(f,ll){
+  closePopup(); map.getSource("selb").setData(feat(f.geometry));
+  var h=f.properties.height, n=Math.floor(Math.abs(ll.lng*1e5+ll.lat*1e5))%NOTES.length;
+  pop(ll,'<div class="ph"><div class="t">Building</div><b>This building</b><small>and, equally, this building</small></div>'+
+    '<div class="pk"><div class="v">'+(h?fmt(h,0)+'<span style="font-size:16px;color:#5A626B"> m</span>':'1 : 1')+'</div><div class="l">'+(h?'height in the map, and in the sky':'drawn once, standing once')+'</div></div>'+
+    '<div class="kv"><div class="h">&nbsp;</div><div class="h">map</div><div class="h">territory</div>'+row("Count","1","1")+row("Footprint","exact","exact")+row("Roof","inked","tarred")+row("Difference","none","none")+'</div>'+
+    '<div class="pn">'+NOTES[n]+'</div>');
+}
+
+/* empty state: top-bar warning instead of failing silently */
+var emptyT;
+function updateEmpty(){
+  if(!map||!map.getLayer("blocks-hit"))return;
+  if(!map.areTilesLoaded()){clearTimeout(emptyT);emptyT=setTimeout(updateEmpty,350);return;}
+  var n=map.queryRenderedFeatures({layers:["blocks-hit"]}).length;
+  warn(n?"":"No data features found in the current viewport bounds — the cartographers did not travel this far");
+}
+})();
+</script>
+</body>
+</html>
