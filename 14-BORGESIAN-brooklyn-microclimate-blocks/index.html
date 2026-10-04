@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>On Exactitude in Brooklyn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<style>
+  :root{
+    --ink:#141B22; --paper:#FFFFFF; --g1:#F2F3F4; --g2:#DDE0E3; --g3:#8A929B; --g4:#5A626B;
+    --teal:#2F7F79; --rust:#B5532F; --wine:#7A3B63;
+    --sans:"Libre Franklin",system-ui,sans-serif; --serif:"Source Serif 4",Georgia,serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;overflow:hidden;background:#ECEDEE;font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;}
+  #map{position:fixed;inset:0;}
+
+  /* the single anchored overlay: title, dek, legend, one hint */
+  #card{position:fixed;left:0;bottom:0;top:0;width:370px;overflow:auto;padding:18px 70px 26px 18px;z-index:5;scrollbar-width:none;
+    background:linear-gradient(90deg,rgba(247,248,249,.94) 0%,rgba(247,248,249,.86) 62%,rgba(247,248,249,0) 100%);
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+    -webkit-mask-image:linear-gradient(90deg,#000 0,#000 84%,transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 84%,transparent 100%);}
+  #card::-webkit-scrollbar{display:none;}
+#card .k{font:500 9px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--g4);}
+  #card h1{margin:6px 0 8px;font:600 27px/1 var(--serif);font-style:normal;letter-spacing:-.015em;}
+  .epi{margin:0 0 9px;padding:0 0 0 9px;border-left:2px solid #9B2B20;font:italic 400 12.5px/1.35 var(--serif);color:#2c353e;}
+  .epi cite{display:block;margin-top:3px;font:500 8.5px var(--mono);font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--g4);}
+  #card .dek{margin:0 0 9px;font:italic 400 13px/1.35 var(--serif);color:#2c353e;}
+  .fam{margin-top:7px;}
+  .fam h3{margin:0 0 2px;font:600 8.5px/1 var(--mono);letter-spacing:.15em;text-transform:uppercase;display:flex;align-items:center;gap:6px;color:var(--g4);}
+  .fam h3::after{content:"";flex:1;height:1px;background:var(--g2);}
+  .key{display:grid;grid-template-columns:12px 1fr auto;gap:7px;align-items:baseline;padding:2px 3px;margin:0 -3px;cursor:default;border-radius:1px;}
+  .key i{width:12px;height:8px;align-self:center;border:1px solid rgba(0,0,0,.28);}
+  .key b{font:600 11.5px/1.2 var(--sans);letter-spacing:-.005em;}
+  .key b small{display:block;font:400 10px/1.3 var(--sans);color:var(--g4);letter-spacing:0;}
+  .key em{font:400 9.5px var(--mono);font-style:normal;color:var(--g3);}
+  .key:hover,.key.on{background:rgba(20,27,34,.9);color:var(--paper);}
+  .key:hover small,.key.on small,.key:hover em,.key.on em{color:#b8c1c9;}
+  .scale{margin-top:9px;border-top:1px solid var(--g2);padding-top:7px;display:grid;gap:5px;}
+  .row{display:flex;align-items:center;gap:8px;font:400 9.5px/1.25 var(--mono);color:var(--g4);}
+  .grad{width:70px;height:8px;flex:none;border:1px solid var(--g2);background:linear-gradient(90deg,rgba(20,27,34,0),rgba(20,27,34,.85));}
+  .row svg{flex:none;}
+  .src{margin-top:8px;font:400 9px/1.4 var(--sans);color:var(--g3);}
+  #status{position:fixed;top:0;left:0;right:0;z-index:6;font:500 11px/1 var(--mono);padding:8px 12px;background:#F7E7D6;border-bottom:1px solid var(--rust);color:#6B2D12;display:none;text-align:center;}
+  #status.on{display:block;}
+  #bar{position:fixed;top:0;left:0;right:0;height:2px;z-index:7;overflow:hidden;opacity:0;transition:opacity .2s;pointer-events:none;}
+  #bar.on{opacity:1;} #bar::after{content:"";position:absolute;top:0;bottom:0;width:30%;background:var(--teal);animation:ld 1s infinite ease-in-out;}
+  @keyframes ld{from{left:-30%;}to{left:100%;}}
+  #setup{position:fixed;inset:0;display:none;place-items:center;background:#E9EBED;z-index:9;padding:24px;}
+  #setup div{max-width:420px;border:1px solid var(--ink);background:#fff;padding:14px 16px;font-size:12.5px;line-height:1.45;}
+  #setup h3{margin:0 0 6px;font-size:15px;}
+
+  /* popups: stripped of library chrome */
+  .mapboxgl-popup-content{border-radius:0!important;padding:0!important;background:var(--paper)!important;border:1px solid var(--ink);box-shadow:3px 3px 0 rgba(20,27,34,.18)!important;font-family:var(--sans);}
+  .mapboxgl-popup-tip{display:none;}
+  .bk-popup{pointer-events:none;} .bk-popup .mapboxgl-popup-content{width:276px;}
+  .bk-tip{pointer-events:none;} .bk-tip .mapboxgl-popup-content{padding:4px 8px!important;background:var(--ink)!important;color:#fff;border:0;box-shadow:none!important;font:600 11px var(--sans);white-space:nowrap;}
+  .bk-tip small{font:400 10px var(--mono);color:#b8c1c9;margin-left:7px;}
+  .ph{padding:8px 11px 7px;border-bottom:1px solid var(--ink);border-top:4px solid var(--c);}
+  .ph .t{font:500 8.5px/1 var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--g4);}
+  .ph b{display:block;font:800 17px/1.05 var(--sans);letter-spacing:-.015em;margin-top:4px;}
+  .ph small{font:400 9.5px var(--mono);color:var(--g3);}
+  .pk{display:flex;align-items:baseline;gap:9px;padding:9px 11px 4px;}
+  .pk .v{font:500 34px/1 var(--mono);letter-spacing:-.03em;}
+  .pk .v u{text-decoration:none;font-size:14px;color:var(--g4);margin-left:2px;}
+  .pk .l{font:400 11px/1.25 var(--sans);color:var(--g4);}
+  .pb{padding:0 11px 7px;font:italic 400 12px/1.35 var(--serif);color:#2c353e;}
+  .kv{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--g2);}
+  .kv div{padding:4px 11px;border-bottom:1px solid var(--g2);display:flex;justify-content:space-between;gap:6px;font-size:10.5px;}
+  .kv div:nth-child(odd){border-right:1px solid var(--g2);}
+  .kv span{color:var(--g4);white-space:nowrap;} .kv b{font:500 10.5px var(--mono);white-space:nowrap;}
+  .sp{display:grid;grid-template-columns:1fr 1fr;}
+  .sp>div{padding:6px 11px 7px;} .sp>div:first-child{border-right:1px solid var(--g2);}
+  .sp small{display:block;font:500 8.5px/1.2 var(--mono);color:var(--g4);text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px;}
+  .sp svg{display:block;width:100%;height:34px;}
+  .sp em{font:400 9px var(--mono);font-style:normal;color:var(--g3);display:flex;justify-content:space-between;margin-top:1px;}
+  .mapboxgl-ctrl-group{border-radius:0!important;box-shadow:none!important;border:1px solid var(--ink);}
+  .mapboxgl-ctrl-attrib{font-size:9px!important;}
+  @media (max-width:560px){ #card{width:100vw;top:auto;max-height:50vh;background:linear-gradient(0deg,rgba(247,248,249,.95) 70%,rgba(247,248,249,0));-webkit-mask-image:none;mask-image:none;padding:20px 14px 18px;} #card h1{font-size:21px;} }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="bar"></div>
+<div id="status"></div>
+<div id="setup"><div><h3>Add a Mapbox token to see the map</h3><span id="setupMsg"></span></div></div>
+
+<aside id="card" aria-label="Map key">
+  <div class="k">Map XIV · a Borgesian survey</div>
+  <h1>On Exactitude in Brooklyn</h1>
+  <blockquote class="epi">“a Map of the Empire whose size was that of the Empire”<cite>J. L. Borges, On Exactitude in Science</cite></blockquote>
+  <p class="dek" id="dek">Loading the territory…</p>
+  <div id="types"></div>
+  <div class="scale">
+    <div class="row"><div class="grad"></div><span>cast shadow, 21 Jun 2 pm &middot; appears at z13+</span></div>
+    <div class="row"><svg width="70" height="12" viewBox="0 0 70 12"><circle cx="5" cy="6" r="1.6" fill="#141B22"/><circle cx="18" cy="6" r="2.6" fill="#141B22"/><circle cx="36" cy="6" r="4" fill="#141B22"/></svg><span>street tree, sized by trunk &middot; z14.5+<br>°C label per block &middot; z16+</span></div>
+  </div>
+  <div class="src"><b>Scale 1 : 1</b> (nearly; resolution 10 m). Landsat 8/9 surface temperature (5 clear summer days, 2023–25), NYC footprints + street-tree census, 311 noise 2022–25, Census blocks. Hover a key to isolate a type; click any block.</div>
+</aside>
+
+<script>
+(function(){
+"use strict";
+var $=function(s,r){return (r||document).querySelector(s);};
+var HOME=[[-74.045,40.565],[-73.833,40.742]];
+var COL={green:"#1D5C57",tunnel:"#4E9C94",breeze:"#9CCBC4",canyon:"#6B7580",flats:"#8A3F22",grid:"#C9714A",night:"#5A2647",stoop:"#A0668C"};
+var FAM=[["cool","The cooled",["green","tunnel","breeze"]],["neutral","The walled",["canyon"]],["hot","The fevered",["flats","grid"]],["culture","The sleepless and the outdoor",["night","stoop"]]];
+var FITPAD={top:30,bottom:30,left:window.innerWidth>700?330:20,right:30};
+var BORGES={green:["(a) Those that are never wholly in the sun","Canopy closes overhead; the ground runs cooler than the borough"],
+ tunnel:["(b) Those that lean on their neighbours’ walls","Rowhouse shade and street trees: a touch cooler than the mean"],
+ breeze:["(c) Those that face the water, which has no opinion","Open to the sky and cooler: the wind has room to move"],
+ canyon:["(d) Those that have swallowed the sky","Tall walls, little sky: shade by geometry, not by trees"],
+ flats:["(e) Those that have forgotten trees","Low roofs, paved yards, open sky: nothing between sun and ground"],
+ grid:["(f) Those that keep yesterday’s heat","Dense low-rise, thin canopy: heat held between the walls"],
+ night:["(g) Those that are awake when counted","Commercial after-dark noise: the block that stays awake"],
+ stoop:["(h) Those that live on the doorstep","Street-life complaints per hectare: the block lives outdoors"]};
+var META=null, BYID={}, DATA=null, CENT=null, map, hoverId=null, selId=null, sel=null, tip, popup, ready=false;
+var fmt=function(n,d){return n==null||!isFinite(n)?"–":Number(n).toLocaleString("en-US",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});};
+var bar=$("#bar"), status=$("#status");
+function busy(on){bar.classList.toggle("on",!!on);}
+function warn(msg){status.innerHTML=msg||""; status.classList.toggle("on",!!msg);}
+function showSetup(m){$("#setup").style.display="grid";$("#setupMsg").textContent=m;busy(false);}
+
+busy(true);
+Promise.all([
+  fetch("./data/meta.json").then(function(r){if(!r.ok)throw new Error("meta.json "+r.status);return r.json();}),
+  fetch("./data/blocks.geojson").then(function(r){if(!r.ok)throw new Error("blocks.geojson "+r.status);return r.json();})
+]).then(function(a){
+  META=a[0]; META.classes.forEach(function(c){var b=BORGES[c.key]; if(b){c.name=b[0];c.blurb=b[1];}}); prepare(a[1]); legend();
+  return fetch("./.env",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("could not read .env ("+r.status+")");return r.text();});
+}).then(function(t){
+  var m=/^\s*MAPBOX_TOKEN\s*=\s*(\S+)/m.exec(t);
+  if(!m||m[1].indexOf("YOUR_TOKEN_HERE")!==-1) return showSetup("Found .env but MAPBOX_TOKEN is missing or still the placeholder.");
+  init(m[1]);
+}).catch(function(e){showSetup("Serve this folder over http:// (python serve.py). "+e.message);});
+
+function prepare(g){
+  var strip=[],cents=[];
+  g.features.forEach(function(f){
+    var p=f.properties; BYID[p.id]=f;
+    var ring=f.geometry.type==="Polygon"?f.geometry.coordinates[0]:f.geometry.coordinates[0][0],x=0,y=0,n=Math.max(1,ring.length-1);
+    for(var i=0;i<n;i++){x+=ring[i][0];y+=ring[i][1];}
+    var sp={id:p.id,cls:p.cls,lst:p.lst};
+    strip.push({type:"Feature",id:p.id,properties:sp,geometry:f.geometry});
+    cents.push({type:"Feature",id:p.id,properties:{lst:p.lst,cls:p.cls},geometry:{type:"Point",coordinates:[x/n,y/n]}});
+  });
+  DATA={type:"FeatureCollection",features:strip}; CENT={type:"FeatureCollection",features:cents};
+}
+
+/* bespoke legend: typographic keys grouped by the three feature hues */
+function legend(){
+  var c=META.city, h="";
+  FAM.forEach(function(f){
+    h+='<div class="fam"><h3>'+f[1]+'</h3>';
+    f[2].forEach(function(k){
+      var i=META.classes.map(function(x){return x.key;}).indexOf(k), cl=META.classes[i];
+      h+='<div class="key" tabindex="0" data-i="'+i+'"><i style="background:'+COL[k]+'"></i><b>'+esc(cl.name)+'<small>'+esc(cl.blurb)+'</small></b><em>'+fmt(cl.n)+'</em></div>';
+    });
+    h+='</div>';
+  });
+  $("#types").innerHTML=h;
+  $("#dek").textContent="The survey keeps the scale of the thing surveyed: "+fmt(c.n_blocks)+" blocks, each weighed for sun, canopy, fever and nightly noise, and entered in one of eight categories of a catalogue no one asked for.";
+  Array.prototype.forEach.call(document.querySelectorAll(".key"),function(k){
+    var on=function(){sel=+k.dataset.i;k.classList.add("on");dim();}, off=function(){sel=null;k.classList.remove("on");dim();};
+    k.addEventListener("mouseenter",on);k.addEventListener("mouseleave",off);k.addEventListener("focus",on);k.addEventListener("blur",off);
+  });
+}
+var HV=["boolean",["feature-state","hover"],false];
+function fillOp(){ // block fill steps back as the basemap and shadows take over at street scale; hover lifts it
+  if(sel!=null){ var m=["case",["==",["get","cls"],sel],0.95,0.07]; return ["interpolate",["linear"],["zoom"],10,m,17,m]; }
+  return ["interpolate",["linear"],["zoom"],10,["case",HV,0.95,0.88],14,["case",HV,0.95,0.74],17,["case",HV,0.95,0.5]];
+}
+function dim(){
+  if(!map||!map.getLayer("blocks-fill")) return;
+  map.setPaintProperty("blocks-fill","fill-opacity",fillOp());
+  updateEmpty();
+}
+
+function init(token){
+  mapboxgl.accessToken=token;
+  map=new mapboxgl.Map({container:"map",style:"mapbox://styles/mapbox/light-v11",bounds:HOME,fitBoundsOptions:{padding:FITPAD},
+    maxBounds:[[-74.35,40.38],[-73.55,40.95]],minZoom:9.5,maxPitch:60,attributionControl:false});
+  window.__map=map;
+  map.addControl(new mapboxgl.AttributionControl({compact:true}),"bottom-right");
+  map.addControl(new mapboxgl.NavigationControl({visualizePitch:true,showCompass:true}),"top-right");
+  tip=new mapboxgl.Popup({closeButton:false,closeOnClick:false,className:"bk-tip",offset:[0,-10]});
+  map.on("style.load",onStyle);
+  map.once("load",function(){map.resize();map.fitBounds(HOME,{padding:FITPAD,duration:0});});
+  window.addEventListener("resize",function(){map.resize();});
+  map.on("error",function(e){console.warn("mapbox:",e&&e.error&&e.error.message);var m=(e&&e.error&&e.error.message)||"";if(/access token|unauthorized|401|403|forbidden/i.test(m))showSetup("Mapbox rejected the token in .env. "+m);});
+  ["movestart","dataloading"].forEach(function(ev){map.on(ev,function(){busy(true);});});
+  map.on("idle",function(){busy(false);updateEmpty();});
+  map.on("moveend",updateEmpty);
+}
+
+function tuneBase(){ // the territory is drawn on blank paper: water and street hairlines only
+  map.getStyle().layers.forEach(function(l){try{
+    var id=l.id;
+    if(l.type==="background") map.setPaintProperty(id,"background-color","#ECEDEE");
+    if(id==="land") map.setPaintProperty(id,"background-color","#ECEDEE");
+    if(id==="water") map.setPaintProperty(id,"fill-color","#D5DADF");
+    if(/poi|transit|airport|building|landuse|landcover|national-park|pitch|golf|aeroway|land-structure|admin|road-number|shield|ferry/.test(id)) map.setLayoutProperty(id,"visibility","none");
+  }catch(e){}});
+ // basemap stays a quiet background: secondary layers capped at 0.4, labels haloed, caps tracked
+  map.getStyle().layers.forEach(function(l){try{
+    var id=l.id;
+    if(l.type==="fill"&&/landuse|landcover|national-park|pitch|golf|aeroway|land-structure|park/.test(id)) map.setPaintProperty(id,"fill-opacity",0.4);
+    else if(l.type==="line"&&/road-(secondary|street|minor|path|service|pedestrian|tertiary|trunk|motorway|primary)|bridge-|tunnel-|ferry/.test(id)) map.setPaintProperty(id,"line-opacity",0.4);
+    else if(l.type==="symbol"&&l.layout&&l.layout["text-field"]){
+      map.setPaintProperty(id,"text-halo-color","#FFFFFF");map.setPaintProperty(id,"text-halo-width",1.5);
+      if(/settlement-subdivision|settlement-major|state|country|natural-label|water-label/.test(id)) map.setLayoutProperty(id,"text-letter-spacing",0.12);
+    }}catch(e){}});
+}
+function firstSymbol(){var ls=map.getStyle().layers;for(var i=0;i<ls.length;i++)if(ls[i].type==="symbol")return ls[i].id;}
+
+function onStyle(){
+  tuneBase();
+  var b=firstSymbol();
+  map.addSource("blocks",{type:"geojson",data:DATA});
+  map.addSource("cent",{type:"geojson",data:CENT});
+  map.addSource("shade",{type:"image",url:"./data/shade_h14.png",coordinates:META.image.coordinates});
+  map.addSource("trees",{type:"geojson",data:"./data/trees.geojson"});
+  map.addSource("hoverpt",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
+
+  var ms=["match",["get","cls"]]; META.classes.forEach(function(c,i){ms.push(i,COL[c.key]);}); ms.push("#D8DBDE");
+  map.addLayer({id:"blocks-fill",type:"fill",source:"blocks",paint:{"fill-color":ms,"fill-opacity":fillOp()}},b);
+  map.addLayer({id:"shade",type:"raster",source:"shade",paint:{"raster-opacity":["interpolate",["linear"],["zoom"],12.5,0,14.5,0.72],"raster-fade-duration":0,"raster-resampling":"linear"}},b);
+  map.addLayer({id:"blocks-line",type:"line",source:"blocks",paint:{"line-color":"rgba(20,27,34,0.42)","line-width":["interpolate",["linear"],["zoom"],10,0,12,0.15,16,0.7]}},b);
+  map.addLayer({id:"blocks-hl",type:"line",source:"blocks",paint:{"line-color":"#141B22",
+    "line-width":["case",["boolean",["feature-state","sel"],false],3,["boolean",["feature-state","hover"],false],1.8,0]}},b);
+  map.addLayer({id:"trees",type:"circle",source:"trees",minzoom:14.5,paint:{"circle-color":"#141B22","circle-opacity":0.8,"circle-stroke-color":"#FFFFFF","circle-stroke-width":0.6,
+    "circle-radius":["interpolate",["linear"],["zoom"],14.5,["*",0.35,["min",6,["+",1.5,["*",0.14,["get","d"]]]]],18,["*",2,["min",6,["+",1.5,["*",0.14,["get","d"]]]]]]}},b);
+  map.addLayer({id:"hoverpt",type:"circle",source:"hoverpt",paint:{"circle-radius":["+",["get","r"],3],"circle-color":"rgba(0,0,0,0)","circle-stroke-color":"#141B22","circle-stroke-width":1.5}},b);
+  map.addLayer({id:"lst-lbl",type:"symbol",source:"cent",minzoom:16,layout:{"text-field":["case",["==",["typeof",["get","lst"]],"number"],["concat",["to-string",["/",["round",["*",["get","lst"],10]],10]],"°"],""],
+    "text-font":["DIN Pro Medium","Arial Unicode MS Regular"],"text-size":["interpolate",["linear"],["zoom"],16,10,18,14],"text-letter-spacing":0.04},
+    paint:{"text-color":"#141B22","text-halo-color":"#FFFFFF","text-halo-width":1.6}},b);
+  dim();
+  if(!ready){ready=true;wire();}
+}
+
+function setHover(id){
+  if(id===hoverId)return;
+  if(hoverId!=null)map.setFeatureState({source:"blocks",id:hoverId},{hover:false});
+  hoverId=id; if(id!=null)map.setFeatureState({source:"blocks",id:id},{hover:true});
+}
+function wire(){
+  map.on("mousemove",function(e){
+    var hp=map.getSource("hoverpt");
+    var tr=map.getLayer("trees")?map.queryRenderedFeatures(e.point,{layers:["trees"]}):[];
+    if(tr.length){
+      var f=tr[0],d=f.properties.d,r=Math.min(6,1.5+0.14*d)*(0.35+1.65*Math.max(0,Math.min(1,(map.getZoom()-14.5)/3.5)));
+      hp.setData({type:"FeatureCollection",features:[{type:"Feature",geometry:f.geometry,properties:{r:r}}]});
+      setHover(null);
+      tip.setLngLat(f.geometry.coordinates).setHTML("Street tree<small>"+d+" in trunk · crown ≈ "+fmt(2+0.16*Math.min(d,40),0)+" m</small>").addTo(map);
+      map.getCanvas().style.cursor="crosshair";return;
+    }
+    hp.setData({type:"FeatureCollection",features:[]});
+    var fs=map.queryRenderedFeatures(e.point,{layers:["blocks-fill"]});
+    if(!fs.length){setHover(null);tip.remove();map.getCanvas().style.cursor="";return;}
+    var id=fs[0].properties.id,p=BYID[id].properties;
+    setHover(id);map.getCanvas().style.cursor="pointer";
+    tip.setLngLat(e.lngLat).setHTML(esc(p.nta)+"<small>"+esc(META.classes[p.cls].name)+" · "+fmt(p.lst,1)+" °C</small>").addTo(map);
+  });
+  map.getCanvas().addEventListener("mouseleave",function(){setHover(null);tip.remove();});
+  map.on("click",function(e){
+    var fs=map.queryRenderedFeatures(e.point,{layers:["blocks-fill"]});
+    if(!fs.length){closePopup();return;}
+    openBlock(fs[0].properties.id,e.lngLat);
+  });
+}
+function closePopup(){
+  if(popup){var p=popup;popup=null;p.remove();}
+  if(selId!=null){map.setFeatureState({source:"blocks",id:selId},{sel:false});selId=null;}
+}
+
+function spark(vals,ref,color,w,h){
+  var mx=Math.max.apply(null,vals.concat(ref)),n=vals.length,x=function(i){return 2+i*(w-4)/(n-1);},y=function(v){return h-3-(v/(mx||1))*(h-6);};
+  var pt=function(a){return a.map(function(v,i){return x(i).toFixed(1)+","+y(v).toFixed(1);}).join(" ");};
+  var s='<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><polyline points="'+pt(ref)+'" fill="none" stroke="#8A929B" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>'+
+    '<polygon points="'+x(0)+','+h+' '+pt(vals)+' '+x(n-1)+','+h+'" fill="'+color+'" fill-opacity=".18"/><polyline points="'+pt(vals)+'" fill="none" stroke="'+color+'" stroke-width="1.8" vector-effect="non-scaling-stroke"/>';
+  vals.forEach(function(v,i){s+='<circle cx="'+x(i).toFixed(1)+'" cy="'+y(v).toFixed(1)+'" r="2" fill="'+color+'"/>';});
+  return s+"</svg>";
+}
+function bars(c,color,w,h){
+  var mx=Math.max.apply(null,c),bw=w/24,s='<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">';
+  c.forEach(function(v,i){var bh=mx?Math.max(v?1.5:0,v/mx*(h-3)):0;s+='<rect x="'+(i*bw+.5).toFixed(1)+'" y="'+(h-bh).toFixed(1)+'" width="'+(bw-1).toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="'+color+'" fill-opacity="'+((i>=22||i<5)?1:.4)+'"/>';});
+  return s+"</svg>";
+}
+var MED=null;
+function kv(a,b){return '<div><span>'+a+'</span><b>'+b+'</b></div>';}
+function openBlock(id,ll){
+  closePopup();
+  var p=BYID[id].properties,c=META.classes[p.cls];
+  if(!MED)MED=[0,1,2,3,4,5].map(function(i){var a=Object.keys(BYID).map(function(k){return BYID[k].properties.sh[i];}).sort(function(a,b){return a-b;});return a[a.length>>1];});
+  var hrs=p.hr.split("").map(function(ch){return ch.charCodeAt(0)-48;}),nn=p.nstreet+p.nnight+p.nhome+p.noth;
+  var html='<div class="ph" style="--c:'+COL[c.key]+'"><div class="t">'+esc(c.name)+'</div><b>'+esc(p.nta)+'</b><small>block '+esc(p.geoid)+' · '+fmt(p.pop)+' residents · '+fmt(p.ha,1)+' ha</small></div>'+
+    '<div class="pk"><div class="v">'+(p.lstd>0?"+":"")+fmt(p.lstd,1)+'<u>°C</u></div><div class="l">surface temperature vs the Brooklyn block mean ('+fmt(META.city.lst,1)+' °C)</div></div>'+
+    '<div class="pb">'+esc(c.blurb)+'.</div>'+
+    '<div class="kv">'+kv("Tree canopy",p.can+"%")+kv("Sky view",p.svf+"%")+kv("Shade 2 pm Jun",p.sh[3]+"%")+kv("Shade noon Dec",p.shw+"%")+
+      kv("Impervious",fmt(p.imp,0)+"%")+kv("Mean roof",p.hgt?fmt(p.hgt,0)+" m":"–")+kv("Street trees",p.trees+(p.trees?" · "+p.dbh+"″":""))+kv("Built cover",p.cov+"%")+
+      kv("Street life /ha/yr",fmt(p.street,1))+kv("Nightlife /ha/yr",fmt(p.night,1))+'</div>'+
+    '<div class="sp"><div><small>Shade, 21 Jun</small>'+spark(p.sh,MED,"#2F7F79",120,34)+'<em><span>8 am</span><span>6 pm</span></em></div>'+
+    '<div><small>311 noise by hour</small>'+(nn>=6?bars(hrs,"#7A3B63",120,34):'<div style="height:34px;display:grid;place-items:center;font:400 9.5px var(--mono);color:#8A929B">'+nn+' calls: too few</div>')+'<em><span>0h</span><span>'+p.ad+'% after dark</span></em></div></div>';
+  var pt=map.project(ll),W=innerWidth,Hh=innerHeight,v=pt.y<215?"top":pt.y>Hh-215?"bottom":"",side=pt.x<W/2?"left":"right";   // anchor so the 400 px inspector always lands inside the viewport
+  var anchor=v?v+"-"+side:side;
+  popup=new mapboxgl.Popup({closeButton:false,closeOnClick:false,className:"bk-popup",maxWidth:"290px",offset:14,anchor:anchor}).setLngLat(ll).setHTML(html).addTo(map);
+  tip.remove();
+  selId=id;map.setFeatureState({source:"blocks",id:id},{sel:true});
+}
+
+/* empty state: top-bar warning instead of failing silently */
+var emptyT;
+function updateEmpty(){
+  if(!map||!map.getLayer("blocks-fill"))return;
+  if(!map.areTilesLoaded()){clearTimeout(emptyT);emptyT=setTimeout(updateEmpty,350);return;}   // never flash "empty" while tiles are still arriving
+  var fs=map.queryRenderedFeatures({layers:["blocks-fill"]}),n=0,seen={};
+  fs.forEach(function(f){var p=f.properties;if(seen[p.id])return;if(sel!=null&&p.cls!==sel)return;seen[p.id]=1;n++;});
+  if(n){warn("");return;}
+  var bb=map.getBounds(),inside=bb.getWest()<HOME[1][0]&&bb.getEast()>HOME[0][0]&&bb.getSouth()<HOME[1][1]&&bb.getNorth()>HOME[0][1];
+  warn(sel!=null&&inside?"No “"+esc(META.classes[sel].name)+"” blocks in the current view — pan or zoom out":"No data features found in the current viewport bounds — Brooklyn is off-screen");
+}
+})();
+</script>
+</body>
+</html>
