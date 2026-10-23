@@ -13,6 +13,7 @@ CATS = {
     "nightlife": dict(q=['["amenity"~"^(bar|pub|nightclub)$"]'],eps=130, min=12),
     "books":     dict(q=['["shop"~"^(books|antiques)$"]'],eps=130, min=6),
 }
+KINDS = {"museum", "gallery", "theatre", "cinema", "arts_centre", "bar", "pub", "nightclub", "books", "antiques"}
 OVERPASS = "https://overpass-api.de/api/interpreter"
 
 def overpass(q):
@@ -36,13 +37,15 @@ for cat, c in CATS.items():
     seen, rows = set(), []
     for e in els:  # dedupe stacked features (e.g. node + building way for the same venue)
         lon, lat = xy(e); k = (round(lon, 5), round(lat, 5), e["tags"].get("name"))
-        if k not in seen: seen.add(k); rows.append((lon, lat, e["tags"].get("name")))
+        if k in seen: continue
+        seen.add(k); t = e["tags"]
+        rows.append((lon, lat, t.get("name"), next(t[x] for x in ("tourism", "amenity", "shop") if t.get(x) in KINDS)))
     ll = np.radians([[r[1], r[0]] for r in rows])
     lab = DBSCAN(eps=c["eps"] / R, min_samples=c["min"], metric="haversine", algorithm="ball_tree").fit_predict(ll)
     print(cat, len(rows), "POIs,", lab.max() + 1, "hot spots,", (lab < 0).sum(), "noise")
-    for (lon, lat, nm), l in zip(rows, lab):
+    for (lon, lat, nm, ty), l in zip(rows, lab):
         pts.append({"type": "Feature", "geometry": {"type": "Point", "coordinates": [round(lon, 6), round(lat, 6)]},
-                    "properties": {"cat": cat, "name": nm, "hot": int(l >= 0)}})
+                    "properties": {"cat": cat, "name": nm, "type": ty, "hot": int(l >= 0)}})
     for l in range(lab.max() + 1):
         m = lab == l; cl = np.array([[rows[i][0], rows[i][1]] for i in np.where(m)[0]])
         cen = cl.mean(0)
