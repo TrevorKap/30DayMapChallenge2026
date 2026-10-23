@@ -1,5 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if(location.search.indexOf("page")<0)document.documentElement.classList.add("full")</script>
 <title>Line of Sight: London</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -73,6 +74,32 @@
   .leg-row{ display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--ink-soft); margin:5px 0 0; }
   .leg-row i{ width:14px; height:10px; border-radius:2px; flex:none; }
 
+  hr.sep{ border:0; border-top:1px solid var(--line); margin:3px 0; width:100%; }
+  body[data-view="street"] .only-vp{ display:none !important; }
+  body[data-view="vp"] .only-street{ display:none !important; }
+  .stage{ display:flex; flex-direction:column; gap:14px; min-width:0; }
+  .pano svg{ width:100%; height:auto; display:block; }
+  .pano svg text{ font-family:"IBM Plex Mono", monospace; }
+  .pano-cap{ font-size:11px; color:var(--ink-soft); margin:8px 0 0; line-height:1.4; }
+  .street-hint{ font-size:13px; color:var(--ink-soft); margin:0; }
+  .street-hint b{ color:var(--ink); }
+  .lm-head{ font-family:"IBM Plex Mono"; font-size:9.5px; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-faint); margin:14px 0 2px; }
+  .lm{ display:grid; grid-template-columns:1fr auto; gap:3px 10px; align-items:baseline; padding:6px 0; border-top:1px solid var(--line); font-size:12.5px; }
+  .lm .d{ font-family:"IBM Plex Mono"; font-size:10.5px; color:var(--ink-soft); }
+  .lm .bar{ grid-column:1 / 3; height:4px; background:rgba(20,35,58,0.07); border-radius:2px; overflow:hidden; }
+  .lm .bar i{ display:block; height:100%; background:var(--seen); }
+  .lm.no{ color:var(--ink-faint); }
+  details.more summary{ cursor:pointer; font-family:"IBM Plex Mono"; font-size:10.5px; letter-spacing:0.06em; color:var(--seen); padding:8px 0 4px; border-top:1px solid var(--line); }
+  details.more[open] summary{ color:var(--ink-soft); }
+  @media (max-width:640px){
+    .chip-title{ display:none; }
+    .chip-modes{ left:10px; right:auto; top:10px; flex-direction:row; flex-wrap:wrap; max-width:calc(100% - 66px); padding:5px; }
+    .chip-modes hr.sep{ display:none; }
+    .chip-legend{ left:10px; bottom:10px; min-width:0; max-width:calc(100% - 20px); padding:8px 10px; }
+    .chip-legend .leg-caption{ display:none; }
+    .chip-legend h4{ margin-bottom:6px; }
+  }
+
   .tooltip{ position:absolute; pointer-events:none; z-index:20; background:var(--panel); border:1px solid var(--panel-border); border-radius:10px; padding:9px 12px; font-size:12px; color:var(--ink-soft); box-shadow:0 14px 30px -16px rgba(20,35,58,0.4); opacity:0; transition:opacity 100ms ease; max-width:260px; }
   .tooltip.show{ opacity:1; }
   .tooltip b{ color:var(--ink); font-family:"Source Serif 4"; font-size:13.5px; display:block; margin-bottom:3px; }
@@ -111,6 +138,19 @@
   .note p{ margin:0 0 10px; font-size:0.9rem; color:var(--ink-soft); max-width:86ch; line-height:1.62; }
   .note p:last-child{ margin-bottom:0; }
   .note a{ color:var(--seen); text-decoration:underline; text-decoration-color:var(--panel-border); text-underline-offset:3px; }
+
+  /* Full-browser composition: map fills the viewport, side panel floats over it (screenshot-ready). Add ?page for the scrolling article layout. */
+  html.full header.hero, html.full footer.note{ display:none; }
+  html.full body{ overflow:hidden; }
+  html.full .wrap{ max-width:none; padding:0; }
+  html.full .layout{ display:block; margin:0; }
+  html.full .map-frame{ position:fixed; inset:0; aspect-ratio:auto; border-radius:0; border:0; box-shadow:none; }
+  html.full aside.panel{ position:fixed; top:14px; right:14px; bottom:14px; width:340px; overflow-y:auto; z-index:8; scrollbar-width:none; }
+  html.full aside.panel::-webkit-scrollbar{ display:none; }
+  html.full .block{ background:rgba(233,232,223,0.94); backdrop-filter:blur(6px); box-shadow:0 14px 30px -18px rgba(20,35,58,0.4); }
+  html.full .chip-modes{ right:370px; }
+  html.full .mapboxgl-ctrl-top-right{ right:356px; }
+  html.full #pano{ position:fixed; left:14px; bottom:14px; width:min(620px, calc(100vw - 400px)); z-index:8; }
 </style>
 
 <div class="wrap">
@@ -121,6 +161,7 @@
   </header>
 
   <div class="layout">
+    <div class="stage">
     <div class="map-frame" id="mapFrame">
       <div id="map"></div>
       <div class="setup-banner" id="setupBanner" hidden>
@@ -139,15 +180,22 @@
       <div class="data-loading" id="dataLoading"><span class="spin"></span>Loading viewshed rasters…</div>
       <div class="tooltip" id="tooltip"></div>
     </div>
+    <div class="block pano only-street" id="pano" hidden>
+      <h3>Your point of view · 360° skyline</h3>
+      <div id="panoSvg"></div>
+      <p class="pano-cap">Everything around you, unrolled. The dark silhouette is the skyline at your eye level; coloured bars are the parts of landmarks you can actually see above it.</p>
+    </div>
+    </div>
 
     <aside class="panel">
-      <div class="block">
+      <div class="block only-street" id="streetBlock"></div>
+      <div class="block only-vp">
         <h3>Vantage points</h3>
         <div id="vpList"></div>
         <p class="vp-hint">Click one to solo it, shift-click to add more, or pick “All”. Bars: <span style="color:var(--seen)">■</span> visible area with buildings &amp; trees, <span style="color:rgba(20,35,58,.3)">■</span> bare earth only.</p>
       </div>
-      <div class="block" id="selBlock"></div>
-      <div class="block">
+      <div class="block only-vp" id="selBlock"></div>
+      <div class="block only-vp">
         <h3>How many of the 11 see each place?</h3>
         <div class="hist" id="histRows"></div>
         <p class="hist-caption" id="histCaption"></p>
@@ -159,8 +207,9 @@
     <p class="note-label">Method &amp; sources</p>
     <p>Each viewshed is a true line-of-sight calculation over a surface model of London: from an eye point (1.7 m above the ground on hills, at gallery height on towers), rays are cast in every direction across the 42 × 36 km study area, and a 20 m cell counts as visible only if the top of a 10 m structure standing in it (about three storeys) sits at least as high in the observer's field of view as everything between it and the observer. Earth curvature and standard atmospheric refraction (k = 0.13) are applied, which matters beyond about 10 km. Cells within 30–80 m of a viewpoint are cleared so a tower does not block its own view.</p>
     <p><b>Buildings &amp; trees</b> mode uses the Environment Agency's LiDAR Composite Digital Surface Model (2 m, last return): every roof, treetop and gasometer that was there when the aircraft flew over. Each 20 m analysis cell keeps the <i>median</i> height of its hundred 2 m pixels: a cell counts as solid where more than half of it is, so a lone tree in a park does not become a wall (a 90th-percentile version blocked nearly everything from open hilltops, because trees are porous and rays pass between them). <b>Bare earth</b> mode uses the matching Digital Terrain Model, the ground with everything removed, tested against the same 10 m target. The gap between the two is what the built city takes away.</p>
+    <p><b>Street level</b> mode runs the same line-of-sight test live in your browser from wherever you click, at a person's eye height (1.7 m). It uses a finer surface for a 14 × 11 km block of central London: the same LiDAR at 4 m cells (median of each 2 × 2 block of 2 m pixels), about ten million of them, stored as height above ground plus a coarse bare-earth grid. Ten thousand rays are cast out to 6 km. The shaded shape is an isovist: for each ray, the distance to the first wall, which here means anything taller than about 2.5 m above the ground whose top reaches your eye level (buildings, tree canopy, bridge parapets). The exact entry point into that 4 m cell is used, the outline is median-filtered over five rays and lightly smoothed, so walls read as straight edges rather than stair-steps. Rooftops below your eye level, as from a hill, do not stop the ray. If you click on a roof or a tree, you are moved to the nearest open ground within 40 m; shift-click to stand on a bridge deck or roof instead. The 360° skyline is the highest angle each ray meets, and the sky-view factor is the share of the sky dome not blocked (1 minus the mean of sin² of each horizon angle). Landmark visibility traces one straight sightline to each landmark and reports the share of its height (published heights above its base) that clears everything in between, with the landmark's own footprint ignored; only landmarks with at least 2% of their height in view are drawn or listed.</p>
     <p>Caveats worth knowing: the 10 m target is a modelling choice. Asking whether bare ground is visible would show almost nothing from a hilltop over a roofscape, since at a grazing angle only the highest crest along each ray is ever seen; asking about a three-storey roofline is closer to what “can I see that part of London?” means. Change the target and every area moves, but the ranking of viewpoints and the built-versus-bare gap hold. The surface model includes tree canopy, so leafy hilltops read as more closed than the maintained sightlines their viewing indicators protect. Results are limited to the study area, so views running past its edges are clipped. “Visible” does not mean a person on the pavement there is in view. Hill viewpoints are snapped to the highest bare-earth cell within 200 m of the named spot, and tower heights are the operators' published gallery levels (Canary Wharf has no public gallery; its eye point is the top floor).</p>
-    <p>Sources: <a href="https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178" target="_blank" rel="noopener">Environment Agency LIDAR Composite DSM and DTM, 2 m</a> (Open Government Licence v3.0, via the EA WCS service) · viewpoint heights from operator-published gallery levels · basemap and rendering by <a href="https://www.mapbox.com" target="_blank" rel="noopener">Mapbox GL JS</a> · reprojection with PROJ (British National Grid to Web Mercator). Data pulled <span id="builtAt"></span>.</p>
+    <p>Sources: <a href="https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178" target="_blank" rel="noopener">Environment Agency LIDAR Composite DSM and DTM, 2 m</a> (Open Government Licence v3.0, via the EA WCS service) · viewpoint heights from operator-published gallery levels · street names and building footprints from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) via the Mapbox basemap, rendered with <a href="https://www.mapbox.com" target="_blank" rel="noopener">Mapbox GL JS</a> · reprojection with PROJ (British National Grid to Web Mercator). Data pulled <span id="builtAt"></span>.</p>
   </footer>
 </div>
 
@@ -168,7 +217,8 @@
 (function(){
   "use strict";
 
-  var M = null, map, masks = {}, mode = "built";
+  var M = null, map, masks = {}, mode = "built", view = location.hash==="#vp" ? "vp" : "street";
+  document.body.setAttribute("data-view", view);
   var sel = {};              // viewpoint index -> true
   var lastClicked = -1;
   var paintTimer = null, blobUrl = null;
@@ -266,6 +316,23 @@
     });
   }
 
+  /* Street level wants the street map itself under the shape: streets, names and building footprints at full contrast. */
+  function streetBasemap(){
+    map.getStyle().layers.forEach(function(l){
+      try{
+        var id = l.id.toLowerCase(), sl = l["source-layer"];
+        if(l.type==="line" && sl==="road"){
+          var cased = id.indexOf("case")!==-1;
+          map.setPaintProperty(l.id,"line-color", cased ? "#98A2AD" : "#FBFAF6");
+          map.setPaintProperty(l.id,"line-opacity", cased ? 0.85 : 1);
+        }
+        else if(l.type==="fill" && sl==="building"){ map.setPaintProperty(l.id,"fill-color","#D9D5C7"); map.setPaintProperty(l.id,"fill-opacity",0.95); }
+        else if(l.type==="line" && sl==="building"){ map.setPaintProperty(l.id,"line-color","#A9A597"); map.setPaintProperty(l.id,"line-opacity",0.7); }
+        else if(l.type==="symbol" && sl==="road"){ map.setPaintProperty(l.id,"text-color","#1E2F45"); map.setPaintProperty(l.id,"text-halo-color","#FBFAF6"); map.setPaintProperty(l.id,"text-halo-width",1.8); }
+      }catch(e){}
+    });
+  }
+
   var mapIsReady = false, canvas = document.createElement("canvas");
   function mapReady(){
     if(mapIsReady) return; mapIsReady = true;
@@ -290,8 +357,10 @@
     map.on("mouseenter","vp-dot",function(){ map.getCanvas().style.cursor="pointer"; });
     map.on("mouseleave","vp-dot",function(){ map.getCanvas().style.cursor=""; });
     map.on("mousemove",hover);
+    map.on("click",function(e){ if(view==="street") streetClick(e.lngLat, e.originalEvent.shiftKey, e.point); });
     map.on("mouseout",function(){ $("tooltip").classList.remove("show"); });
     repaint();
+    if(view==="street") applyView();
   }
 
   function vpGeo(){
@@ -339,13 +408,13 @@
 
   function setMode(m){
     mode = m;
-    document.querySelectorAll(".mode-btn").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-mode")===m); });
+    document.querySelectorAll(".mode-btn[data-mode]").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-mode")===m); });
     buildList(); buildSelBlock(); buildLegend(); buildHist(); repaint();
   }
 
   function hover(e){
     var tip = $("tooltip");
-    if(!M){ return; }
+    if(!M || view==="street"){ return; }
     var im = M.img, R = 6378137;
     var x = e.lngLat.lng*Math.PI/180*R, y = Math.log(Math.tan(Math.PI/4 + e.lngLat.lat*Math.PI/360))*R;
     var col = Math.floor((x-im.x0)/im.px), row = Math.floor((im.y1-y)/im.px);
@@ -368,9 +437,13 @@
   function buildStatic(){
     kmPerPx = M.domain_km2 / M.display_cells;
     $("modeChip").innerHTML =
-      '<button class="mode-btn active" data-mode="built">Buildings &amp; trees</button>' +
-      '<button class="mode-btn" data-mode="bare">Bare earth only</button>';
-    $("modeChip").querySelectorAll(".mode-btn").forEach(function(btn){ btn.addEventListener("click", function(){ setMode(btn.getAttribute("data-mode")); }); });
+      '<button class="mode-btn view-btn'+(view==="vp"?" active":"")+'" data-view="vp">Vantage points</button>' +
+      '<button class="mode-btn view-btn'+(view==="street"?" active":"")+'" data-view="street">Street level</button>' +
+      '<hr class="sep only-vp">' +
+      '<button class="mode-btn only-vp active" data-mode="built">Buildings &amp; trees</button>' +
+      '<button class="mode-btn only-vp" data-mode="bare">Bare earth only</button>';
+    $("modeChip").querySelectorAll(".mode-btn[data-mode]").forEach(function(btn){ btn.addEventListener("click", function(){ setMode(btn.getAttribute("data-mode")); }); });
+    $("modeChip").querySelectorAll(".view-btn").forEach(function(btn){ btn.addEventListener("click", function(){ setView(btn.getAttribute("data-view")); }); });
     $("titleSub").textContent = M.viewpoints.length+" vantage points · "+M.domain_km2.toLocaleString()+" km² studied";
     buildDek();
   }
@@ -419,6 +492,14 @@
   function allKm(sm){ var m = masks[mode], c = 0; for(var i=0;i<m.length;i++){ var v=m[i]; if((v&0x8000) && (v&sm)===sm) c++; } return c*kmPerPx; }
 
   function buildLegend(){
+    if(view==="street"){
+      $("legendChip").innerHTML = '<h4>Street level</h4>' +
+        '<div class="leg-row"><i style="background:rgba(192,85,47,.22);border:1.5px solid var(--seen)"></i>Clear line of sight</div>' +
+        '<div class="leg-row"><i style="width:10px;height:10px;border-radius:50%;background:var(--seen);border:2px solid var(--bg);box-shadow:0 0 0 1.5px var(--ink)"></i>You, eye height 1.7 m</div>' +
+        '<div class="leg-row"><i style="width:10px;height:10px;border-radius:50%;background:var(--ink);border:2px solid var(--bg)"></i>Landmark you can see</div>' +
+        '<div class="leg-caption">Shaded: how far you can see before a wall or tree stops you. Landmarks appear only when visible. Central London only.</div>';
+      return;
+    }
     var n = selCount(), el = $("legendChip"), what = mode==="built" ? "with every building and tree in the way" : "terrain only, buildings and trees removed";
     if(n===1){
       el.innerHTML = '<h4>Line of sight</h4>' +
@@ -443,12 +524,313 @@
     $("histCaption").textContent = pct(hist[0]/total)+" of the study area is seen from none of them; "+pct(hist.slice(Math.ceil(n/2)).reduce(function(a,b){ return a+b; },0)/total)+" from at least "+Math.ceil(n/2)+".";
   }
 
+  /* ---------- street level: click a street, see what is in line of sight from there ---------- */
+  var S = null, streetP = null, spt = null, streetLayers = false, streetFramed = false;
+  var MR = 6378137;
+  var DIRS = ["N","NE","E","SE","S","SW","W","NW"];
+  function dir(az){ return DIRS[Math.round(az/(Math.PI/4))%8]; }
+  function fmtD(m){ return m < 1000 ? Math.round(m/10)*10+" m" : (m/1000).toFixed(1)+" km"; }
+  function merc(lng,lat){ return [lng*Math.PI/180*MR, Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*MR]; }
+  function unmerc(x,y){ return [x/MR*180/Math.PI, (2*Math.atan(Math.exp(y/MR))-Math.PI/2)*180/Math.PI]; }
+  function cellOf(lng,lat){ var m = merc(lng,lat); return [(m[0]-S.info.x0)/S.info.cell, (S.info.y1-m[1])/S.info.cell]; }
+
+  function decodePng(url){
+    return fetch(url).then(function(r){ return r.blob(); })
+      .then(function(b){ return createImageBitmap(b, {colorSpaceConversion:"none", premultiplyAlpha:"none"}); })
+      .then(function(bmp){
+        var c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+        var x = c.getContext("2d", {willReadFrequently:true}); x.drawImage(bmp,0,0);
+        return x.getImageData(0,0,c.width,c.height).data;
+      });
+  }
+  function loading(msg){ var el = $("dataLoading"); if(msg){ el.innerHTML = '<span class="spin"></span>'+msg; el.hidden = false; } else el.hidden = true; }
+
+  function loadStreet(){
+    if(streetP) return streetP;
+    loading("Loading street-level surface (about 10 million 4 m cells)…");
+    streetP = Promise.all([fetch("./data/street.json",{cache:"no-store"}).then(function(r){ return r.json(); }), decodePng("./data/street_ndsm.png"), decodePng("./data/street_dtm.png")]).then(function(r){
+      var info = r[0], nd = r[1], dt = r[2], w = info.w, h = info.h, d = info.dtm, i, j;
+      var n = new Uint8Array(w*h); for(i=0,j=0;i<n.length;i++,j+=4) n[i] = nd[j];
+      var dtm = new Float32Array(d.w*d.h); for(i=0,j=0;i<dtm.length;i++,j+=4) dtm[i] = (dt[j]+dt[j+1]*256)/d.scale - d.offset;
+      S = {info:info, w:w, h:h, n:n, dtm:dtm, g:info.ground_cell_m};
+      var Z = new Float32Array(w*h), q = info.q;
+      for(var y=0;y<h;y++) for(var x=0;x<w;x++) Z[y*w+x] = groundAt(x,y) + n[y*w+x]*q;
+      S.Z = Z;
+      loading(null);
+      return S;
+    }).catch(function(e){ streetP = null; loading(null); $("streetBlock").innerHTML = '<h3>Street level</h3><p class="street-hint">Could not load the street-level surface: '+e.message+'</p>'; throw e; });
+    return streetP;
+  }
+  // bilinear ground height from the coarse terrain grid
+  function groundAt(c,r){
+    var d = S.info.dtm, st = d.step, gx = Math.min(d.w-1,Math.max(0,(c+.5)/st-.5)), gy = Math.min(d.h-1,Math.max(0,(r+.5)/st-.5));
+    var x0 = Math.min(d.w-2,Math.floor(gx)), y0 = Math.min(d.h-2,Math.floor(gy)), fx = gx-x0, fy = gy-y0, T = S.dtm, o = y0*d.w+x0;
+    return (T[o]*(1-fx)+T[o+1]*fx)*(1-fy) + (T[o+d.w]*(1-fx)+T[o+d.w+1]*fx)*fy;
+  }
+
+  function firstSymbolId(){ var l = map.getStyle().layers.filter(function(l){ return l.type==="symbol"; })[0]; return l && l.id; }
+  var STREET_LAYERS = ["street-iso-glow","street-iso-fill","street-iso-line","street-ext","street-lm-line","street-pt-ring","street-pt","street-lm","street-lm-label"];
+  function initStreetLayers(){
+    if(streetLayers) return; streetLayers = true;
+    var info = S.info, before = firstSymbolId(), empty = {type:"FeatureCollection",features:[]};
+    map.addSource("street-iso",{type:"geojson",data:empty});
+    map.addLayer({id:"street-iso-glow",type:"line",source:"street-iso",layout:{"line-join":"round"},paint:{"line-color":"#C0552F","line-width":7,"line-blur":6,"line-opacity":0.3}}, before);
+    map.addLayer({id:"street-iso-fill",type:"fill",source:"street-iso",paint:{"fill-color":"#C0552F","fill-opacity":0.2}}, before);
+    map.addLayer({id:"street-iso-line",type:"line",source:"street-iso",layout:{"line-join":"round"},paint:{"line-color":"#C0552F","line-width":["interpolate",["linear"],["zoom"],11,1.2,17,2.2],"line-opacity":0.95}}, before);
+    map.addSource("street-ext",{type:"geojson",data:{type:"Feature",geometry:{type:"Polygon",coordinates:[info.corners.concat([info.corners[0]])]}}});
+    map.addLayer({id:"street-ext",type:"line",source:"street-ext",paint:{"line-color":"#14233A","line-width":1.2,"line-opacity":0.55,"line-dasharray":[3,3]}});
+    map.addSource("street-lm-line",{type:"geojson",data:empty});
+    map.addLayer({id:"street-lm-line",type:"line",source:"street-lm-line",paint:{"line-color":"#C0552F","line-width":1.2,"line-opacity":0.7,"line-dasharray":[2,2]}});
+    map.addSource("street-pt",{type:"geojson",data:empty});
+    map.addLayer({id:"street-pt-ring",type:"circle",source:"street-pt",paint:{"circle-radius":["interpolate",["linear"],["zoom"],11,9,17,14],"circle-color":"rgba(0,0,0,0)","circle-stroke-color":"#14233A","circle-stroke-width":1.5}});
+    map.addLayer({id:"street-pt",type:"circle",source:"street-pt",paint:{"circle-radius":["interpolate",["linear"],["zoom"],11,4,17,6],"circle-color":"#C0552F","circle-stroke-color":"#F5F3EC","circle-stroke-width":2}});
+    map.addSource("street-lm",{type:"geojson",data:empty});
+    map.addLayer({id:"street-lm",type:"circle",source:"street-lm",paint:{"circle-radius":["interpolate",["linear"],["zoom"],10,4,15,7],"circle-color":"#14233A","circle-stroke-color":"#F5F3EC","circle-stroke-width":2}});
+    map.addLayer({id:"street-lm-label",type:"symbol",source:"street-lm",layout:{"text-field":["get","label"],"text-font":["DIN Pro Medium","Arial Unicode MS Regular"],"text-size":["interpolate",["linear"],["zoom"],10,10,15,13],"text-anchor":"left","text-offset":[0.9,0],"symbol-sort-key":["get","prio"],"text-optional":true},paint:{"text-color":"#14233A","text-halo-color":"#F5F3EC","text-halo-width":1.6}});
+  }
+
+  function setView(v){
+    view = v; document.body.setAttribute("data-view", v);
+    document.querySelectorAll(".view-btn").forEach(function(b){ b.classList.toggle("active", b.getAttribute("data-view")===v); });
+    applyView();
+  }
+  function applyView(){
+    buildLegend();
+    if(view==="street" && !S) buildStreetBlock();
+    if(!mapIsReady) return;
+    var st = view==="street";
+    muteBasemap(); if(st) streetBasemap();
+    ["vis","vp-ring","vp-dot","vp-label"].forEach(function(id){ map.setLayoutProperty(id,"visibility",st?"none":"visible"); });
+    map.getCanvas().style.cursor = st ? "crosshair" : "";
+    $("tooltip").classList.remove("show");
+    if(st){
+      loadStreet().then(function(){
+        initStreetLayers();
+        STREET_LAYERS.forEach(function(id){ map.setLayoutProperty(id,"visibility","visible"); });
+        buildStreetBlock();
+        if(!streetFramed){ streetFramed = true; if(map.getZoom()<12.5) map.easeTo({center:[-0.09,51.505], zoom:13.2, duration:900}); }
+      }).catch(function(){});
+    } else if(streetLayers){
+      STREET_LAYERS.forEach(function(id){ map.setLayoutProperty(id,"visibility","none"); });
+    }
+  }
+
+  function esc(t){ return String(t).replace(/[&<>]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }); }
+  // named street lines from the base map (OpenStreetMap), as rendered right now
+  function roadLayerIds(){
+    return map.getStyle().layers.filter(function(l){ return l.type==="line" && l["source-layer"]==="road" && l.id.indexOf("case")===-1; }).map(function(l){ return l.id; });
+  }
+  function roadNameAt(pt){
+    try{
+      var f = map.queryRenderedFeatures([[pt.x-6,pt.y-6],[pt.x+6,pt.y+6]], {layers:roadLayerIds()});
+      for(var i=0;i<f.length;i++) if(f[i].properties && f[i].properties.name) return f[i].properties.name;
+    }catch(e){}
+    return null;
+  }
+  // length (m) of each named street that lies inside the line-of-sight polygon, sampled every ~5 m along the street
+  function streetsInSight(res, xc, yc){
+    var feats = [];
+    try{ feats = map.queryRenderedFeatures({layers:roadLayerIds()}); }catch(e){}
+    var k = S.info.cell/S.g, NV = res.iso.length, tot = {};
+    function xy(c){ var m = merc(c[0],c[1]); return [(m[0]-xc)/k, (m[1]-yc)/k]; }
+    function inside(p){
+      var r = Math.hypot(p[0],p[1]), az = Math.atan2(p[0],p[1]); if(az<0) az += 2*Math.PI;
+      return r <= res.iso[Math.round(az/(2*Math.PI)*NV)%NV][1];
+    }
+    feats.forEach(function(f){
+      var nm = f.properties && f.properties.name, g = f.geometry; if(!nm || !g) return;
+      var lines = g.type==="LineString" ? [g.coordinates] : g.type==="MultiLineString" ? g.coordinates : [];
+      lines.forEach(function(ln){
+        for(var i=1;i<ln.length;i++){
+          var a = xy(ln[i-1]), b = xy(ln[i]), len = Math.hypot(b[0]-a[0], b[1]-a[1]);
+          if(len > 2500) continue;
+          var steps = Math.max(1, Math.ceil(len/5));
+          for(var t=0;t<steps;t++){
+            var q = (t+.5)/steps;
+            if(inside([a[0]+(b[0]-a[0])*q, a[1]+(b[1]-a[1])*q])) tot[nm] = (tot[nm]||0) + len/steps;
+          }
+        }
+      });
+    });
+    return Object.keys(tot).map(function(n){ return {name:n, m:tot[n]}; }).filter(function(o){ return o.m >= 20; }).sort(function(a,b){ return b.m-a.m; }).slice(0,8);
+  }
+
+  function streetClick(ll, up, pt){
+    if(!S) return;
+    var c = cellOf(ll.lng,ll.lat), col = Math.floor(c[0]), row = Math.floor(c[1]);
+    if(col<0||row<0||col>=S.w||row>=S.h){ buildStreetBlock("Outside the street-level area. Click inside the dashed outline."); return; }
+    spt = up ? {col:col, row:row, snapped:0, up:true} : openCell(col,row);   // shift-click: stand on top of whatever is there (bridge, roof)
+    spt.street = pt ? roadNameAt(pt) : null;
+    loading("Tracing sightlines…");
+    setTimeout(function(){ var res = analyze(spt.col, spt.row); loading(null); showStreet(res); }, 30);
+  }
+  // stand on open ground: if the click landed on a roof, tree or bridge deck, move to the nearest cell under ~1.25 m tall within 10 cells
+  function openCell(col,row){
+    var w = S.w, best = 0, bd = 1e9;
+    if(S.n[row*w+col] <= 1) return {col:col, row:row, snapped:0};
+    for(var dy=-10;dy<=10;dy++) for(var dx=-10;dx<=10;dx++){
+      var x = col+dx, y = row+dy; if(x<0||y<0||x>=w||y>=S.h) continue;
+      var d2 = dx*dx+dy*dy; if(S.n[y*w+x] <= 1 && d2 < bd){ bd = d2; best = [x,y]; }
+    }
+    return best ? {col:best[0], row:best[1], snapped:Math.sqrt(bd)*S.g} : {col:col, row:row, snapped:0};
+  }
+
+  function analyze(c0, r0){
+    var w = S.w, h = S.h, Z = S.Z, n = S.n, g = S.g, ground = groundAt(c0,r0) + (spt.up ? n[r0*w+c0]*S.info.q : 0), eye = ground+1.7;
+    var R = 1500, NR = 10000, ox = c0+.5, oy = r0+.5, K = (1-0.13)/(2*6371000), curv = new Float32Array(R+1), i;
+    for(i=1;i<=R;i++){ var dd = i*g; curv[i] = dd*dd*K; }
+    var BINS = 720, prof = new Float32Array(BINS).fill(-9), rad = new Float32Array(NR), sv = 0, farA = 0, farAaz = 0, TW = 2*Math.PI/NR;
+    for(var ray=0; ray<NR; ray++){
+      var az = ray*TW, dx = Math.sin(az), dy = -Math.cos(az), maxS = -9, rw = -1;
+      for(var s=1; s<=R; s++){
+        var fx = ox+dx*s, fy = oy+dy*s;
+        if(fx<0||fy<0||fx>=w||fy>=h){ if(rw<0) rw = (s-1)*g; break; }
+        var x = fx|0, y = fy|0, idx = y*w+x, sl = (Z[idx]-eye-curv[s])/(s*g);
+        // a wall: a structure or tree taller than ~2.5 m whose top reaches your eye level. Distance = where the ray enters that cell.
+        if(rw<0 && n[idx]>=2 && Z[idx]-curv[s] > eye-0.3){
+          var tx = dx>1e-9 ? (x-ox)/dx : dx<-1e-9 ? (x+1-ox)/dx : -1e9, ty = dy>1e-9 ? (y-oy)/dy : dy<-1e-9 ? (y+1-oy)/dy : -1e9;
+          rw = Math.min(s, Math.max(s-1, tx, ty))*g;
+        }
+        if(sl >= maxS){ maxS = sl; if(s > farA){ farA = s; farAaz = az; } }
+      }
+      rad[ray] = rw < 0 ? R*g : rw;
+      var b = (ray*BINS/NR)|0; if(maxS > prof[b]) prof[b] = maxS;
+      if(maxS > 0) sv += maxS*maxS/(1+maxS*maxS);
+    }
+    // clean the outline in metres of arc, not in degrees, so near and far edges get the same treatment:
+    //  1) median over ~8 m of arc removes slivers where a ray slipped through a one-cell gap (keeps streets wider than ~4 m)
+    //  2) two edge-preserving box passes (~4 m of arc, only vertices within 15% + 3 m) flatten the 4 m cell stair-steps but keep real corners
+    var NV = NR/5, dth = 2*Math.PI/NV, rv = new Float32Array(NV), m1 = new Float32Array(NV), buf = [], k;
+    for(i=0;i<NV;i++) rv[i] = rad[i*5];
+    for(i=0;i<NV;i++){
+      var hw = Math.max(2, Math.min(60, Math.round(4/(rv[i]*dth))));
+      buf.length = 0; for(k=-hw;k<=hw;k++) buf.push(rv[(i+k+NV)%NV]);
+      buf.sort(function(a,b){ return a-b; }); m1[i] = buf[hw];
+    }
+    for(var pass=0; pass<2; pass++){
+      var m2 = new Float32Array(NV);
+      for(i=0;i<NV;i++){
+        var c0v = m1[i], hw2 = Math.max(1, Math.min(30, Math.round(2/(c0v*dth)))), tol = 0.15*c0v+3, sum = 0, cnt = 0;
+        for(k=-hw2;k<=hw2;k++){ var v = m1[(i+k+NV)%NV]; if(Math.abs(v-c0v) <= tol){ sum += v; cnt++; } }
+        m2[i] = sum/cnt;
+      }
+      m1 = m2;
+    }
+    rv = m1;
+    var iso = [], sum1 = 0, longest = 0, longAz = 0;
+    for(i=0;i<NV;i++){
+      var a2 = i*2*Math.PI/NV, c1 = Math.min(rv[i],1000); iso.push([a2, rv[i]]); sum1 += c1*c1;
+      if(rv[i] > longest){ longest = rv[i]; longAz = a2; }
+    }
+    return {ground:ground, eye:eye, prof:prof, svf:1-sv/NR, share1k:sum1/(NV*1e6), iso:iso, farG:longest, farGaz:longAz,
+            farA:farA*g, farAaz:farAaz, lms:landmarkVis(c0,r0,eye)};
+  }
+
+  function landmarkVis(c0, r0, eye){
+    var g = S.g, K = (1-0.13)/(2*6371000), out = [];
+    S.info.landmarks.forEach(function(L){
+      var c = cellOf(L.lon,L.lat), lc = Math.floor(c[0]), lr = Math.floor(c[1]);
+      if(lc<0||lr<0||lc>=S.w||lr>=S.h) return;
+      var dxc = c[0]-(c0+.5), dyc = c[1]-(r0+.5), dc = Math.hypot(dxc,dyc), D = dc*g;
+      if(D < 25) return;
+      var gz = groundAt(lc,lr), stop = Math.max(0, dc - L.r/g), block = -9;
+      for(var s=1; s<=stop; s++){
+        var x = (c0+.5+dxc/dc*s)|0, y = (r0+.5+dyc/dc*s)|0, sl = (S.Z[y*S.w+x]-eye-K*s*g*s*g)/(s*g);
+        if(sl > block) block = sl;
+      }
+      var top = (gz+L.h-eye-K*D*D)/D, base = (gz-eye-K*D*D)/D, low = Math.max(block, base);
+      out.push({name:L.name, lon:L.lon, lat:L.lat, dist:D, az:(Math.atan2(dxc,-dyc)+2*Math.PI)%(2*Math.PI), frac: top<=block ? 0 : Math.min(1,(top-low)/(top-base)),
+                topA:Math.atan(top)*180/Math.PI, lowA:Math.atan(Math.min(low,top))*180/Math.PI});
+    });
+    return out;
+  }
+
+  function showStreet(res){
+    var info = S.info, xc = info.x0+(spt.col+.5)*info.cell, yc = info.y1-(spt.row+.5)*info.cell, ll = unmerc(xc,yc), k = info.cell/S.g;
+    map.getSource("street-pt").setData({type:"Feature",geometry:{type:"Point",coordinates:ll}});
+    var ring = res.iso.map(function(p){ return unmerc(xc+Math.sin(p[0])*p[1]*k, yc+Math.cos(p[0])*p[1]*k); });
+    ring.push(ring[0]);
+    map.getSource("street-iso").setData({type:"Feature",geometry:{type:"Polygon",coordinates:[ring]}});
+    var seen = res.lms.filter(function(l){ return l.frac>0.02; });
+    map.getSource("street-lm").setData({type:"FeatureCollection",features:seen.map(function(l){
+      return {type:"Feature",properties:{label:l.name+" · "+Math.round(l.frac*100)+"%",prio:1-l.frac},geometry:{type:"Point",coordinates:[l.lon,l.lat]}}; })});
+    map.getSource("street-lm-line").setData({type:"FeatureCollection",features:seen.slice().sort(function(a,b){ return b.frac-a.frac; }).slice(0,12).map(function(l){   // dashed lines for the 12 most visible only
+      return {type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[ll,[l.lon,l.lat]]}}; })});
+    res.streets = streetsInSight(res, xc, yc);
+    buildStreetBlock(null, res, ll);
+    drawPanorama(res);
+  }
+
+  function buildStreetBlock(msg, res, ll){
+    var el = $("streetBlock");
+    if(!S || !res){
+      el.innerHTML = '<h3>Street level</h3><p class="street-hint">'+(msg ? '<b>'+msg+'</b>' : '<b>Click any street</b> inside the dashed outline (central London, about 14 × 11 km) to stand there at eye height. The map draws your clear line of sight as one shape: how far you can see in every direction before a wall or tree stops you. Landmarks you can see pop up on the map, joined to you by a dashed line, and the panel below the map unrolls your 360° skyline. Zoom in for street-level precision. Shift-click to stand on a bridge or roof instead of the ground.')+'</p>';
+      return;
+    }
+    var h = '<h3>Street level</h3><p class="sel-name">'+(spt.street ? 'On '+esc(spt.street) : 'Your point of view')+'</p><p class="sel-sub">'+ll[1].toFixed(4)+'°N '+Math.abs(ll[0]).toFixed(4)+'°'+(ll[0]<0?'W':'E')+' · '+(spt.up?'surface ':'ground ')+res.ground.toFixed(0)+' m · eye '+(res.ground+1.7).toFixed(1)+' m'+(spt.snapped>1?' · moved '+Math.round(spt.snapped)+' m to open ground':'')+'</p>';
+    h += '<div class="stat-line"><span>Sky in view (sky-view factor)</span><b>'+pct(res.svf)+'</b></div>';
+    h += '<div class="stat-line"><span>Within 1 km, in clear view</span><b>'+pct(res.share1k)+'</b></div>';
+    h += '<div class="stat-line"><span>Longest clear sightline</span><b>'+fmtD(res.farG)+' '+dir(res.farGaz)+'</b></div>';
+    h += '<div class="stat-line"><span>Farthest thing in view</span><b>'+fmtD(res.farA)+' '+dir(res.farAaz)+'</b></div>';
+    var seenL = res.lms.filter(function(l){ return l.frac>0.02; }).sort(function(a,b){ return b.frac-a.frac || a.dist-b.dist; }), hidden = res.lms.length-seenL.length;
+    h += '<div class="lm-head">Landmarks in sight · '+seenL.length+'</div>';
+    if(!seenL.length) h += '<p class="street-hint">None of the '+res.lms.length+' landmarks can be seen from here.</p>';
+    var row = function(l){ return '<div class="lm"><span>'+l.name+'</span><span class="d">'+fmtD(l.dist)+' '+dir(l.az)+' · '+Math.round(l.frac*100)+'% visible</span><span class="bar"><i style="width:'+Math.round(l.frac*100)+'%"></i></span></div>'; };
+    h += seenL.slice(0,10).map(row).join("");
+    if(seenL.length > 10) h += '<details class="more"><summary>'+(seenL.length-10)+' more in sight</summary>'+seenL.slice(10).map(row).join("")+'</details>';
+    if(hidden && seenL.length) h += '<p class="pano-cap">'+hidden+' more are hidden behind buildings and trees.</p>';
+    if(res.streets && res.streets.length){
+      h += '<div class="lm-head">Streets in your line of sight</div>';
+      res.streets.forEach(function(o){ h += '<div class="lm"><span>'+esc(o.name)+'</span><span class="d">'+fmtD(o.m)+'</span></div>'; });
+      h += '<p class="pano-cap">Named streets inside the shaded shape, counted within the current map view.</p>';
+    }
+    el.innerHTML = h;
+  }
+
+  function drawPanorama(res){
+    var W = 1000, pb = 28, prof = res.prof, B = prof.length, maxA = 0, i;
+    var deg = Array.prototype.map.call(prof, function(m){ return Math.max(-3, Math.atan(m)*180/Math.PI); });
+    deg.forEach(function(a){ if(a>maxA) maxA = a; });
+    res.lms.forEach(function(l){ if(l.frac>0.02 && l.topA>maxA) maxA = l.topA; });
+    // label rows: most-visible landmarks first; each takes its text width and goes on the lowest row with free space
+    var vis = res.lms.filter(function(l){ return l.frac>0.02; }).sort(function(a,b){ return a.az-b.az; }), spans = [], rows = 0, MAXR = 8;
+    vis.slice().sort(function(a,b){ return b.frac-a.frac || a.dist-b.dist; }).forEach(function(l){
+      var wd = l.name.length*7.6+10, xx = l.az/(2*Math.PI)*W, left = xx<100 ? xx : xx>W-100 ? xx-wd : xx-wd/2, r = 0;
+      l.row = -1;
+      for(; r<MAXR; r++){
+        spans[r] = spans[r] || [];
+        if(spans[r].every(function(sp){ return left+wd+6 < sp[0] || left > sp[1]+6; })){ spans[r].push([left,left+wd]); l.row = r; rows = Math.max(rows, r+1); break; }
+      }
+    });
+    var H = 170 + 15*rows, pt = 22 + 15*rows, top = Math.min(75, Math.max(15, Math.ceil((maxA+3)/5)*5));
+    var y = function(a){ return pt+(top-a)/(top+3)*(H-pt-pb); }, x = function(az){ return az/(2*Math.PI)*W; };
+    var s = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="360 degree skyline from the selected point"><rect width="'+W+'" height="'+H+'" rx="8" fill="#F5F3EC"/>';
+    for(var a=0;a<=top;a+=(top>40?20:10)) s += '<line x1="0" x2="'+W+'" y1="'+y(a)+'" y2="'+y(a)+'" stroke="#14233A" stroke-opacity="'+(a===0?0.35:0.1)+'" '+(a===0?'stroke-dasharray="4 4"':'')+'/><text x="6" y="'+(y(a)-4)+'" font-size="11" fill="#8592A0">'+a+'°</text>';
+    var p = 'M0,'+y(-3);
+    for(i=0;i<B;i++) p += ' L'+((i+.5)/B*W)+','+y(deg[i]);
+    s += '<path d="'+p+' L'+W+','+y(-3)+' Z" fill="#14233A" fill-opacity="0.9"/>';
+    vis.forEach(function(l){
+      var xx = x(l.az), y1 = y(l.topA), y2 = y(l.lowA);
+      s += '<rect x="'+(xx-3)+'" y="'+y1+'" width="6" height="'+Math.max(3,y2-y1)+'" rx="2" fill="#C0552F"/>';
+      if(l.row < 0) return;
+      var ty = 16+l.row*15, anchor = xx<100 ? 'start' : xx>W-100 ? 'end' : 'middle';
+      s += '<line x1="'+xx+'" x2="'+xx+'" y1="'+(ty+3)+'" y2="'+(y1-1)+'" stroke="#C0552F" stroke-opacity="0.45"/>';
+      s += '<text x="'+xx+'" y="'+ty+'" font-size="13" text-anchor="'+anchor+'" fill="#14233A" stroke="#F5F3EC" stroke-width="3.5" paint-order="stroke">'+l.name+'</text>';
+    });
+    [["N",0],["NE",45],["E",90],["SE",135],["S",180],["SW",225],["W",270],["NW",315],["N",360]].forEach(function(c){
+      var xx = c[1]/360*W;
+      s += '<line x1="'+xx+'" x2="'+xx+'" y1="'+(H-pb)+'" y2="'+(H-pb+5)+'" stroke="#4C5C70"/><text x="'+xx+'" y="'+(H-9)+'" font-size="12" letter-spacing="1.5" text-anchor="'+(c[1]===0?'start':c[1]===360?'end':'middle')+'" fill="#4C5C70">'+c[0]+'</text>';
+    });
+    $("panoSvg").innerHTML = s+'</svg>';
+    $("pano").hidden = false;
+  }
+
   function buildDek(){
     var vp = M.viewpoints, lost = function(v){ return 1 - v.built.km2/v.bare.km2; };
     var hills = vp.filter(function(v){ return v.kind==="hill"; });
     var top = vp.slice().sort(function(a,b){ return b.built.km2 - a.built.km2; })[0];
     var lo = Math.round(Math.min.apply(null,hills.map(lost))*100), hi = Math.round(Math.max.apply(null,hills.map(lost))*100);
-    $("dek").innerHTML = "Eleven vantage points, two versions of London. Ray by ray, this map asks which parts of a "+M.domain_km2.toLocaleString()+" km² stretch of the city each one can actually see: first with only the <strong>bare earth</strong>, then with <strong>every roof and treetop in the way</strong>. The hills that give London its famous views lose "+lo+"–"+hi+"% of their reach to the built city, while "+top.name+", standing above the roofline, still sees "+Math.round(top.built.km2/M.domain_km2*100)+"% of the whole study area. <span class=\"swatch\" style=\"background:var(--seen)\"></span>Pick a viewpoint, shift-click to combine several, and hover any spot to see who can see it.";
+    $("dek").innerHTML = "Eleven vantage points, two versions of London. Ray by ray, this map asks which parts of a "+M.domain_km2.toLocaleString()+" km² stretch of the city each one can actually see: first with only the <strong>bare earth</strong>, then with <strong>every roof and treetop in the way</strong>. The hills that give London its famous views lose "+lo+"–"+hi+"% of their reach to the built city, while "+top.name+", standing above the roofline, still sees "+Math.round(top.built.km2/M.domain_km2*100)+"% of the whole study area. <span class=\"swatch\" style=\"background:var(--seen)\"></span>Pick a viewpoint, shift-click to combine several, and hover any spot to see who can see it. Or switch to <strong>Street level</strong>, click any street in central London, and see what is in view from there.";
   }
 })();
 </script>

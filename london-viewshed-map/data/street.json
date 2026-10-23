@@ -1,0 +1,268 @@
+{
+ "w": 3514,
+ "h": 2761,
+ "x0": -21267.2,
+ "y1": 6719955.2,
+ "cell": 6.4,
+ "ground_cell_m": 3.9837,
+ "q": 1.25,
+ "dtm": {
+  "w": 351,
+  "h": 276,
+  "step": 10,
+  "scale": 200,
+  "offset": 20
+ },
+ "corners": [
+  [
+   -0.19105,
+   51.55441
+  ],
+  [
+   0.01098,
+   51.55441
+  ],
+  [
+   0.01098,
+   51.45561
+  ],
+  [
+   -0.19105,
+   51.45561
+  ]
+ ],
+ "landmarks": [
+  {
+   "name": "The Shard",
+   "lat": 51.50443,
+   "lon": -0.0865,
+   "h": 310,
+   "r": 45
+  },
+  {
+   "name": "St Paul's Cathedral",
+   "lat": 51.51377,
+   "lon": -0.09846,
+   "h": 111,
+   "r": 60
+  },
+  {
+   "name": "London Eye",
+   "lat": 51.50339,
+   "lon": -0.11967,
+   "h": 135,
+   "r": 80
+  },
+  {
+   "name": "Elizabeth Tower (Big Ben)",
+   "lat": 51.50071,
+   "lon": -0.12456,
+   "h": 96,
+   "r": 25
+  },
+  {
+   "name": "BT Tower",
+   "lat": 51.52142,
+   "lon": -0.13881,
+   "h": 189,
+   "r": 30
+  },
+  {
+   "name": "The Gherkin",
+   "lat": 51.51448,
+   "lon": -0.0804,
+   "h": 180,
+   "r": 40
+  },
+  {
+   "name": "22 Bishopsgate",
+   "lat": 51.51541,
+   "lon": -0.08132,
+   "h": 278,
+   "r": 40
+  },
+  {
+   "name": "Walkie Talkie",
+   "lat": 51.51109,
+   "lon": -0.08362,
+   "h": 160,
+   "r": 40
+  },
+  {
+   "name": "The Cheesegrater",
+   "lat": 51.51305,
+   "lon": -0.08086,
+   "h": 225,
+   "r": 40
+  },
+  {
+   "name": "One Canada Square",
+   "lat": 51.50493,
+   "lon": -0.01952,
+   "h": 235,
+   "r": 40
+  },
+  {
+   "name": "Battersea Power Station",
+   "lat": 51.48174,
+   "lon": -0.14439,
+   "h": 101,
+   "r": 60
+  },
+  {
+   "name": "Centre Point",
+   "lat": 51.51606,
+   "lon": -0.12962,
+   "h": 117,
+   "r": 30
+  },
+  {
+   "name": "Tower Bridge",
+   "lat": 51.50554,
+   "lon": -0.07529,
+   "h": 65,
+   "r": 40
+  },
+  {
+   "name": "Tower 42",
+   "lat": 51.5152,
+   "lon": -0.08391,
+   "h": 183,
+   "r": 35
+  },
+  {
+   "name": "Heron Tower",
+   "lat": 51.51624,
+   "lon": -0.08092,
+   "h": 230,
+   "r": 35
+  },
+  {
+   "name": "Lloyd's Building",
+   "lat": 51.51295,
+   "lon": -0.08242,
+   "h": 88,
+   "r": 35
+  },
+  {
+   "name": "One Blackfriars",
+   "lat": 51.50772,
+   "lon": -0.10489,
+   "h": 163,
+   "r": 35
+  },
+  {
+   "name": "Guy's Tower",
+   "lat": 51.50357,
+   "lon": -0.08736,
+   "h": 143,
+   "r": 30
+  },
+  {
+   "name": "Shakespeare Tower (Barbican)",
+   "lat": 51.52032,
+   "lon": -0.09472,
+   "h": 128,
+   "r": 30
+  },
+  {
+   "name": "Cromwell Tower (Barbican)",
+   "lat": 51.52057,
+   "lon": -0.09282,
+   "h": 123,
+   "r": 30
+  },
+  {
+   "name": "Lauderdale Tower (Barbican)",
+   "lat": 51.51989,
+   "lon": -0.09673,
+   "h": 123,
+   "r": 30
+  },
+  {
+   "name": "Millbank Tower",
+   "lat": 51.49226,
+   "lon": -0.12588,
+   "h": 118,
+   "r": 35
+  },
+  {
+   "name": "St George Wharf Tower",
+   "lat": 51.48421,
+   "lon": -0.12444,
+   "h": 181,
+   "r": 35
+  },
+  {
+   "name": "Westminster Abbey",
+   "lat": 51.49938,
+   "lon": -0.12737,
+   "h": 69,
+   "r": 40
+  },
+  {
+   "name": "Victoria Tower",
+   "lat": 51.49835,
+   "lon": -0.12536,
+   "h": 98,
+   "r": 30
+  },
+  {
+   "name": "Westminster Cathedral",
+   "lat": 51.4962,
+   "lon": -0.1395,
+   "h": 87,
+   "r": 35
+  },
+  {
+   "name": "The Monument",
+   "lat": 51.51001,
+   "lon": -0.08644,
+   "h": 62,
+   "r": 15
+  },
+  {
+   "name": "Tate Modern",
+   "lat": 51.50786,
+   "lon": -0.09938,
+   "h": 99,
+   "r": 45
+  },
+  {
+   "name": "Strata SE1",
+   "lat": 51.49294,
+   "lon": -0.09966,
+   "h": 148,
+   "r": 35
+  },
+  {
+   "name": "Euston Tower",
+   "lat": 51.52507,
+   "lon": -0.13629,
+   "h": 124,
+   "r": 35
+  },
+  {
+   "name": "The O2",
+   "lat": 51.50293,
+   "lon": 0.00319,
+   "h": 52,
+   "r": 110
+  },
+  {
+   "name": "Shell Centre",
+   "lat": 51.50379,
+   "lon": -0.1168,
+   "h": 107,
+   "r": 40
+  },
+  {
+   "name": "OXO Tower",
+   "lat": 51.50837,
+   "lon": -0.10829,
+   "h": 60,
+   "r": 25
+  }
+ ],
+ "built_at": "2026-09-20"
+}
