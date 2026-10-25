@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ten minutes on the Underground</title>
+<meta name="description" content="Every train on the London Underground's eleven lines, moving along its OpenStreetMap route through ten minutes of morning service.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111'/%3E%3Cpath d='M2 11 8 4l6 7' stroke='%23e32017' stroke-width='2.4' fill='none'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Libre+Franklin:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eceff1;--water:#d3dce3;--ink:#111418;--mut:#5d6873;--rule:#c4ccd3;--mono:'JetBrains Mono',ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:13px/1.45 'Libre Franklin',system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#dyn{cursor:grab}#dyn.over{cursor:pointer}
+#card{position:fixed;left:20px;top:20px;z-index:5;width:300px;max-height:calc(100vh - 40px);overflow:auto;background:#fff;border:1.5px solid var(--ink);padding:18px 18px 14px}
+.kick{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+h1{margin:8px 0 10px;font:800 27px/1.02 'Libre Franklin';letter-spacing:-.025em}
+.blurb{margin:0 0 14px;font-size:13px;color:var(--mut)}
+.clock{display:flex;justify-content:space-between;align-items:baseline;border-top:1.5px solid var(--ink);padding-top:8px}
+.clock b{font:500 30px/1 var(--mono);letter-spacing:-.02em}
+.clock span{font:400 11px var(--mono);color:var(--mut);text-align:right;line-height:1.3}
+.ruler{position:relative;height:16px;margin:8px 0 14px;border-bottom:1px solid var(--ink)}
+.ruler i{position:absolute;bottom:0;width:1px;height:6px;background:var(--ink)}
+.ruler i.m{height:10px}
+.ruler em{position:absolute;left:0;bottom:0;height:3px;background:var(--ink)}
+.ruler small{position:absolute;top:-1px;font:400 11px var(--mono);color:var(--mut)}
+h2{margin:0 0 6px;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-bottom:12px}
+.keys button{display:flex;align-items:center;gap:7px;padding:3px 0;background:none;border:0;border-bottom:1px solid var(--rule);font:500 11.5px 'Libre Franklin';color:var(--ink);cursor:pointer;text-align:left}
+.keys button s{flex:none;width:18px;height:5px;background:var(--c)}
+.keys button[aria-pressed=false]{color:#a2abb3}.keys button[aria-pressed=false] s{opacity:.3}
+.keys button:hover{border-bottom-color:var(--ink)}
+.sym{display:grid;gap:5px;font-size:12px;color:var(--mut)}
+.sym div{display:flex;align-items:center;gap:9px}
+.sym svg{flex:none;width:22px;height:14px}
+#tip{position:fixed;z-index:8;pointer-events:none;display:none;min-width:200px;max-width:260px;background:#fff;border:1.5px solid var(--ink);padding:10px 12px}
+#tip .t{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
+#tip .n{font:800 17px/1.1 'Libre Franklin';letter-spacing:-.01em;margin:3px 0 6px}
+#tip .m{font:700 22px/1 'Libre Franklin'}#tip .m small{font:400 11px var(--mono);color:var(--mut);margin-left:5px}
+#tip dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:9px 0 0;padding-top:8px;border-top:1px solid var(--rule);font:11px var(--mono)}
+#tip dt{color:var(--mut)}#tip dd{margin:0}
+.chip{display:inline-flex;align-items:center;gap:4px;margin-right:7px;white-space:nowrap}.chip s{width:10px;height:4px;background:var(--c)}
+#load{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:var(--bg);font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mut);transition:opacity .4s}
+#load .tr{width:160px;height:2px;background:var(--rule)}#load .tr i{display:block;width:30%;height:100%;background:var(--ink);animation:ld 1.1s infinite ease-in-out}
+#load.err .tr{display:none}#load button{border:1.5px solid var(--ink);background:#fff;padding:5px 12px;font:inherit;text-transform:uppercase;cursor:pointer}
+@keyframes ld{0%{margin-left:-30%}100%{margin-left:100%}}
+@media(max-width:640px){#card{width:calc(100vw - 24px);left:12px;top:12px;max-height:48vh}h1{font-size:22px}}
+@media(prefers-reduced-motion:reduce){#load .tr i{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="base" aria-hidden="true"></canvas>
+<canvas id="dyn" role="img" aria-label="Animated map of London Underground trains running along all eleven lines over ten minutes of morning service"></canvas>
+
+<section id="card" aria-label="Map key">
+  <div class="kick">London Underground · 10 minute map</div>
+  <h1>Ten minutes on the Underground</h1>
+  <p class="blurb">Every train on the eleven lines, running along its OpenStreetMap route through the first ten minutes of the morning peak. Train timings are modelled from stop spacing, not taken from a timetable.</p>
+  <div class="clock"><b id="clk">08:00:00</b><span><span id="cnt">0</span> trains<br>in service</span></div>
+  <div class="ruler" id="ruler" aria-hidden="true"><em id="prog"></em></div>
+  <h2>Lines</h2>
+  <div class="keys" id="keys"></div>
+  <h2>Symbols</h2>
+  <div class="sym">
+    <div><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M1 9 9 5" stroke="#E32017" stroke-width="3" opacity=".55"/><circle cx="14" cy="7" r="4" fill="#fff" stroke="#E32017" stroke-width="2.2"/></svg>Train, with a short trail</div>
+    <div><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="4.6" fill="#fff" stroke="#111" stroke-width="1.6"/></svg>Interchange station</div>
+    <div><svg viewBox="0 0 22 14" aria-hidden="true"><circle cx="11" cy="7" r="2" fill="#111"/></svg>Single-line station</div>
+  </div>
+</section>
+<div id="tip"></div>
+<div id="load"><div id="ltxt">Loading network</div><div class="tr"><i></i></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const SPEED=+new URLSearchParams(location.search).get('speed')||15, START=8*3600, WIN=600, V=13, DWELL=25, TURN=180;
+const HEAD={'Victoria':100,'Jubilee':150,'Central':170,'Northern':170,'Piccadilly':180,'District':210,'Bakerloo':240,'Metropolitan':240,'Circle':300,'Hammersmith & City':300,'Waterloo & City':300};
+const base=$('#base'),dyn=$('#dyn'),bx=base.getContext('2d'),dx=dyn.getContext('2d');
+let N,proj,W,H,dpr,T=d3.zoomIdentity,iso=null,hover=null,hits=[],cache=null,mouse=null;
+const col={};
+
+async function init(){
+  try{const r=await fetch('data/network.json');if(!r.ok)throw 0;N=await r.json();}
+  catch(e){$('#load').classList.add('err');$('#ltxt').innerHTML='Network failed to load<br><br><button id="rt">Retry</button>';$('#rt').onclick=()=>{$('#load').classList.remove('err');$('#ltxt').textContent='Loading network';init();};return;}
+  N.lines.forEach(l=>col[l.n]=l.c);
+  N.routes.forEach(r=>{
+    const pts=[[0,0]];let t=0,dp=0;
+    r.stops.forEach(([n,d])=>{t+=(d-dp)/V;pts.push([t,d]);t+=DWELL;pts.push([t,d]);dp=d;});
+    t+=(r.len-dp)/V;pts.push([t,r.len]);r.tab=pts;r.run=t;r.cyc=t+TURN;
+  });
+  const k={};N.routes.forEach(r=>k[r.line]=(k[r.line]||0)+1);
+  const trains=[];
+  N.routes.forEach((r,ri)=>{const hw=Math.max(90,HEAD[r.line]*k[r.line]/2),n=Math.ceil(r.cyc/hw);
+    for(let i=0;i<n;i++)trains.push({r,off:i*hw+ri*13});});
+  N.trains=trains;
+  N.stations.forEach(s=>{s.core=s.l.length>1;});
+  $('#keys').innerHTML=N.lines.map(l=>`<button aria-pressed="true" data-l="${l.n}" style="--c:${l.c}"><s></s>${l.n.replace(' & ',' & ')}</button>`).join('');
+  $('#keys').onclick=e=>{const b=e.target.closest('button');if(!b)return;iso=iso===b.dataset.l?null:b.dataset.l;
+    document.querySelectorAll('#keys button').forEach(x=>x.setAttribute('aria-pressed',!iso||x.dataset.l===iso));drawBase();};
+  let rl='';for(let m=0;m<=10;m++)rl+=`<i class="${m%5?'':'m'}" style="left:${m*10}%"></i>`;
+  rl+=`<small style="left:0">08:00</small><small style="right:0">08:10</small>`;$('#ruler').insertAdjacentHTML('afterbegin',rl);
+  size();
+  d3.select(dyn).call(d3.zoom().scaleExtent([1,40]).on('zoom',e=>{T=e.transform;drawBase();}));
+  $('#load').style.opacity=0;setTimeout(()=>$('#load').style.display='none',400);
+  requestAnimationFrame(frame);
+}
+
+function size(){
+  dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  [base,dyn].forEach(c=>{c.width=W*dpr;c.height=H*dpr;});
+  const ext={type:'MultiPoint',coordinates:N.stations.map(s=>s.ll)},left=W>900?340:30;
+  proj=d3.geoMercator().fitExtent([[left,40],[W-30,H-40]],ext);
+  N.lines.forEach(l=>l.px=l.ways.map(w=>w.map(proj)));
+  N.routes.forEach(r=>r.px=r.p.map(proj));
+  N.stations.forEach(s=>s.xy=proj(s.ll));
+  N.thp=N.thames.map(w=>w.map(proj));
+  drawBase();
+}
+new ResizeObserver(()=>{if(N&&(innerWidth!==W||innerHeight!==H))size();}).observe(document.documentElement);
+
+const poly=(c,pts)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();};
+function drawBase(){
+  const k=T.k,c=bx;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#eceff1';c.fillRect(0,0,W,H);
+  c.setTransform(dpr*k,0,0,dpr*k,dpr*T.x,dpr*T.y);c.lineCap='round';c.lineJoin='round';
+  c.strokeStyle='#d3dce3';c.lineWidth=5*Math.pow(k,.6)/k;N.thp.forEach(w=>poly(c,w));
+  const w=2.1*Math.pow(k,.4)/k;
+  N.lines.forEach(l=>{const dim=iso&&iso!==l.n;c.globalAlpha=dim?.12:1;
+    c.strokeStyle='#fff';c.lineWidth=w*1.9;l.px.forEach(p=>poly(c,p));
+    c.strokeStyle=l.c;c.lineWidth=w;l.px.forEach(p=>poly(c,p));});
+  c.globalAlpha=1;
+  // stations: interchanges always, single-line ticks from 2x, names from 1.8x (interchanges) / 4x (all)
+  c.font=`500 ${10.5/k}px 'Libre Franklin'`;c.textBaseline='middle';
+  N.stations.forEach(s=>{
+    if(iso&&!s.l.includes(iso))return;
+    if(!s.core&&k<2)return;
+    const r=(s.core?4.2:2.2)*Math.pow(k,.3)/k;
+    c.beginPath();c.arc(s.xy[0],s.xy[1],r,0,7);c.fillStyle=s.core?'#fff':'#111';c.fill();
+    if(s.core){c.lineWidth=1.5/k;c.strokeStyle='#111';c.stroke();}
+    if(k>=(s.core?1.8:4)){c.lineWidth=3/k;c.strokeStyle='#eceff1';c.fillStyle='#111';c.strokeText(s.n,s.xy[0]+r+3/k,s.xy[1]);c.fillText(s.n,s.xy[0]+r+3/k,s.xy[1]);}
+  });
+}
+
+function dAt(r,t){const a=r.tab;let i=1;while(i<a.length-1&&a[i][0]<t)i++;
+  const [t0,d0]=a[i-1],[t1,d1]=a[i];return t1>t0?d0+(d1-d0)*Math.min(1,Math.max(0,(t-t0)/(t1-t0))):d1;}
+function xyAt(r,d){const c=r.cum;let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;c[m]<d?lo=m:hi=m;}
+  const f=(d-c[lo])/Math.max(1,c[hi]-c[lo]),a=r.px[lo],b=r.px[hi];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];}
+
+const t0=performance.now();
+function frame(now){
+  const el=((now-t0)/1000*SPEED)%WIN,sim=START+el;
+  const h=Math.floor(sim/3600),m=Math.floor(sim%3600/60),s=Math.floor(sim%60);
+  $('#clk').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  $('#prog').style.width=el/WIN*100+'%';
+  const k=T.k,c=dx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  c.setTransform(dpr*k,0,0,dpr*k,dpr*T.x,dpr*T.y);c.lineCap='round';c.lineJoin='round';
+  hits=[];let n=0;const sc=Math.pow(k,.35);
+  N.trains.forEach(tr=>{
+    const r=tr.r,ph=(sim+tr.off)%r.cyc;if(ph>r.run)return;
+    if(iso&&iso!==r.line)return;n++;
+    const d=dAt(r,ph),p=xyAt(r,d),hot=hover&&hover.tr===tr;
+    const dt=Math.max(0,d-700),q=xyAt(r,dt);
+    c.strokeStyle=col[r.line];c.globalAlpha=.55;c.lineWidth=3.2*sc/k;
+    c.beginPath();c.moveTo(q[0],q[1]);
+    for(let i=1;i<=3;i++){const z=xyAt(r,dt+(d-dt)*i/4);c.lineTo(z[0],z[1]);}
+    c.lineTo(p[0],p[1]);c.stroke();c.globalAlpha=1;
+    c.beginPath();c.arc(p[0],p[1],(hot?6.5:4)*sc/k,0,7);c.fillStyle='#fff';c.fill();
+    c.lineWidth=(hot?3:2.2)*sc/k;c.strokeStyle=hot?'#111':col[r.line];c.stroke();
+    hits.push({tr,d,x:p[0]*k+T.x,y:p[1]*k+T.y});
+  });
+  $('#cnt').textContent=n;
+  if(mouse)probe();
+  requestAnimationFrame(frame);
+}
+
+function probe(){
+  const {x,y}=mouse;let best=null,bd=100;
+  hits.forEach(h=>{const q=(h.x-x)**2+(h.y-y)**2;if(q<bd){bd=q;best=h;}});
+  let kind=best&&{tr:best.tr,d:best.d};
+  if(!best){bd=144;N.stations.forEach(s=>{if(!s.core&&T.k<2)return;if(iso&&!s.l.includes(iso))return;
+    const sx=s.xy[0]*T.k+T.x,sy=s.xy[1]*T.k+T.y,q=(sx-x)**2+(sy-y)**2;if(q<bd){bd=q;kind={st:s};}});}
+  hover=kind||null;dyn.classList.toggle('over',!!hover);
+  if(!hover)return untip();
+  tip(hover.tr?trainTip(hover):stTip(hover.st));
+}
+const chip=l=>`<span class="chip" style="--c:${col[l]}"><s></s>${l}</span>`;
+function stTip(s){return `<div class="t">${s.core?'Interchange':'Station'}</div><div class="n">${s.n}</div><div class="m">${s.l.length}<small>line${s.l.length>1?'s':''}</small></div><dl><dt>Lines</dt><dd>${s.l.map(chip).join('')}</dd><dt>Position</dt><dd>${s.ll[1].toFixed(4)}, ${s.ll[0].toFixed(4)}</dd></dl>`;}
+function trainTip({tr,d}){const r=tr.r,next=r.stops.find(s=>s[1]>d+30),to=r.name.split(': ')[1].split(' → ').pop(),
+  from=r.name.split(': ')[1].split(' → ')[0];
+  return `<div class="t">${r.line} line train</div><div class="n">To ${to}</div><div class="m">${Math.round(d/r.len*100)}<small>% of the run</small></div><dl><dt>Next stop</dt><dd>${next?next[0]:'Terminus'}</dd><dt>From</dt><dd>${from}</dd><dt>Run</dt><dd>${(r.len/1000).toFixed(1)} km</dd></dl>`;}
+function tip(html){const t=$('#tip');if(t.dataset.h!==html){t.innerHTML=html;t.dataset.h=html;}t.style.display='block';
+  t.style.left=Math.min(mouse.x+16,W-t.offsetWidth-8)+'px';t.style.top=Math.min(mouse.y+16,H-t.offsetHeight-8)+'px';}
+function untip(){$('#tip').style.display='none';}
+dyn.addEventListener('mousemove',e=>{mouse={x:e.clientX,y:e.clientY};});
+dyn.addEventListener('mouseleave',()=>{mouse=null;hover=null;untip();});
+init();
+</script>
+</body>
+</html>
