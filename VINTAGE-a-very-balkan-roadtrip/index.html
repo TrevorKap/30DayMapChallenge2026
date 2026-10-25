@@ -72,54 +72,7 @@
   }
   @media (prefers-reduced-motion: reduce){ *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;} }
 
-  .wrap{max-width:1280px;margin:0 auto;padding:0 clamp(18px,4vw,44px) clamp(48px,8vw,80px);}
-
-  header.hero{padding:clamp(28px,5vw,52px) 0 clamp(10px,2vw,18px);}
-  .eyebrow{
-    font-family:"IBM Plex Mono", ui-monospace, monospace;
-    font-size:12px; letter-spacing:0.18em; text-transform:uppercase;
-    color:var(--route); margin:0 0 10px;
-  }
-  .eyebrow::before{ content:"✦ "; color:var(--gold); }
-  h1{
-    font-family:"Source Serif 4", Georgia, serif;
-    font-weight:700;
-    font-size:clamp(2rem,4.2vw,3.1rem);
-    line-height:1.02; letter-spacing:-0.01em; margin:0 0 14px;
-    text-wrap:balance;
-  }
-  h1 em{ font-style:italic; font-weight:500; color:var(--route); }
-  .dek{ max-width:74ch; font-size:clamp(0.92rem,1.2vw,1.02rem); color:var(--ink-soft); margin:0 0 18px; }
-  .dek strong{color:var(--ink); font-weight:600;}
-
-  .stat-strip{
-    display:flex; flex-wrap:wrap; gap:0;
-    font-family:"IBM Plex Mono", ui-monospace, monospace;
-    font-size:clamp(11px,1.4vw,13px); letter-spacing:0.1em; text-transform:uppercase;
-    color:var(--ink); margin:0 0 4px;
-  }
-  .stat-strip .stat{ padding:8px 18px 8px 0; }
-  .stat-strip .stat b{ color:var(--route); font-weight:700; margin-right:6px; }
-  .stat-strip .sep{ padding:8px 0; color:var(--ink-faint); }
-
-  .layout{
-    display:grid;
-    grid-template-columns: minmax(0,1fr) 320px;
-    gap:clamp(14px,2.6vw,24px);
-    align-items:start;
-    margin:clamp(22px,4vw,36px) 0 0;
-  }
-  @media (max-width:920px){ .layout{ grid-template-columns: 1fr; } }
-
-  .map-frame{
-    position:relative;
-    border-radius:16px;
-    border:1px solid var(--panel-border);
-    background:var(--panel);
-    box-shadow:var(--shadow);
-    overflow:hidden;
-    aspect-ratio:1400/1050;
-  }
+  .map-frame{ position:fixed; inset:0; overflow:hidden; background:var(--panel); }
   #map{ position:absolute; inset:0; width:100%; height:100%; }
   .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib{ filter:opacity(0.55); }
   .mapboxgl-ctrl-attrib{ font-size:10px !important; }
@@ -190,40 +143,12 @@
   .stop-label.dir-top{ bottom:calc(100% + 7px); left:50%; transform:translateX(-50%); text-align:center; }
   .stop-label.dir-bottom{ top:calc(100% + 7px); left:50%; transform:translateX(-50%); text-align:center; }
 
-  /* ---- legend aside ---- */
-  aside.panel{ display:flex; flex-direction:column; gap:14px; }
-  .block{
-    background:var(--panel); border:1px solid var(--panel-border); border-radius:14px;
-    padding:16px 16px 14px; box-shadow:var(--shadow);
-  }
-  .block h3{
-    font-family:"IBM Plex Mono"; font-size:10.5px; letter-spacing:0.12em; text-transform:uppercase;
-    color:var(--ink-faint); margin:0 0 12px;
-  }
-
-  footer.note{
-    margin-top:clamp(28px,5vw,44px);
-    padding-top:18px; border-top:1px solid var(--line);
-  }
-  footer.note p{ font-size:12.5px; color:var(--ink-faint); max-width:90ch; margin:0 0 8px; }
-  footer.note a{ color:var(--focus); text-decoration:underline; text-decoration-color:rgba(62,110,100,0.35); }
-  footer.note a:hover{ text-decoration-color:currentColor; }
+  .chip-legend{ top:82px; right:14px; max-width:250px; }
+  .chip-legend h3{ margin:0 0 8px; font-family:"IBM Plex Mono"; font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:var(--ink-faint); }
+  .chip-legend .credit{ margin-top:8px; padding-top:7px; border-top:1px solid var(--line); font-size:10px; color:var(--ink-faint); }
 </style>
 
-<div class="wrap">
-  <header class="hero">
-    <p class="eyebrow">Western Balkans · Overland Loop</p>
-    <h1>A Very <em>Balkan</em> Roadtrip</h1>
-    <p class="stat-strip">
-      <span class="stat"><b>8</b>Cities</span><span class="sep">·</span>
-      <span class="stat"><b>7</b>Countries</span><span class="sep">·</span>
-      <span class="stat"><b>2</b>Weeks</span><span class="sep">·</span>
-      <span class="stat"><b>1</b>Trip</span>
-    </p>
-    <p class="dek">Eight cities, seven countries, two weeks, one loop — out of Sarajevo and back again. The route runs Belgrade, Sofia, Skopje, Pristina, Durrës, Budva, and Mostar, threading Bosnia and Herzegovina, Serbia, Bulgaria, North Macedonia, <strong>Kosovo</strong>, Albania, and Montenegro. Kosovo's border is drawn <strong>dashed</strong>, reflecting its contested international status; neighboring countries are shown for context only.</p>
-  </header>
 
-  <div class="layout">
     <div class="map-frame" id="mapFrame">
       <div id="map"></div>
       <div class="setup-banner" id="setupBanner" hidden>
@@ -245,26 +170,19 @@
           <text x="50" y="20" text-anchor="middle" font-family="IBM Plex Mono" font-size="9" fill="var(--ink)">N</text>
         </svg>
       </div>
-    </div>
-
-    <aside class="panel">
-      <div class="block">
+      <div class="chip chip-legend">
         <h3>Legend</h3>
         <div class="leg-row"><span class="leg-swatch" style="background:var(--route-soft);border:1px solid var(--route)"></span>The 7 countries on the route</div>
         <div class="leg-row"><span class="leg-line"></span>Roadtrip route (looped)</div>
         <div class="leg-row"><span class="leg-dash"></span>Kosovo border — the only line drawn differently</div>
         <div class="leg-row"><span class="leg-swatch" style="background:var(--panel);border:1.5px solid var(--route);border-radius:50%"></span>Start / finish — Sarajevo</div>
         <div class="leg-row"><span class="leg-swatch" style="background:var(--panel);border:1.5px solid var(--ink-faint);border-radius:50%"></span>Each stop's photo is that city's own landmark</div>
-        <div class="leg-row"><span class="leg-swatch" style="background:transparent"></span>City label at each stop</div>
+        <div class="credit">Photos: Wikimedia Commons (CC / public domain) · Route: OSRM / OpenStreetMap</div>
       </div>
-    </aside>
-  </div>
 
-  <footer class="note">
-    <p>Each stop marker is a real cropped photo of that city's own landmark, sitting at the city's real coordinates: an aerial view of Sarajevo from Žuta Tabija, Belgrade's Genex Tower, Sofia's Alexander Nevsky Cathedral, the Alexander the Great statue in Skopje, Pristina's National Library, the old town walls of Durrës, Budva's walled old town, and Mostar's Stari Most. Photos are sourced from Wikimedia Commons under their Creative Commons or public-domain licenses.</p>
-    <p>The route is drawn along real highways: each leg between stops is a live driving route from <a href="http://project-osrm.org/" target="_blank" rel="noopener">OSRM</a>, routed over OpenStreetMap's own road network, on top of a live Mapbox basemap. If a stretch is ever unreachable by the routing engine (an offline demo server, a network hiccup), that stretch falls back to a straight illustrative line rather than breaking the loop. Country fills mark the seven nations the trip crosses — Bosnia and Herzegovina, Serbia, Bulgaria, North Macedonia, Kosovo, Albania, and Montenegro; surrounding countries are shown for geographic context only. Kosovo's boundary is rendered as a dashed line, a common cartographic convention for territories with disputed or partially recognized international status, per the same <a href="https://docs.mapbox.com/data/tilesets/reference/mapbox-boundaries-v4/" target="_blank" rel="noopener">Mapbox country boundaries</a> dataset used to draw every other border on this map.</p>
-  </footer>
-</div>
+    </div>
+
+
 
 <script>
   var STOPS = [
@@ -544,6 +462,6 @@
   function fitToTrip(){
     var bounds = new mapboxgl.LngLatBounds();
     STOPS.forEach(function(s){ bounds.extend(s.pt); });
-    map.fitBounds(bounds, { padding:{top:70,bottom:70,left:70,right:70}, duration:0 });
+    map.fitBounds(bounds, { padding:{top:90,bottom:90,left:90,right:90}, duration:0 });
   }
 </script>
