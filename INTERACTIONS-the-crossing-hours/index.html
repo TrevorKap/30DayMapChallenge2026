@@ -34,9 +34,10 @@
   }
   @media (prefers-reduced-motion: reduce){ *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;} }
 
-  .wrap{max-width:1320px;margin:0 auto;padding:0 clamp(18px,4vw,44px) clamp(48px,8vw,80px);}
+  .wrap{max-width:none;margin:0;padding:0;}
+  footer.note{margin-left:auto;margin-right:auto;padding-left:clamp(18px,4vw,44px);padding-right:clamp(18px,4vw,44px);}
 
-  header.hero{padding:clamp(28px,5vw,52px) 0 clamp(8px,2vw,16px);}
+  header.hero{position:absolute;top:16px;left:16px;z-index:6;width:min(400px,calc(100% - 32px));max-height:calc(100% - 32px);overflow-y:auto;background:rgba(9,13,15,0.82);backdrop-filter:blur(6px);border:1px solid var(--panel-border);padding:18px 20px;}
   .eyebrow{
     font-family:"IBM Plex Mono", ui-monospace, monospace;
     font-size:12px; letter-spacing:0.18em; text-transform:uppercase;
@@ -46,33 +47,18 @@
   h1{
     font-family:"Space Grotesk", ui-sans-serif, system-ui, sans-serif;
     font-weight:700;
-    font-size:clamp(2rem,4.2vw,3.2rem);
+    font-size:clamp(1.6rem,2.6vw,2.2rem);
     line-height:1.03; letter-spacing:-0.02em; margin:0 0 14px;
     text-wrap:balance;
     color:var(--ink);
   }
-  .dek{ max-width:76ch; font-size:clamp(0.94rem,1.25vw,1.05rem); color:var(--ink-soft); margin:0; }
+  .dek{ font-size:0.84rem; color:var(--ink-soft); margin:0; }
   .dek strong{color:var(--ink); font-weight:600;}
   .dek .swatch{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 2px -1px 0;}
 
-  .layout{
-    display:grid;
-    grid-template-columns: minmax(0,1fr) 320px;
-    gap:clamp(14px,2.6vw,24px);
-    align-items:start;
-    margin:clamp(22px,4vw,36px) 0 0;
-  }
-  @media (max-width:920px){ .layout{ grid-template-columns: 1fr; } }
+  .layout{ position:relative; height:100vh; min-height:560px; }
 
-  .map-frame{
-    position:relative;
-    border-radius:16px;
-    border:1px solid var(--panel-border);
-    background:#050707;
-    box-shadow:var(--shadow);
-    overflow:hidden;
-    aspect-ratio:1600/800;
-  }
+  .map-frame{ position:absolute; inset:0; background:#050707; overflow:hidden; }
   #map{ position:absolute; inset:0; width:100%; height:100%; }
   .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib{ filter:invert(0.85) opacity(0.6); }
   .mapboxgl-popup{ display:none; } /* we use our own tooltip */
@@ -101,7 +87,7 @@
   .chip-title .name{ font-family:"Space Grotesk"; font-weight:700; font-size:14px; letter-spacing:0.02em; }
   .chip-title .sub{ font-family:"IBM Plex Mono"; font-size:10.5px; color:var(--ink-faint); letter-spacing:0.08em; text-transform:uppercase; margin-top:3px; }
 
-  .chip-legend{ top:14px; right:14px; min-width:220px; }
+  .chip-legend{ bottom:28px; left:16px; min-width:220px; }
   .chip-legend h4{ margin:0 0 8px; font-family:"IBM Plex Mono"; font-size:10.5px; letter-spacing:0.12em; text-transform:uppercase; color:var(--ink-faint); }
   .leg-row{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--ink-soft); margin:5px 0; }
   .leg-swatch{ width:10px; height:10px; border-radius:50%; flex:none; }
@@ -119,7 +105,8 @@
   .tooltip b{ color:var(--ink); font-family:"Space Grotesk"; font-size:13px; }
 
   /* ---- side panel ---- */
-  aside.panel{ display:flex; flex-direction:column; gap:14px; }
+  aside.panel{ position:absolute; top:16px; right:16px; bottom:16px; width:320px; z-index:6; display:flex; flex-direction:column; }
+  aside.panel .block{ background:rgba(9,13,15,0.82); backdrop-filter:blur(6px); display:flex; flex-direction:column; min-height:0; max-height:100%; }
   .block{
     background:linear-gradient(180deg, var(--panel), var(--panel-2));
     border:1px solid var(--panel-border);
@@ -131,7 +118,7 @@
     letter-spacing:0.14em; text-transform:uppercase; color:var(--ink-faint);
   }
 
-  .rank{ max-height:560px; overflow-y:auto; padding-right:2px; }
+  .rank{ flex:1; min-height:0; overflow-y:auto; padding-right:2px; }
   .rank::-webkit-scrollbar{ width:6px; }
   .rank::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.12); border-radius:4px; }
   .rank-row{ display:flex; align-items:center; gap:9px; padding:6px 4px; border-radius:8px; cursor:pointer; }
@@ -150,24 +137,20 @@
   footer.note a{ color:var(--ink-soft); }
   footer.note p{ margin:0 0 8px; }
 
-  /* City labels (placed via mapboxgl.Marker) — the cities themselves are real
-     geographic polygons on the map (see buildCityPolygons), not HTML markers,
-     so there is nothing here for Mapbox to reposition/animate on load. */
-  .m-pill{
-    font-family:"IBM Plex Mono"; font-size:9.5px; letter-spacing:0.04em; color:var(--ink);
-    background:rgba(9,13,15,0.85); border:1px solid var(--panel-border); border-radius:9px; padding:4px 8px; white-space:nowrap;
-    cursor:pointer;
-  }
+  /* City labels are a Mapbox symbol layer (see buildCityLabels), not HTML
+     markers — Mapbox's own collision engine keeps them centered on each
+     polygon and hides whichever ones would overlap, so nothing here needs
+     to hand-place or animate a label. */
 </style>
 
 <div class="wrap">
+  <div class="layout">
   <header class="hero">
     <p class="eyebrow">US–Mexico Border · Sister Cities</p>
     <h1>Twin Cities of the Border</h1>
-    <p class="dek">Fifteen sister-city pairs along the US–Mexico border — the actual twin communities that grew up face-to-face across the line. Every city is drawn as its own real municipal boundary<sup>1</sup>, <span class="swatch" style="background:var(--usbound)"></span><strong>blue</strong> for the US side and <span class="swatch" style="background:var(--mxbound)"></span><strong>green</strong> for the Mexican side — the actual outline of the city, not a stand-in shape — so San Diego and Tijuana's real footprints visibly overlap, while Columbus and Puerto Palomas barely touch as two tiny towns. In-person cross-border commuting is overwhelmingly local, not long-distance, so each Mexican city's paired US twin shown here also doubles as its most likely destination for anyone who lives in Mexico and works in the US. Click a city to fly in and see the real road connecting the pair.</p>
+    <p class="dek">Fifteen sister-city pairs along the US–Mexico border — the actual twin communities that grew up face-to-face across the line. Every city is drawn as its own real municipal boundary<sup>1</sup>, <span class="swatch" style="background:var(--usbound)"></span><strong>blue</strong> for the US side and <span class="swatch" style="background:var(--mxbound)"></span><strong>green</strong> for the Mexican side — the actual outline of the city, not a stand-in shape — so San Diego and Tijuana's real footprints visibly overlap, while Columbus and Puerto Palomas barely touch as two tiny towns. In-person cross-border commuting is overwhelmingly local, not long-distance, so each Mexican city's paired US twin shown here also doubles as its most likely destination for anyone who lives in Mexico and works in the US. Hover a city for its actual daily crossing volume<sup>2</sup> — real U.S. government counts of the people moving between that pair, not an estimate. Click a city to fly in and see the real road connecting the pair.</p>
   </header>
 
-  <div class="layout">
     <div class="map-frame" id="mapFrame">
       <div id="map"></div>
       <div class="setup-banner" id="setupBanner" hidden>
@@ -177,14 +160,11 @@
           <p id="setupDetail" style="color:var(--mxbound)"></p>
         </div>
       </div>
-      <div class="chip chip-title">
-        <div class="name">TWIN CITIES OF THE BORDER</div>
-        <div class="sub">Sister-city population map</div>
-      </div>
       <div class="chip chip-legend">
         <h4>Legend</h4>
         <div class="leg-row"><span class="leg-swatch" style="background:var(--usbound)"></span>US city (real municipal boundary)</div>
         <div class="leg-row"><span class="leg-swatch" style="background:var(--mxbound)"></span>Mexican city (real municipal boundary)</div>
+        <div class="leg-row"><span class="leg-swatch" style="background:#FFB020"></span>Port of entry, sized by people/day</div>
         <div class="leg-row" style="color:var(--ink-faint)">Shapes are the real outlines — overlap = integration</div>
       </div>
       <div class="tooltip" id="tooltip"></div>
@@ -192,7 +172,7 @@
 
     <aside class="panel">
       <div class="block">
-        <h3>Twin cities, by combined population</h3>
+        <h3>US destinations, by daily crossings from Mexico</h3>
         <div class="rank" id="rankList"></div>
       </div>
     </aside>
@@ -200,7 +180,8 @@
 
   <footer class="note">
     <p><sup>1</sup> Every city's shape is its real administrative boundary, pulled from OpenStreetMap via the Overpass API: US cities are the official city boundary (admin_level 8); Mexican cities are the municipio boundary (admin_level 6, Mexico's closest equivalent to a US city+county unit — the same unit the population figures below use). Each boundary is simplified for file size (Douglas-Peucker, to roughly 20-90 points) and only its largest ring is kept, dropping small holes or exclaves. All thirty cities in this map resolved to a real OSM boundary; a population-scaled circle (radius √population/100 km) exists in the code only as a defensive fallback for the rare place OSM has no boundary relation for, and isn't currently used anywhere on the map. One matching hazard worth naming: OpenStreetMap tags US counties at the same admin_level (6) as Mexican municipios, so an early pass of this fetch briefly (and wrongly) matched four Mexican cities to their nearest US county across the line — Ciudad Juárez to El Paso County, for instance. Every match was re-verified against the relation's own tags and refetched with US entities explicitly excluded, so what's shown here are the real Mexican municipios. Population figures mix sourcing by necessity: San Diego, El Paso, McAllen, Brownsville and Laredo use U.S. Census Bureau metropolitan-statistical-area estimates, since those metros extend well past the border-adjacent core; smaller US border towns use city-proper population. Tijuana, Ciudad Juárez, Mexicali, Nuevo Laredo, Reynosa and Matamoros are themselves large, border-oriented cities, so metro-area estimates apply directly; smaller Mexican border towns use municipality population. The smallest pairs — Columbus–Puerto Palomas, Presidio–Ojinaga, Rio Grande City–Camargo, Progreso–Nuevo Progreso — rely on more approximate population figures where precise recent counts are harder to source; treat those as illustrative, not precise. There is no publicly published dataset of cross-border commute flows at the city-pair level — real academic estimates exist only patchily, mainly for San Diego–Tijuana, and vary by study and definition — so the "most likely US work city" claim reflects the well-documented reality in border-studies research that in-person cross-border commuting is overwhelmingly local, rather than a specific measured percentage. The road connecting each pair is a real driving route from the Mapbox Directions API, not a straight line.</p>
-    <p>Sources: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors, ODbL 1.0 (city boundaries, via Overpass API)</a> · <a href="https://www.census.gov/programs-surveys/popest.html" target="_blank" rel="noopener">U.S. Census Bureau, Population and Housing Unit Estimates</a> · <a href="https://www.macrotrends.net/global-metrics/cities/21871/tijuana/population" target="_blank" rel="noopener">Macrotrends, Mexico metro-area population series (UN-based)</a></p>
+    <p><sup>2</sup> The daily crossing figure shown on hover is real, measured data: pedestrians plus personal-vehicle passengers counted northbound by CBP at each pair's port of entry, summed over the trailing 12 months (Sep 2025–Aug 2026) and divided by 365, via the Bureau of Transportation Statistics' Border Crossing/Entry Data. It's a headcount of everyone who crossed — commuters, shoppers, students, tourists — since CBP doesn't record purpose of travel, so treat it as the real ceiling on daily cross-border movement for that pair, not a worker count. San Diego–Tijuana sums three ports that all serve that pair (San Ysidro, Otay Mesa, Cross Border Xpress) and El Paso–Ciudad Juárez sums two (El Paso, Ysleta); every other pair maps to a single named port.</p>
+    <p>Sources: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors, ODbL 1.0 (city boundaries, via Overpass API)</a> · <a href="https://www.census.gov/programs-surveys/popest.html" target="_blank" rel="noopener">U.S. Census Bureau, Population and Housing Unit Estimates</a> · <a href="https://www.macrotrends.net/global-metrics/cities/21871/tijuana/population" target="_blank" rel="noopener">Macrotrends, Mexico metro-area population series (UN-based)</a> · <a href="https://data.bts.gov/Research-and-Statistics/Border-Crossing-Entry-Data/keg4-3bc2" target="_blank" rel="noopener">U.S. Bureau of Transportation Statistics, Border Crossing/Entry Data</a></p>
   </footer>
 </div>
 
@@ -214,21 +195,47 @@
      cities, usPt/mxPt are real city-center coordinates used to fetch a
      real driving route between them. */
   var PAIRS = [
-    {id:"sandiego_tijuana",      usCity:"San Diego, CA",       usPop:3269973, mxCity:"Tijuana, B.C.",           mxPop:2297000, pt:[-117.0297,32.5422], usPt:[-117.1611,32.7157], mxPt:[-117.0382,32.5283]},
-    {id:"calexico_mexicali",     usCity:"Calexico, CA",        usPop:40000,   mxCity:"Mexicali, B.C.",          mxPop:1215000, pt:[-115.4989,32.6789], usPt:[-115.4989,32.6789], mxPt:[-115.4523,32.6245]},
-    {id:"sanluis_sanluisrc",     usCity:"San Luis, AZ",        usPop:35257,   mxCity:"San Luis Río Colorado, Son.", mxPop:176685, pt:[-114.7719,32.4859], usPt:[-114.7719,32.4859], mxPt:[-114.7833,32.4551]},
-    {id:"nogales_nogales",       usCity:"Nogales, AZ",         usPop:19800,   mxCity:"Nogales, Son.",           mxPop:264782,  pt:[-110.9385,31.3398], usPt:[-110.9385,31.3398], mxPt:[-110.9559,31.3062]},
-    {id:"douglas_aguaprieta",    usCity:"Douglas, AZ",         usPop:16000,   mxCity:"Agua Prieta, Son.",       mxPop:91929,   pt:[-109.5453,31.3437], usPt:[-109.5453,31.3437], mxPt:[-109.5453,31.3286]},
-    {id:"columbus_palomas",      usCity:"Columbus, NM",        usPop:800,     mxCity:"Puerto Palomas, Chih.",   mxPop:5000,    pt:[-107.6428,31.8267], usPt:[-107.6428,31.8267], mxPt:[-107.6333,31.7833]},
-    {id:"elpaso_juarez",         usCity:"El Paso, TX",         usPop:868859,  mxCity:"Ciudad Juárez, Chih.",    mxPop:1626000, pt:[-106.4869,31.7598], usPt:[-106.4850,31.7619], mxPt:[-106.4245,31.6904]},
-    {id:"presidio_ojinaga",      usCity:"Presidio, TX",        usPop:3700,    mxCity:"Ojinaga, Chih.",          mxPop:24236,   pt:[-104.3736,29.5608], usPt:[-104.3736,29.5608], mxPt:[-104.4092,29.5647]},
-    {id:"delrio_acuna",          usCity:"Del Rio, TX",         usPop:34454,   mxCity:"Ciudad Acuña, Coah.",     mxPop:160225,  pt:[-100.8961,29.3630], usPt:[-100.8961,29.3630], mxPt:[-100.9420,29.3231]},
-    {id:"eaglepass_piedrasnegras",usCity:"Eagle Pass, TX",     usPop:28130,   mxCity:"Piedras Negras, Coah.",   mxPop:152806,  pt:[-100.4995,28.7091], usPt:[-100.4995,28.7091], mxPt:[-100.5229,28.6994]},
-    {id:"laredo_nuevolaredo",    usCity:"Laredo, TX",          usPop:262491,  mxCity:"Nuevo Laredo, Tamps.",    mxPop:481000,  pt:[-99.5075,27.5064],  usPt:[-99.5075,27.5064],  mxPt:[-99.5075,27.4864]},
-    {id:"riograndecity_camargo", usCity:"Rio Grande City, TX", usPop:14500,   mxCity:"Camargo, Tamps.",         mxPop:15000,   pt:[-98.8203,26.3798],  usPt:[-98.8203,26.3798],  mxPt:[-98.8064,26.2621]},
-    {id:"mcallen_reynosa",       usCity:"McAllen, TX",         usPop:870781,  mxCity:"Reynosa, Tamps.",         mxPop:983000,  pt:[-98.2633,26.1004],  usPt:[-98.2300,26.2034],  mxPt:[-98.2989,26.0806]},
-    {id:"progreso_nuevoprogreso",usCity:"Progreso, TX",        usPop:6000,    mxCity:"Nuevo Progreso, Tamps.",  mxPop:30000,   pt:[-97.9561,26.0909],  usPt:[-97.9561,26.0909],  mxPt:[-97.9522,26.0587]},
-    {id:"brownsville_matamoros", usCity:"Brownsville, TX",     usPop:423336,  mxCity:"Matamoros, Tamps.",       mxPop:604000,  pt:[-97.4975,25.9018],  usPt:[-97.4975,25.9018],  mxPt:[-97.5044,25.8697]}
+    {id:"sandiego_tijuana",      usCity:"San Diego, CA",       usPop:3269973, mxCity:"Tijuana, B.C.",           mxPop:2297000, pt:[-117.0297,32.5422], usPt:[-117.1611,32.7157], mxPt:[-117.0382,32.5283], port:"San Ysidro + Otay Mesa + CBX", crossDay:130400},
+    {id:"calexico_mexicali",     usCity:"Calexico, CA",        usPop:40000,   mxCity:"Mexicali, B.C.",          mxPop:1215000, pt:[-115.4989,32.6789], usPt:[-115.4989,32.6789], mxPt:[-115.4523,32.6245], port:"Calexico + Calexico East",     crossDay:47300},
+    {id:"sanluis_sanluisrc",     usCity:"San Luis, AZ",        usPop:35257,   mxCity:"San Luis Río Colorado, Son.", mxPop:176685, pt:[-114.7719,32.4859], usPt:[-114.7719,32.4859], mxPt:[-114.7833,32.4551], port:"San Luis",         crossDay:24000},
+    {id:"nogales_nogales",       usCity:"Nogales, AZ",         usPop:19800,   mxCity:"Nogales, Son.",           mxPop:264782,  pt:[-110.9385,31.3398], usPt:[-110.9385,31.3398], mxPt:[-110.9559,31.3062], port:"Nogales",          crossDay:27700},
+    {id:"douglas_aguaprieta",    usCity:"Douglas, AZ",         usPop:16000,   mxCity:"Agua Prieta, Son.",       mxPop:91929,   pt:[-109.5453,31.3437], usPt:[-109.5453,31.3437], mxPt:[-109.5453,31.3286], port:"Douglas",          crossDay:9800},
+    {id:"columbus_palomas",      usCity:"Columbus, NM",        usPop:800,     mxCity:"Puerto Palomas, Chih.",   mxPop:5000,    pt:[-107.6428,31.8267], usPt:[-107.6428,31.8267], mxPt:[-107.6333,31.7833], port:"Columbus",         crossDay:3050},
+    {id:"elpaso_juarez",         usCity:"El Paso, TX",         usPop:868859,  mxCity:"Ciudad Juárez, Chih.",    mxPop:1626000, pt:[-106.4869,31.7598], usPt:[-106.4850,31.7619], mxPt:[-106.4245,31.6904], port:"El Paso + Ysleta", crossDay:72560},
+    {id:"presidio_ojinaga",      usCity:"Presidio, TX",        usPop:3700,    mxCity:"Ojinaga, Chih.",          mxPop:24236,   pt:[-104.3736,29.5608], usPt:[-104.3736,29.5608], mxPt:[-104.4092,29.5647], port:"Presidio",         crossDay:4200},
+    {id:"delrio_acuna",          usCity:"Del Rio, TX",         usPop:34454,   mxCity:"Ciudad Acuña, Coah.",     mxPop:160225,  pt:[-100.8961,29.3630], usPt:[-100.8961,29.3630], mxPt:[-100.9420,29.3231], port:"Del Rio",          crossDay:9850},
+    {id:"eaglepass_piedrasnegras",usCity:"Eagle Pass, TX",     usPop:28130,   mxCity:"Piedras Negras, Coah.",   mxPop:152806,  pt:[-100.4995,28.7091], usPt:[-100.4995,28.7091], mxPt:[-100.5229,28.6994], port:"Eagle Pass",       crossDay:18200},
+    {id:"laredo_nuevolaredo",    usCity:"Laredo, TX",          usPop:262491,  mxCity:"Nuevo Laredo, Tamps.",    mxPop:481000,  pt:[-99.5075,27.5064],  usPt:[-99.5075,27.5064],  mxPt:[-99.5075,27.4864], port:"Laredo",           crossDay:36500},
+    {id:"riograndecity_camargo", usCity:"Rio Grande City, TX", usPop:14500,   mxCity:"Camargo, Tamps.",         mxPop:15000,   pt:[-98.8203,26.3798],  usPt:[-98.8203,26.3798],  mxPt:[-98.8064,26.2621], port:"Rio Grande City",  crossDay:3100},
+    {id:"mcallen_reynosa",       usCity:"McAllen, TX",         usPop:870781,  mxCity:"Reynosa, Tamps.",         mxPop:983000,  pt:[-98.2633,26.1004],  usPt:[-98.2300,26.2034],  mxPt:[-98.2989,26.0806], port:"Hidalgo",          crossDay:31800},
+    {id:"progreso_nuevoprogreso",usCity:"Progreso, TX",        usPop:6000,    mxCity:"Nuevo Progreso, Tamps.",  mxPop:30000,   pt:[-97.9561,26.0909],  usPt:[-97.9561,26.0909],  mxPt:[-97.9522,26.0587], port:"Progreso",         crossDay:10542},
+    {id:"brownsville_matamoros", usCity:"Brownsville, TX",     usPop:423336,  mxCity:"Matamoros, Tamps.",       mxPop:604000,  pt:[-97.4975,25.9018],  usPt:[-97.4975,25.9018],  mxPt:[-97.5044,25.8697], port:"Brownsville",      crossDay:33866}
+  ];
+
+  /* One point per CBP port of entry: pedestrians + personal-vehicle passengers
+     counted northbound, Sep 2025-Aug 2026, divided by 365 (BTS keg4-3bc2).
+     Coordinates are BTS's own port lat/lon. Calexico and Calexico East share
+     the same BTS coordinate, so Calexico East is nudged east to stay visible. */
+  var PORTS = [
+    {name:"San Ysidro",pair:"sandiego_tijuana",ll:[-117.0288,32.5425],day:91490},
+    {name:"Otay Mesa",pair:"sandiego_tijuana",ll:[-116.9385,32.5503],day:34713},
+    {name:"Cross Border Xpress",pair:"sandiego_tijuana",ll:[-116.9745,32.5483],day:4172},
+    {name:"El Paso",pair:"elpaso_juarez",ll:[-106.4512,31.7644],day:50734},
+    {name:"Ysleta",pair:"elpaso_juarez",ll:[-106.3354,31.6731],day:21826},
+    {name:"Laredo",pair:"laredo_nuevolaredo",ll:[-99.5074,27.4996],day:36505},
+    {name:"Brownsville",pair:"brownsville_matamoros",ll:[-97.4007,25.9516],day:33866},
+    {name:"Calexico",pair:"calexico_mexicali",ll:[-115.388,32.6734],day:33227},
+    {name:"Calexico East",pair:"calexico_mexicali",ll:[-115.35,32.6734],day:14045},
+    {name:"Hidalgo",pair:"mcallen_reynosa",ll:[-98.2711,26.095],day:31781},
+    {name:"Nogales",pair:"nogales_nogales",ll:[-110.9425,31.3328],day:27672},
+    {name:"San Luis",pair:"sanluis_sanluisrc",ll:[-114.7822,32.485],day:24023},
+    {name:"Eagle Pass",pair:"eaglepass_piedrasnegras",ll:[-100.512,28.7055],day:18221},
+    {name:"Progreso",pair:"progreso_nuevoprogreso",ll:[-97.95,26.0621],day:10542},
+    {name:"Douglas",pair:"douglas_aguaprieta",ll:[-109.5603,31.334],day:10022},
+    {name:"Del Rio",pair:"delrio_acuna",ll:[-100.9276,29.3268],day:9854},
+    {name:"Presidio",pair:"presidio_ojinaga",ll:[-104.3949,29.5618],day:4203},
+    {name:"Rio Grande City",pair:"riograndecity_camargo",ll:[-98.8025,26.3658],day:3099},
+    {name:"Columbus",pair:"columbus_palomas",ll:[-107.6279,31.7837],day:3046}
   ];
 
   PAIRS.forEach(function(p){
@@ -306,15 +313,18 @@
     for(var i=0;i<=steps;i++){ ring.push(destPoint(center, 360*i/steps, radiusKm)); }
     return ring;
   }
-  function ringExtentKm(ring){
+  function ringBBox(ring){
     var minLon=Infinity,maxLon=-Infinity,minLat=Infinity,maxLat=-Infinity;
     ring.forEach(function(pt){
       if(pt[0]<minLon) minLon=pt[0]; if(pt[0]>maxLon) maxLon=pt[0];
       if(pt[1]<minLat) minLat=pt[1]; if(pt[1]>maxLat) maxLat=pt[1];
     });
-    var midLat = (minLat+maxLat)/2;
-    var wKm = (maxLon-minLon)*111.32*Math.cos(toRad(midLat));
-    var hKm = (maxLat-minLat)*111.32;
+    return {minLon:minLon,maxLon:maxLon,minLat:minLat,maxLat:maxLat};
+  }
+  function bboxExtentKm(b){
+    var midLat = (b.minLat+b.maxLat)/2;
+    var wKm = (b.maxLon-b.minLon)*111.32*Math.cos(toRad(midLat));
+    var hKm = (b.maxLat-b.minLat)*111.32;
     return Math.max(wKm,hKm)/2; // half the larger dimension — a "radius" for real (non-circular) shapes
   }
 
@@ -322,7 +332,11 @@
     var real = BOUNDARIES[c.id];
     c.hasRealBoundary = !!real;
     c.ring = real || circleRing(c.coord, Math.max(0.6, Math.sqrt(c.pop)/100));
-    c.extentKm = ringExtentKm(c.ring);
+    var bbox = ringBBox(c.ring);
+    c.extentKm = bboxExtentKm(bbox);
+    // bounding-box center, not the routing coordinate — keeps the label
+    // centered on the actual shape even when c.coord sits off to one side.
+    c.center = [(bbox.minLon+bbox.maxLon)/2, (bbox.minLat+bbox.maxLat)/2];
   });
   var CITIES_BY_ID = {};
   CITIES.forEach(function(c){ CITIES_BY_ID[c.id] = c; });
@@ -350,7 +364,8 @@
 
   /* ---------------- leaderboard ---------------- */
   var rankList=document.getElementById("rankList");
-  var sorted=PAIRS.slice().sort(function(a,b){return b.combined-a.combined;});
+  var sorted=PAIRS.slice().sort(function(a,b){return b.crossDay-a.crossDay;});
+  var maxCross=sorted[0].crossDay, totalCross=sorted.reduce(function(t,p){return t+p.crossDay;},0);
   var rankBars={}, rankDots={};
   sorted.forEach(function(p){
     var row=document.createElement("div");
@@ -358,7 +373,7 @@
     var splitBg = "conic-gradient(var(--usbound) 0% "+(p.usShare*100).toFixed(1)+"%, var(--mxbound) "+(p.usShare*100).toFixed(1)+"% 100%)";
     row.innerHTML=
       '<span class="rank-dot" style="background:'+splitBg+'"></span>'+
-      '<span class="rank-name"><div class="n">'+p.usCity.split(",")[0]+' ↔ '+p.mxCity.split(",")[0]+'</div><div class="s">'+fmtPop(p.combined)+' combined</div></span>'+
+      '<span class="rank-name"><div class="n">'+p.usCity.split(",")[0]+'</div><div class="s">from '+p.mxCity.split(",")[0]+' · '+fmtPop(p.crossDay)+'/day · '+Math.round(100*p.crossDay/totalCross)+'%</div></span>'+
       '<span class="rank-bar"><i style="width:0%"></i></span>';
     rankList.appendChild(row);
     rankBars[p.id]=row.querySelector(".rank-bar > i");
@@ -367,7 +382,7 @@
     row.addEventListener("click", function(){ flyToPair(p); });
   });
   sorted.forEach(function(p){
-    if(rankBars[p.id]) rankBars[p.id].style.width = (sizeFor(p)*100).toFixed(1)+"%";
+    if(rankBars[p.id]) rankBars[p.id].style.width = (100*p.crossDay/maxCross).toFixed(1)+"%";
   });
 
   function showSetupBanner(msg){
@@ -428,6 +443,7 @@
         buildRoutes();
         buildCityPolygons();
         buildCityLabels();
+        buildPorts();
       });
     });
 
@@ -482,6 +498,31 @@
     });
   }
 
+  function buildPorts(){
+    map.addSource("ports", { type:"geojson", data:{type:"FeatureCollection", features:PORTS.map(function(q){
+      return {type:"Feature", properties:{name:q.name, day:q.day, pairId:q.pair}, geometry:{type:"Point", coordinates:q.ll}};
+    })}});
+    // area-proportional: radius ~ sqrt(day), ~21px at 91K/day zoomed out, ~36px zoomed in
+    map.addLayer({
+      id:"ports-dot", type:"circle", source:"ports",
+      paint:{
+        "circle-radius":["interpolate",["linear"],["zoom"],
+          4,["*",["sqrt",["get","day"]],0.07], 9,["*",["sqrt",["get","day"]],0.12]],
+        "circle-color":"#FFB020", "circle-opacity":0.55,
+        "circle-stroke-color":"#FFD479", "circle-stroke-width":1.2
+      }
+    });
+    map.on("mousemove", "ports-dot", function(e){
+      map.getCanvas().style.cursor = "pointer";
+      var f = e.features[0].properties, pair = PAIRS_BY_ID[f.pairId];
+      tooltip.style.left = e.point.x+"px"; tooltip.style.top = e.point.y+"px";
+      tooltip.innerHTML = "<b>"+f.name+" port</b><br>"+fmtPop(f.day)+" people/day northbound<br>"
+        +"<span style='color:var(--ink-faint)'>"+pair.mxCity.split(",")[0]+" → "+pair.usCity.split(",")[0]+" (BTS, 12-mo avg)</span>";
+      tooltip.classList.add("show");
+    });
+    map.on("mouseleave", "ports-dot", function(){ map.getCanvas().style.cursor = ""; hideTooltip(); });
+  }
+
   function buildCityPolygons(){
     var features = CITIES.map(function(c){
       return {
@@ -517,14 +558,35 @@
     });
   }
 
+  // A symbol layer (not HTML markers) so Mapbox's own collision engine
+  // decides what fits: bigger cities (lower sort key) win ties, losers hide
+  // instead of overlapping, and everyone reappears once you zoom in far
+  // enough to have room — no hand-tuned population cutoff needed.
   function buildCityLabels(){
-    CITIES.forEach(function(c){
-      if(c.extentKm < 2) return; // keep the smallest towns from cluttering with permanent labels
-      var pillEl = document.createElement("div");
-      pillEl.className="m-pill";
-      pillEl.textContent = c.name.split(",")[0].toUpperCase();
-      pillEl.addEventListener("click", function(){ var pair = PAIRS_BY_ID[c.pairId]; if(pair) flyToPair(pair); });
-      new mapboxgl.Marker({element:pillEl, anchor:"bottom", offset:[0,-(c.extentKm*2+6)]}).setLngLat(c.coord).addTo(map);
+    var features = CITIES.map(function(c){
+      return {
+        type:"Feature",
+        properties:{ name:c.name.split(",")[0].toUpperCase(), pop:c.pop },
+        geometry:{ type:"Point", coordinates:c.center }
+      };
+    });
+    map.addSource("city-labels", { type:"geojson", data:{type:"FeatureCollection", features:features} });
+    map.addLayer({
+      id:"city-labels", type:"symbol", source:"city-labels",
+      layout:{
+        "text-field":["get","name"],
+        "text-size":["interpolate",["linear"],["zoom"], 4,10, 7,11.5, 11,13],
+        "text-anchor":"center",
+        "text-allow-overlap":false,
+        "text-optional":true,
+        "text-padding":4,
+        "symbol-sort-key":["*",-1,["get","pop"]]
+      },
+      paint:{
+        "text-color":"#EAF2EF",
+        "text-halo-color":"rgba(5,7,7,0.85)",
+        "text-halo-width":1.3
+      }
     });
   }
 
@@ -533,18 +595,14 @@
   // viewport at that zoom (solid color, edge to edge). Solve for the zoom
   // where the larger city's shape occupies a consistent fraction of the
   // frame instead, so every pair gets a comparable, sensible view.
-  function zoomForPair(p){
-    var usCity = CITIES_BY_ID[p.id+"_us"], mxCity = CITIES_BY_ID[p.id+"_mx"];
-    var maxRadiusKm = Math.max(usCity.extentKm, mxCity.extentKm);
-    var diameterM = maxRadiusKm*2*1000;
-    var containerWidth = (map.getContainer() && map.getContainer().clientWidth) || 800;
-    var targetFraction = 0.32;
-    var mppAtZoom0 = 156543.03392*Math.cos(p.pt[1]*Math.PI/180);
-    var z = Math.log2(targetFraction*containerWidth*mppAtZoom0/diameterM);
-    return Math.min(13.5, Math.max(6.5, z));
-  }
+  // fitBounds on both real outlines: handles the 2:1 frame and shapes that
+  // sprawl off-center from the border point (e.g. Tijuana's municipio).
   function flyToPair(p){
-    map.flyTo({center:p.pt, zoom:zoomForPair(p), duration:1400, essential:true});
+    var b = new mapboxgl.LngLatBounds();
+    [p.id+"_us", p.id+"_mx"].forEach(function(id){
+      CITIES_BY_ID[id].ring.forEach(function(pt){ b.extend(pt); });
+    });
+    map.fitBounds(b, {padding:{top:40,bottom:40,left:Math.min(440,innerWidth*0.3),right:Math.min(360,innerWidth*0.3)}, maxZoom:12, duration:1400, essential:true});
   }
   document.getElementById("mapFrame").addEventListener("dblclick", function(){
     map.flyTo({center:[-106.8,28.8], zoom:4.7, duration:900});
@@ -568,12 +626,15 @@
   var tooltip=document.getElementById("tooltip");
   function showTooltip(props, point){
     tooltip.style.left = point.x+"px"; tooltip.style.top = point.y+"px";
+    var pair = PAIRS_BY_ID[props.pairId];
     var commuteLine = props.side==="MX"
       ? ("Most "+props.name.split(",")[0]+" residents who work in the US work in "+props.partner.split(",")[0])
       : ("Paired with "+props.partner);
+    var crossLine = pair ? (fmtPop(pair.crossDay)+" people/day cross at "+pair.port+" (BTS, 12-mo avg)") : "";
     tooltip.innerHTML = "<b>"+props.name+"</b><br>"
       +fmtPop(props.pop)+" people ("+(props.side==="US"?"US":"Mexico")+")<br>"
       +"<span style='color:var(--ink-faint)'>"+commuteLine+"</span><br>"
+      +(crossLine ? "<span style='color:var(--ink-faint)'>"+crossLine+"</span><br>" : "")
       +"<span style='color:var(--ink-faint)'>click to fly in</span>";
     tooltip.classList.add("show");
   }
