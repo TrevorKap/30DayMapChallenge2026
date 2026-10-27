@@ -30,5 +30,5 @@ ix = {p["i"]: n for n, p in enumerate(pts)}
 for c in cables:  # landing points as indices into pts
     c["l"] = sorted({ix[i] for i in hub[c["id"]] if i in ix})
 for p in pts: del p["i"]
-json.dump(dict(cables=cables, points=pts), open("submarine-cable-map/data.json", "w"), separators=(",", ":"))
+json.dump(dict(cables=cables, points=pts), open("12-POWER-submarine-cable-map/data.json", "w"), separators=(",", ":"))
 print(len(cables), "cables", len(pts), "landing points", sum(c["km"] for c in cables if not c["pl"]), "km in service")
