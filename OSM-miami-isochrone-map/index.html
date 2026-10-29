@@ -3,12 +3,15 @@
 <title>How Far Can You Get From Here</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,500&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet"><!-- fallbacks until fonts/ has the licensed files -->
 <link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
 <script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
 <style>
+  @font-face{font-family:"Bambino";font-weight:400;src:local("Bambino"),local("Bambino Regular"),url("fonts/Bambino-Regular.woff2") format("woff2"),url("fonts/Bambino-Regular.otf") format("opentype");font-display:swap;}
+  @font-face{font-family:"Bambino";font-weight:700;src:local("Bambino Bold"),url("fonts/Bambino-Bold.woff2") format("woff2"),url("fonts/Bambino-Bold.otf") format("opentype");font-display:swap;}
   :root{
-    --bg:#FFF4EA; --panel:#FCE8DA; --ink:#0B3C49; --ink-soft:#3F6A73; --ink-faint:#7E9AA0;
+    --sans:"Bambino","Jost",ui-sans-serif,system-ui,sans-serif;
+    --bg:#FFFFFF; --panel:#F1F6F7; --ink:#0B3C49; --ink-soft:#3F6A73; --ink-faint:#7E9AA0;
     --line:rgba(11,60,73,0.14); --panel-border:rgba(11,60,73,0.13);
     --shadow:0 18px 40px -20px rgba(11,60,73,0.4);
     --accent:#0A8F8C;
@@ -17,127 +20,137 @@
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
-  body{background:var(--bg);color:var(--ink);font-family:"Source Sans 3",ui-sans-serif,system-ui,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-synthesis:none;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased;}
   a{color:inherit;}
-  .wrap{max-width:1320px;margin:0 auto;padding:0 clamp(18px,4vw,44px) clamp(48px,8vw,80px);}
-  header.hero{padding:clamp(28px,5vw,52px) 0 clamp(8px,2vw,16px);}
-  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent);margin:0 0 10px;}
+  html,body{height:100%;overflow:hidden;}
+  .eyebrow{font-family:var(--sans);font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:var(--accent);margin:0 0 8px;}
   .eyebrow::before{content:"◆ ";color:var(--b1);}
-  h1{font-family:"Source Serif 4",Georgia,serif;font-weight:600;font-size:clamp(2rem,4vw,3rem);line-height:1.03;letter-spacing:-0.01em;margin:0 0 14px;text-wrap:balance;}
+  h1{font-family:var(--sans);font-weight:700;font-size:clamp(1.7rem,2.4vw,2.2rem);line-height:1.05;letter-spacing:-0.01em;margin:0 0 10px;text-wrap:balance;}
   h1 em{font-style:italic;font-weight:500;color:var(--accent);}
-  .dek{max-width:80ch;font-size:clamp(0.94rem,1.2vw,1.03rem);color:var(--ink-soft);margin:0;}
+  .dek{font-size:13.5px;line-height:1.5;color:var(--ink-soft);margin:0;}
   .dek strong{color:var(--ink);font-weight:600;}
 
-  .layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:clamp(14px,2.6vw,24px);align-items:start;margin:clamp(22px,4vw,36px) 0 0;}
-  @media (max-width:920px){.layout{grid-template-columns:1fr;}}
-  .map-frame{position:relative;border-radius:16px;border:1px solid var(--panel-border);background:var(--panel);box-shadow:var(--shadow);overflow:hidden;aspect-ratio:4/5;}
-  @media (min-width:640px){.map-frame{aspect-ratio:11/10;}}
+  #mapFrame{position:fixed;inset:0;background:var(--panel);}
   #map{position:absolute;inset:0;width:100%;height:100%;}
+  .overlay{position:fixed;z-index:5;background:rgba(255,255,255,0.93);backdrop-filter:blur(8px);border:1px solid var(--panel-border);border-radius:14px;box-shadow:var(--shadow);padding:18px 20px;max-height:calc(100vh - 36px);overflow:auto;}
+  .card{top:18px;left:18px;width:340px;}
+  .controls{top:18px;right:18px;width:300px;}
+  .controls.collapsed{width:auto;padding:8px;}
+  .controls.collapsed>:not(.toggle){display:none;}
+  .toggle{display:block;margin-left:auto;}
+  .controls:not(.collapsed) .toggle{margin-bottom:10px;}
+  .legend{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line);}
+  @media (max-width:760px){
+    .card{width:calc(100vw - 36px);max-height:46vh;}
+    .controls{top:auto;bottom:18px;left:18px;right:18px;width:auto;max-height:40vh;}
+  }
   .mapboxgl-ctrl-logo{filter:invert(0.15) opacity(0.55);}
   .mapboxgl-ctrl-attrib{font-size:10px;}
 
-  .setup-banner{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(255,244,234,0.97);padding:32px;text-align:center;}
+  .setup-banner{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.97);padding:32px;text-align:center;}
   .setup-banner[hidden]{display:none;}
   .setup-banner .box{max-width:480px;}
-  .setup-banner h3{font-family:"Source Serif 4";font-size:18px;margin:0 0 10px;}
+  .setup-banner h3{font-family:var(--sans);font-size:18px;margin:0 0 10px;}
   .setup-banner p{font-size:13px;color:var(--ink-soft);margin:0 0 8px;}
-  .setup-banner code{background:rgba(11,60,73,0.08);padding:2px 6px;border-radius:5px;font-family:"IBM Plex Mono";font-size:12px;color:var(--accent);}
+  .setup-banner code{background:rgba(11,60,73,0.08);padding:2px 6px;border-radius:5px;font-family:var(--sans);font-size:12px;color:var(--accent);}
 
-  .chip{position:absolute;background:rgba(252,232,218,0.92);backdrop-filter:blur(6px);border:1px solid var(--panel-border);border-radius:12px;padding:12px 14px;box-shadow:0 14px 30px -18px rgba(11,60,73,0.4);z-index:5;}
-  .chip-title{top:14px;left:14px;max-width:230px;}
-  .chip-title .name{font-family:"Source Serif 4";font-weight:600;font-size:14.5px;letter-spacing:0.01em;}
-  .chip-title .sub{font-family:"IBM Plex Mono";font-size:10px;color:var(--ink-faint);letter-spacing:0.06em;text-transform:uppercase;margin-top:3px;}
-  .chip-modes{top:14px;right:54px;padding:8px;display:flex;flex-direction:column;gap:4px;}
-  .btn{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:0.03em;background:transparent;border:1px solid transparent;border-radius:7px;padding:6px 10px;color:var(--ink-soft);cursor:pointer;text-align:left;white-space:nowrap;}
+  .modes{display:flex;gap:6px;margin-top:2px;}
+  details{margin-top:6px;font-size:12px;color:var(--ink-soft);}
+  summary{cursor:pointer;font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-faint);}
+  details p{margin:8px 0 0;line-height:1.5;}
+  details a{color:var(--accent);}
+  .btn{font-family:var(--sans);font-size:10.5px;letter-spacing:0.03em;background:transparent;border:1px solid transparent;border-radius:7px;padding:6px 10px;color:var(--ink-soft);cursor:pointer;text-align:left;white-space:nowrap;}
   .btn:hover{background:rgba(11,60,73,0.06);color:var(--ink);}
   .btn.active{background:var(--ink);color:var(--bg);}
-  .chip-legend{left:14px;bottom:26px;min-width:190px;}
-  .chip-legend h4{margin:0 0 9px;font-family:"IBM Plex Mono";font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-faint);}
-  .leg-scale{display:flex;gap:3px;margin-bottom:6px;}
+  .leg-scale{margin-top:4px;display:flex;gap:3px;margin-bottom:6px;}
   .leg-scale i{display:block;flex:1;height:10px;border-radius:2px;}
-  .leg-labels{display:flex;justify-content:space-between;font-family:"IBM Plex Mono";font-size:10px;color:var(--ink-soft);}
-  .hint{margin-top:9px;font-size:11px;color:var(--ink-soft);max-width:190px;line-height:1.4;}
-  .tooltip{position:absolute;z-index:8;pointer-events:none;background:var(--ink);color:var(--bg);font-family:"IBM Plex Mono";font-size:11px;padding:4px 8px;border-radius:6px;transform:translate(12px,-28px);display:none;white-space:nowrap;}
+  .leg-labels{display:flex;justify-content:space-between;font-family:var(--sans);font-size:10px;color:var(--ink-soft);}
+  .tooltip{position:absolute;z-index:8;pointer-events:none;background:var(--ink);color:var(--bg);font-family:var(--sans);font-size:11px;padding:4px 8px;border-radius:6px;transform:translate(12px,-28px);display:none;white-space:nowrap;}
   .origin{width:16px;height:16px;border-radius:50%;background:var(--accent);border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--accent),0 4px 10px rgba(11,60,73,0.4);}
   .origin-glow{width:34px;height:34px;border-radius:50%;border:1.5px dashed var(--accent);opacity:0.55;position:absolute;left:-9px;top:-9px;}
 
-  .panel{background:var(--panel);border:1px solid var(--panel-border);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow);}
   .block{padding:4px 0 14px;}
-  .block h3{font-family:"IBM Plex Mono";font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 10px;font-weight:500;}
+  .block h3,.legend h3{font-family:var(--sans);font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 10px;font-weight:500;}
+  .search{position:relative;}
+  .search input{width:100%;font:inherit;font-size:13px;color:var(--ink);background:var(--bg);border:1px solid var(--panel-border);border-radius:8px;padding:9px 12px;outline:none;}
+  .search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(10,143,140,0.18);}
+  #results{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;margin:0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--panel-border);border-radius:10px;box-shadow:var(--shadow);max-height:300px;overflow:auto;}
+  #results[hidden]{display:none;}
+  #results li{padding:7px 9px;border-radius:6px;cursor:pointer;font-size:13px;line-height:1.3;}
+  #results li small{display:block;color:var(--ink-faint);font-size:11px;}
+  #results li.sel,#results li:hover{background:var(--panel);}
+  #results li.msg{cursor:default;color:var(--ink-soft);}
   .presets{display:flex;flex-wrap:wrap;gap:6px;}
-  .presets .btn{border-color:var(--panel-border);background:rgba(255,244,234,0.6);}
+  .presets .btn{border-color:var(--panel-border);background:rgba(255,255,255,0.6);}
   .presets .btn.active{background:var(--ink);color:var(--bg);border-color:var(--ink);}
-  .band{display:grid;grid-template-columns:72px 1fr 58px;white-space:nowrap;align-items:center;gap:8px;font-family:"IBM Plex Mono";font-size:11px;padding:3px 0;}
+  .band{display:grid;grid-template-columns:72px 1fr 58px;white-space:nowrap;align-items:center;gap:8px;font-family:var(--sans);font-size:11px;padding:3px 0;}
   .band .bar{height:10px;border-radius:2px;min-width:2px;}
   .band .val{text-align:right;color:var(--ink-soft);}
   .stat-line{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px;}
-  .stat-line b{font-family:"IBM Plex Mono";font-size:15px;color:var(--accent);}
+  .stat-line b{font-family:var(--sans);font-size:15px;color:var(--accent);}
 
-  .note{margin:22px 0 0;padding:16px 20px;border-left:3px solid var(--accent);background:var(--panel);border-radius:0 10px 10px 0;}
-  .note-label{font-family:"IBM Plex Mono";font-size:0.7rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--ink-faint);margin:0 0 8px;}
-  .note p{margin:0 0 10px;font-size:0.9rem;color:var(--ink-soft);max-width:86ch;line-height:1.62;}
-  .note p:last-child{margin-bottom:0;}
-  .note a{color:var(--accent);text-decoration:underline;text-decoration-color:var(--panel-border);text-underline-offset:3px;}
 </style>
 
-<div class="wrap">
-  <header class="hero">
-    <p class="eyebrow">Miami · Isochrone Map</p>
-    <h1>How far can you get from <em>right here</em>?</h1>
-    <p class="dek">Every street segment you can reach from a chosen starting point, colored by <strong>how many minutes it takes</strong> — routed along the real Miami street network, not a straight-line circle. <strong>Click anywhere on the map</strong> to move the origin, or pick a neighborhood. Switch between walking and cycling to see how the same city shrinks or stretches.</p>
-  </header>
-
-  <div class="layout">
-    <div class="map-frame" id="mapFrame">
-      <div id="map"></div>
-      <div class="setup-banner" id="setupBanner" hidden>
-        <div class="box">
-          <h3>Add a Mapbox token to see the map</h3>
-          <p>This page reads a token from <code>.env</code> next to it. Put <code>MAPBOX_TOKEN=pk.…</code> in that file and reload over <code>http://</code> (<code>python serve.py</code>).</p>
-          <p id="setupDetail" style="color:var(--accent)"></p>
-        </div>
-      </div>
-      <div class="chip chip-title">
-        <div class="name">TRAVEL TIME FROM HERE</div>
-        <div class="sub" id="originName">Downtown Miami</div>
-      </div>
-      <div class="chip chip-modes" id="modeChip">
-        <button class="btn active" data-mode="walk">Walk · 4.8 km/h</button>
-        <button class="btn" data-mode="bike">Bike · 15 km/h</button>
-      </div>
-      <div class="chip chip-legend">
-        <h4>Minutes from origin</h4>
-        <div class="leg-scale"><i style="background:var(--b0)"></i><i style="background:var(--b1)"></i><i style="background:var(--b2)"></i><i style="background:var(--b3)"></i><i style="background:var(--b4)"></i><i style="background:var(--b5)"></i></div>
-        <div class="leg-labels"><span>0</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span></div>
-        <div class="hint">Hover a street for its travel time.</div>
-      </div>
-      <div class="tooltip" id="tooltip"></div>
+<div id="mapFrame">
+  <div id="map"></div>
+  <div class="setup-banner" id="setupBanner" hidden>
+    <div class="box">
+      <h3>Add a Mapbox token to see the map</h3>
+      <p>This page reads a token from <code>.env</code> next to it. Put <code>MAPBOX_TOKEN=pk.…</code> in that file and reload over <code>http://</code> (<code>python serve.py</code>).</p>
+      <p id="setupDetail" style="color:var(--accent)"></p>
     </div>
-
-    <aside class="panel">
-      <div class="block">
-        <h3>Start from</h3>
-        <div class="presets" id="presets"></div>
-      </div>
-      <div class="block">
-        <h3>Street reached, km per band</h3>
-        <div id="bandRows"></div>
-      </div>
-      <div class="block" style="padding-bottom:0">
-        <div class="stat-line"><span>Street within 15 min</span><b id="stat15">—</b></div>
-        <div class="stat-line"><span>Street within 30 min</span><b id="stat30">—</b></div>
-        <div class="stat-line"><span>Farthest street reached</span><b id="statFar">—</b></div>
-      </div>
-    </aside>
   </div>
-
-  <footer class="note">
-    <p class="note-label">Method &amp; sources</p>
-    <p>Built from Milan Janosov's <a href="https://www.youtube.com/watch?v=_RU8GlUbsk8" target="_blank" rel="noopener">"How Walkable Is Your City? Analyzing Urban Access with Python &amp; OSM"</a> (#30DayMapChallenge), which routes across real OpenStreetMap street graphs instead of drawing radius circles. Here every walkable way in the urban core of Miami, Miami Beach and Coral Gables (25.70–25.86°N, 80.305–80.12°W) was pulled from the Overpass API and, minus motorways, trunk roads, steps and no-foot-access links, built into a weighted NetworkX graph (largest connected component; 101,166 intersections, 154,821 street segments, edge weights = haversine meters). Mid-block shape vertices were merged away, so curved streets draw as straight chords between intersections.</p>
-    <p>The graph ships with the page and Dijkstra runs in your browser on every click: shortest network distance from the snapped origin to every intersection, divided by pace (walk 80 m/min, bike 250 m/min). A segment takes the color of the slower of its two ends, in 5-minute bands out to 30. Not modeled: traffic lights, drawbridge openings, elevation (Miami is flat), and the bike mode ignores one-way rules, bike-lane quality and safety — it is the same graph at a faster pace, so treat it as an upper bound. Streets beyond the study box are cut off at its edge.</p>
-    <p>Sources: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors, ODbL 1.0</a> (street network, via Overpass API) · basemap and rendering by <a href="https://www.mapbox.com" target="_blank" rel="noopener">Mapbox GL JS</a>. Data pulled 2026-09-19.</p>
-  </footer>
+  <div class="tooltip" id="tooltip"></div>
 </div>
+
+<section class="overlay card">
+  <p class="eyebrow">Miami · <span id="originName">Downtown Miami</span></p>
+  <h1>How far can you get from <em>right here</em>?</h1>
+  <p class="dek">Every street reachable from the starting point, colored by <strong>minutes of travel</strong> along the actual street network, not a straight-line circle.</p>
+
+  <div class="legend">
+    <h3>Minutes from origin</h3>
+    <div class="leg-scale"><i style="background:var(--b0)"></i><i style="background:var(--b1)"></i><i style="background:var(--b2)"></i><i style="background:var(--b3)"></i><i style="background:var(--b4)"></i><i style="background:var(--b5)"></i></div>
+    <div class="leg-labels"><span>0</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span></div>
+  </div>
+  <div class="block" style="padding-top:14px">
+    <h3>Street reached, km per band</h3>
+    <div id="bandRows"></div>
+  </div>
+  <div class="block" style="padding-bottom:0">
+    <div class="stat-line"><span>Street within 15 min</span><b id="stat15">—</b></div>
+    <div class="stat-line"><span>Street within 30 min</span><b id="stat30">—</b></div>
+    <div class="stat-line"><span>Farthest street reached</span><b id="statFar">—</b></div>
+  </div>
+</section>
+
+<aside class="overlay controls" id="controls">
+  <button class="btn toggle" id="toggle" aria-expanded="true">Hide controls</button>
+  <div class="block">
+    <h3>Search a place</h3>
+    <div class="search">
+      <input id="q" type="search" placeholder="Wynwood Walls, 1111 Lincoln Rd…" autocomplete="off" spellcheck="false"
+             role="combobox" aria-expanded="false" aria-controls="results" aria-label="Search for a place in Miami">
+      <ul id="results" role="listbox" hidden></ul>
+    </div>
+  </div>
+  <div class="block">
+    <h3>Start from</h3>
+    <div class="presets" id="presets"></div>
+  </div>
+  <div class="block">
+    <h3>Travel mode</h3>
+    <div class="modes" id="modeChip">
+      <button class="btn active" data-mode="walk">Walk · 4.8 km/h</button>
+      <button class="btn" data-mode="bike">Bike · 15 km/h</button>
+    </div>
+  </div>
+  <details>
+    <summary>Method &amp; sources</summary>
+    <p>After Milan Janosov's <a href="https://www.youtube.com/watch?v=_RU8GlUbsk8" target="_blank" rel="noopener">"How Walkable Is Your City?"</a> (#30DayMapChallenge). Walkable OpenStreetMap ways across Miami, Miami Beach and Coral Gables (25.70–25.86°N, 80.305–80.12°W), minus motorways, trunk roads and steps, form a weighted graph of 101,166 intersections and 154,821 segments. Dijkstra runs in the browser on each click; pace is 80 m/min walking, 250 m/min cycling. Traffic lights, drawbridges, one-way rules and bike-lane quality are not modeled.</p>
+    <p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors, ODbL</a> · <a href="https://www.mapbox.com" target="_blank" rel="noopener">Mapbox GL JS</a> · pulled 2026-09-19.</p>
+  </details>
+</aside>
 
 <script>
 (function(){
@@ -155,6 +168,8 @@
   var mode = "walk", originName = "Downtown Miami", originLL = PRESETS[0][1];
   var map, marker, dist = null, mounted = false;
   var g = null;   // graph, filled once graph.json arrives
+  var TOKEN = ""; // Mapbox token from .env, also used for place search
+  var BBOX = "-80.305,25.70,-80.12,25.86"; // same box as build_graph.py, so results are always routable
 
   function showSetupBanner(msg){
     document.getElementById("setupBanner").hidden = false;
@@ -282,6 +297,67 @@
   });
   pre.firstChild.classList.add("active");
 
+  /* ---------- place search (Mapbox Search Box, forward) ---------- */
+  var qEl = document.getElementById("q"), resEl = document.getElementById("results");
+  var hits = [], selIdx = -1, timer = null, inflight = null;
+
+  function closeResults(){ resEl.hidden = true; qEl.setAttribute("aria-expanded", "false"); selIdx = -1; }
+  function renderResults(msg){
+    resEl.textContent = "";
+    if(msg){ var m = document.createElement("li"); m.className = "msg"; m.textContent = msg; resEl.appendChild(m); }
+    hits.forEach(function(h, i){
+      var li = document.createElement("li"); li.setAttribute("role", "option");
+      li.textContent = h.name;
+      var sub = document.createElement("small"); sub.textContent = h.sub; li.appendChild(sub);
+      li.onmousedown = function(e){ e.preventDefault(); pick(i); };   // mousedown so input blur doesn't eat the click
+      resEl.appendChild(li);
+    });
+    resEl.hidden = false; qEl.setAttribute("aria-expanded", "true");
+  }
+  function mark(i){
+    selIdx = i;
+    [].forEach.call(resEl.children, function(li, j){ li.classList.toggle("sel", j === i); });
+  }
+  function pick(i){
+    var h = hits[i]; if(!h) return;
+    qEl.value = h.name; closeResults();
+    setOrigin(h.ll, h.name, true);
+  }
+  function search(q){
+    if(inflight) inflight.abort();
+    inflight = new AbortController();
+    var url = "https://api.mapbox.com/search/searchbox/v1/forward?q=" + encodeURIComponent(q) +
+              "&proximity=-80.19,25.775&bbox=" + BBOX + "&limit=6&access_token=" + TOKEN;
+    fetch(url, {signal: inflight.signal}).then(function(r){ return r.json(); }).then(function(d){
+      hits = (d.features || []).map(function(f){
+        return {name: f.properties.name, sub: f.properties.place_formatted || f.properties.full_address || "", ll: f.geometry.coordinates};
+      });
+      renderResults(hits.length ? "" : "No matches in the Miami study area");
+      mark(-1);
+    }).catch(function(e){ if(e.name !== "AbortError") renderResults("Search unavailable — check your connection"); });
+  }
+  qEl.addEventListener("input", function(){
+    clearTimeout(timer);
+    var q = qEl.value.trim();
+    if(q.length < 2 || !TOKEN){ closeResults(); return; }
+    timer = setTimeout(function(){ search(q); }, 250);
+  });
+  qEl.addEventListener("keydown", function(e){
+    var n = hits.length;
+    if(e.key === "ArrowDown" && n){ e.preventDefault(); mark((selIdx + 1) % n); }
+    else if(e.key === "ArrowUp" && n){ e.preventDefault(); mark((selIdx - 1 + n) % n); }
+    else if(e.key === "Enter"){ e.preventDefault(); if(!resEl.hidden && n) pick(selIdx < 0 ? 0 : selIdx); }
+    else if(e.key === "Escape") closeResults();
+  });
+  qEl.addEventListener("blur", closeResults);
+
+  var ctl = document.getElementById("controls"), tog = document.getElementById("toggle");
+  tog.onclick = function(){
+    var c = ctl.classList.toggle("collapsed");
+    tog.textContent = c ? "Controls" : "Hide controls";
+    tog.setAttribute("aria-expanded", String(!c));
+  };
+
   document.querySelectorAll("#modeChip .btn").forEach(function(b){
     b.onclick = function(){
       mode = b.dataset.mode;
@@ -296,20 +372,20 @@
     map.getStyle().layers.forEach(function(l){
       try{
         var id = l.id.toLowerCase();
-        if(l.type === "background") map.setPaintProperty(l.id, "background-color", "#FBEEDF");
+        if(l.type === "background") map.setPaintProperty(l.id, "background-color", "#F4F6F6");
         else if(l.type === "fill" && id.indexOf("water") !== -1){ map.setPaintProperty(l.id, "fill-color", "#A9E0DC"); map.setPaintProperty(l.id, "fill-opacity", 0.7); }
         else if(l.type === "fill" && /landuse|landcover|park/.test(id)){ map.setPaintProperty(l.id, "fill-color", "#CFE6D2"); map.setPaintProperty(l.id, "fill-opacity", 0.35); }
-        else if(l.type === "fill" && id.indexOf("building") !== -1){ map.setPaintProperty(l.id, "fill-color", "#F0D9C8"); map.setPaintProperty(l.id, "fill-opacity", 0.32); }
+        else if(l.type === "fill" && id.indexOf("building") !== -1){ map.setPaintProperty(l.id, "fill-color", "#E4E8E9"); map.setPaintProperty(l.id, "fill-opacity", 0.32); }
         else if(l.type === "fill-extrusion") map.setPaintProperty(l.id, "fill-extrusion-opacity", 0.15);
         else if(l.type === "line" && id.indexOf("road") !== -1){
-          map.setPaintProperty(l.id, "line-color", "#C9AFA0");
+          map.setPaintProperty(l.id, "line-color", "#B9C2C4");
           map.setPaintProperty(l.id, "line-opacity", /motorway|trunk|primary/.test(id) && id.indexOf("case") === -1 ? 0.4 : 0.24);
         }
         else if(l.type === "line" && /admin|boundary/.test(id)){ map.setPaintProperty(l.id, "line-color", "#7E9AA0"); map.setPaintProperty(l.id, "line-opacity", 0.35); }
         else if(l.type === "symbol" && /poi|transit/.test(id)) map.setLayoutProperty(l.id, "visibility", "none");
         else if(l.type === "symbol"){
           map.setPaintProperty(l.id, "text-color", "#0B3C49");
-          map.setPaintProperty(l.id, "text-halo-color", "#FFF4EA");
+          map.setPaintProperty(l.id, "text-halo-color", "#FFFFFF");
           map.setPaintProperty(l.id, "text-halo-width", 1.4);
         }
       }catch(e){ /* paint props vary by layer */ }
@@ -319,7 +395,8 @@
   function initMap(token){
     mapboxgl.accessToken = token;
     map = new mapboxgl.Map({container:"map", style:"mapbox://styles/mapbox/light-v11", center:[-80.19, 25.775], zoom:13.6, attributionControl:true});
-    map.addControl(new mapboxgl.NavigationControl({showCompass:false}), "top-right");
+    map.addControl(new mapboxgl.NavigationControl({showCompass:false}), "bottom-right");
+    if(window.innerWidth > 760) map.setPadding({left:360}); // keep the origin clear of the card
     map.dragRotate.disable(); map.touchZoomRotate.disableRotation();
 
     var didLoad = false;
@@ -376,7 +453,8 @@
   }).then(function(text){
     var m = /^\s*MAPBOX_TOKEN\s*=\s*["']?([^"'\r\n]+)/m.exec(text);
     if(!m || m[1].indexOf("YOUR_TOKEN_HERE") !== -1){ showSetupBanner("Found .env but MAPBOX_TOKEN is missing or still the placeholder."); return; }
-    initMap(m[1].trim());
+    TOKEN = m[1].trim();
+    initMap(TOKEN);
   }).catch(function(err){
     showSetupBanner("Serve this folder over http:// so the page can read .env — e.g. `python serve.py`. (" + err.message + ")");
   });
