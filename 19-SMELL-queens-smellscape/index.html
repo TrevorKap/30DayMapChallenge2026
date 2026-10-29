@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Smellscape of Queens</title>
+<meta name="description" content="A modeled map of what Queens smells like: bread, trees, industrial exhaust, roasting coffee and ocean salt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<style>
+:root{--bg:#cbd7de;--ink:#1d1d1b;--dim:#4f4f4a;--faint:#66665f;--serif:"Libre Caslon Text",Georgia,serif}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font-family:var(--serif)}
+#map{position:absolute;inset:0}
+.mapboxgl-ctrl-group{border-radius:0!important;box-shadow:none!important;border:1px solid #c4c4bd}
+.mapboxgl-ctrl-attrib{background:transparent!important;font:11px var(--serif)}.mapboxgl-ctrl-attrib a{color:var(--faint)!important}
+.mapboxgl-ctrl-scale{background:transparent!important;border-color:var(--dim)!important;color:var(--dim)!important;font:10px var(--serif)!important}
+#title{position:absolute;top:26px;left:28px;width:270px;pointer-events:none}
+#title h1{font:700 44px/.98 var(--serif);letter-spacing:-.025em}
+#title p{font:400 12.5px/1.55 var(--serif);color:var(--dim);margin-top:14px}
+#legend{position:absolute;left:28px;bottom:48px;width:240px;pointer-events:none}
+#legend .k{display:flex;align-items:center;gap:9px;font-size:12px;margin:5px 0}
+#legend .k i{width:12px;height:12px;flex:none}
+#legend .bar{height:7px;margin-top:14px;background:linear-gradient(90deg,#e6e4dd,#2a2a27)}
+#legend .ends{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-top:3px}
+#legend .cap{font-size:10px;color:var(--dim);margin-top:12px}
+#legend .src{font-size:11px;line-height:1.45;color:var(--faint);margin-top:12px}
+.lbl{font:italic 400 12.5px/1 var(--serif);color:#2b2b28;white-space:nowrap;pointer-events:none;text-shadow:0 0 2px #fff,0 0 2px #fff;transition:opacity .2s}
+.lbl.t2{opacity:0}.z2 .lbl.t2{opacity:1}
+.co{position:relative;pointer-events:none}
+.co svg{position:absolute;left:0;top:0;overflow:visible}
+.co div{text-shadow:0 0 3px #fff,0 0 3px #fff;position:absolute;width:170px;font:400 11px/1.4 var(--serif);color:var(--ink)}
+.co b{display:block;font-weight:700;font-size:11.5px}
+#tip{position:absolute;pointer-events:none;display:none;min-width:210px;background:#fff;border:1px solid #c4c4bd;border-left:4px solid var(--c,#999);padding:10px 12px;z-index:5}
+#tip .n{font:700 17px/1.1 var(--serif)}
+#tip .m{font:400 12px var(--serif);margin:5px 0 8px;color:var(--dim)}#tip .m b{font-size:15px;color:var(--ink)}
+#tip table{width:100%;border-collapse:collapse;font-size:11px}
+#tip td{padding:2px 0;color:var(--dim)}#tip td:last-child{text-align:right;color:var(--ink);width:78px;font-variant-numeric:tabular-nums}
+#tip .bar{display:inline-block;height:5px;vertical-align:middle;margin-right:6px}
+#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;font:14px var(--serif);color:var(--dim);z-index:9;background:var(--bg)}
+@media(max-width:640px){#title h1{font-size:32px}#title{width:calc(100% - 56px)}.co{display:none}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="err"></div>
+<header id="title">
+  <h1>The Smellscape of Queens</h1>
+  <p>Queens smells different from block to block. Bread drifts out of bakeries, street trees keep the air green, factories and jet runways foul it, and the sea blows in off the Rockaways. Each cell takes the color of whichever smell wins there.</p>
+</header>
+<aside id="legend">
+  <div id="keys"></div>
+  <div class="bar"></div>
+  <div class="ends"><span>faint</span><span>pervasive</span></div>
+  <div class="src">Sources: OpenStreetMap contributors; NYC Street Tree Census 2015; NYC Planning neighborhoods.</div>
+</aside>
+<div id="tip"></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+// lo = faintest visible, hi = pervasive. Exhaust and bread are the loud story; trees and salt stay quiet.
+var SM=[
+ {k:"bread",  m:1.5, n:"Fresh-baked bread",  lo:"#f7dc8c",hi:"#e08a00",s0:.3, L:.7},
+ {k:"blossom",m:2.8,n:"Trees & fresh air",  lo:"#d9e4d2",hi:"#8aa683",s0:.32,L:.8},
+ {k:"exhaust",m:.9, n:"Industrial exhaust", lo:"#cdbfe8",hi:"#3a1d78",s0:.45,L:2.6},
+ {k:"coffee", m:.8, n:"Roasting coffee",    lo:"#e8b4a4",hi:"#8c1d12",s0:.3, L:.8},
+ {k:"salt",   m:1.3,n:"Ocean salt",         lo:"#cfe1eb",hi:"#5f93b3",s0:.45,L:3}
+];
+var CLS=["Hint","Noticeable","Strong","Pervasive"],BOUND=[.07,.25,.5,.75],FLOOR=.04;
+$("keys").innerHTML=SM.map(function(s){return '<div class="k"><i style="background:'+s.hi+'"></i>'+s.n+'</div>'}).join("");
+function rgb(h){return[1,3,5].map(function(i){return parseInt(h.substr(i,2),16)})}
+function mix(a,b,t){a=rgb(a);b=rgb(b);return"rgb("+a.map(function(v,i){return Math.round(v+(b[i]-v)*t)}).join(",")+")"}
+
+var G,S,F={},scale={},wind=225,map,hexFC,lon0,lat0,kx,ky; // wind: prevailing summer southwesterly, fixed
+function showErr(t){var e=$("err");e.style.display="flex";e.textContent=t}
+
+/* ---------- plume model ---------- */
+function bin(key){ // sources -> per-cell weights (nearest cell centre, via coarse hash)
+  var w=new Float32Array(G.cells.length),h={},B=.5;
+  G.cells.forEach(function(c,i){var k=Math.round(c[0]/B)+","+Math.round(c[1]/B);(h[k]=h[k]||[]).push(i)});
+  S[key].forEach(function(p){
+    var x=(p[0]-lon0)*kx,y=(p[1]-lat0)*ky,bx=Math.round(x/B),by=Math.round(y/B),best=-1,bd=1e9;
+    for(var a=-1;a<=1;a++)for(var b=-1;b<=1;b++){(h[(bx+a)+","+(by+b)]||[]).forEach(function(i){var d=Math.hypot(G.cells[i][0]-x,G.cells[i][1]-y);if(d<bd){bd=d;best=i}})}
+    if(best>=0&&bd<.45)w[best]+=p[2];
+  });
+  return w;
+}
+function plume(sm,w,theta){
+  var th=(theta+180)*Math.PI/180,ux=Math.sin(th),uy=Math.cos(th),N=G.cells.length,out=new Float32Array(N),src=[];
+  for(var i=0;i<N;i++)if(w[i]>0)src.push(i);
+  var Lc=sm.L*3.2;
+  src.forEach(function(si){
+    var q=Math.pow(w[si],.6),sx=G.cells[si][0],sy=G.cells[si][1];
+    for(var j=0;j<N;j++){
+      var dx=G.cells[j][0]-sx,dy=G.cells[j][1]-sy;
+      if(dx>Lc+1||dx<-Lc-1||dy>Lc+1||dy<-Lc-1)continue;
+      var x=dx*ux+dy*uy,y=-dx*uy+dy*ux,v;
+      if(x>Lc)continue;
+      if(x>0){var sy_=sm.s0+.22*x;if(Math.abs(y)>3*sy_)continue;v=q/sy_*Math.exp(-y*y/(2*sy_*sy_)-x/sm.L)}
+      else{var r2=x*x+y*y;if(r2>9*sm.s0*sm.s0)continue;v=q/sm.s0*Math.exp(-r2/(2*sm.s0*sm.s0))}
+      out[j]+=v;
+    }
+  });
+  return out;
+}
+function compute(){
+  var N=G.cells.length;
+  SM.forEach(function(s){F[s.k]=plume(s,S.w[s.k],wind)});
+  SM.forEach(function(s){var a=[];for(var i=0;i<N;i++)if(F[s.k][i]>0)a.push(F[s.k][i]);a.sort(function(x,y){return x-y});scale[s.k]=s.m*a[Math.floor(a.length*.85)]});
+  hexFC.features.forEach(function(f,i){
+    var p=f.properties,best=-1,bn=0;
+    SM.forEach(function(s,si){var n=Math.min(1,F[s.k][i]/scale[s.k]);p[s.k]=Math.round(n*100);if(n>bn){bn=n;best=si}});
+    var cl=0;BOUND.forEach(function(b,j){if(bn>=b)cl=j+1});
+    p.d=best;p.v=Math.round(bn*100);p.k=cl;
+    // one continuous lightness ramp per hue: fading, not steps
+    p.col=bn<FLOOR?"rgba(0,0,0,0)":mix(SM[best].lo,SM[best].hi,.08+.92*Math.pow((bn-FLOOR)/(1-FLOOR),.85));
+  });
+}
+
+/* ---------- map ---------- */
+Promise.all([fetch("data/grid.json").then(function(r){return r.json()}),fetch("data/sources.json").then(function(r){return r.json()}),fetch("../.env").then(function(r){if(!r.ok)throw 0;return r.text()})])
+.then(function(a){
+  G=a[0];S=a[1];var m=/MAPBOX_TOKEN\s*=\s*(\S+)/.exec(a[2]);if(!m)throw 0;
+  lon0=G.lon0;lat0=G.lat0;kx=111.32*Math.cos(lat0*Math.PI/180);ky=110.57;
+  S.w={};SM.forEach(function(s){S.w[s.k]=bin(s.k)});
+  hexFC={type:"FeatureCollection",features:G.cells.map(function(c,i){
+    var ring=[];for(var k=0;k<c[3].length;k+=2)ring.push([c[3][k],c[3][k+1]]);
+    return{type:"Feature",id:i,properties:{id:i,nta:G.names[c[2]]},geometry:{type:"Polygon",coordinates:[ring]}}})};
+  mapboxgl.accessToken=m[1];
+  map=new mapboxgl.Map({container:"map",style:"mapbox://styles/mapbox/light-v11",bounds:[[-73.97,40.535],[-73.69,40.81]],fitBoundsOptions:{padding:{top:40,bottom:40,right:30,left:innerWidth>640?Math.round(innerWidth*.28):30}},minZoom:9.5,maxZoom:15.5,attributionControl:true,dragRotate:false});
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new mapboxgl.NavigationControl({showCompass:false}),"bottom-right");
+  map.addControl(new mapboxgl.ScaleControl({maxWidth:90,unit:"imperial"}),"bottom-right");
+  map.on("load",init);
+  map.on("error",function(e){if(e.error&&/token|401|403/i.test(e.error.message))showErr("Mapbox rejected the token in ../.env")});
+}).catch(function(){showErr("Serve the project root over http (python serve.py) with a MAPBOX_TOKEN in .env, then open /19-SMELL-queens-smellscape/.")});
+
+var LABELS=[ // [name, lon, lat, tier]; tier 2 appears when zoomed in
+ ["Astoria",-73.92,40.766,1],["Flushing",-73.83,40.76,1],["Jackson Heights",-73.885,40.755,1],["Forest Hills",-73.84,40.72,1],["Jamaica",-73.79,40.70,1],["Bayside",-73.77,40.765,1],
+ ["Ridgewood",-73.905,40.705,1],["Howard Beach",-73.84,40.655,1],["Rockaway Beach",-73.82,40.585,1],["Far Rockaway",-73.755,40.60,1],["Queens Village",-73.74,40.72,1],
+ ["Long Island City",-73.945,40.745,2],["Sunnyside",-73.925,40.74,2],["Corona",-73.86,40.745,2],["Whitestone",-73.81,40.79,2],["Maspeth",-73.91,40.725,2],["Woodhaven",-73.855,40.69,2],["Richmond Hill",-73.83,40.693,2],["Fresh Meadows",-73.79,40.735,2],["Laurelton",-73.74,40.675,2],["Ozone Park",-73.845,40.678,2]
+];
+var CALLS=[ // [title, text, lon, lat, dx, dy]
+ ["JFK Airport","Jet exhaust off the runways blows northeast on a summer southwesterly.",-73.785,40.645,60,95],
+ ["Elmhurst and Jackson Heights","45 mapped bakeries between them, the thickest bread in the borough.",-73.885,40.745,-190,70],
+ ["Roasteries","OpenStreetMap lists only 12 in Queens, so each one is a lone dot.",-73.92521,40.70876,-170,100],
+ ["The Rockaways","Sea salt carries furthest here and around Jamaica Bay.",-73.87,40.587,-160,40]
+];
+
+function init(){
+  map.getStyle().layers.forEach(function(l){ // basemap = quiet background
+    if(l.type==="symbol")map.setLayoutProperty(l.id,"visibility","none");
+    else if(l.type==="background")map.setPaintProperty(l.id,"background-color","#e4e5e1");
+    else if(l.type==="fill"&&/water/.test(l.id))map.setPaintProperty(l.id,"fill-color","#cbd7de");
+    else if(l.type==="fill"&&/land|park|national|wood|scrub|grass/.test(l.id))map.setPaintProperty(l.id,"fill-opacity",.2);
+    else if(l.type==="line"&&/road|bridge|tunnel/.test(l.id))map.setPaintProperty(l.id,"line-opacity",.25);
+    else if(l.type==="fill-extrusion"||(l.type==="fill"&&/building/.test(l.id)))map.setLayoutProperty(l.id,"visibility","none");
+  });
+  compute();
+  // the borough as a slightly lifted slab: pale land, faint offset shadow
+  map.addSource("land",{type:"geojson",data:{type:"Feature",geometry:G.land}});
+  map.addLayer({id:"land-shadow",type:"line",source:"land",paint:{"line-color":"rgba(40,50,60,.32)","line-width":6,"line-blur":7,"line-translate":[2,3]}});
+  map.addLayer({id:"land-fill",type:"fill",source:"land",paint:{"fill-color":"#f7f6f2"}});
+  map.addSource("hex",{type:"geojson",data:hexFC,promoteId:"id"});
+  map.addLayer({id:"hex-fill",type:"fill",source:"hex",paint:{"fill-color":["get","col"],"fill-antialias":false}});
+  // neighborhood lines: whisper by default, full outline on hover
+  var nf={type:"FeatureCollection",features:S.ntas.filter(function(f){return f.properties.name.indexOf("Jamaica Bay")!==0})};
+  map.addSource("nta",{type:"geojson",data:nf});
+  map.addLayer({id:"nta-line",type:"line",source:"nta",paint:{"line-color":"#1d1d1b","line-opacity":.1,"line-width":.6}});
+  map.addLayer({id:"nta-hl",type:"line",source:"nta",filter:["==",["get","name"],""],paint:{"line-color":"#1d1d1b","line-width":["interpolate",["linear"],["zoom"],10,1.2,14,2.4]}});
+  map.addLayer({id:"hex-hover",type:"line",source:"hex",paint:{"line-color":"#1d1d1b","line-width":["case",["boolean",["feature-state","h"],false],1.6,0]}});
+  // real source points: bread and exhaust as quiet rings once zoomed in; roasters always, as deliberate markers
+  var pts=[];[["bread",S.bread],["exhaust",S.exhaust.filter(function(p){return p[2]>=.05})]].forEach(function(g){g[1].forEach(function(p){pts.push({type:"Feature",properties:{},geometry:{type:"Point",coordinates:[p[0],p[1]]}})})});
+  map.addSource("src",{type:"geojson",data:{type:"FeatureCollection",features:pts}});
+  map.addSource("roast",{type:"geojson",data:{type:"FeatureCollection",features:S.coffee.map(function(p){return{type:"Feature",properties:{},geometry:{type:"Point",coordinates:[p[0],p[1]]}}})}});
+  map.addLayer({id:"src",type:"circle",source:"src",minzoom:12,paint:{"circle-radius":["interpolate",["linear"],["zoom"],12,1.8,15,4],"circle-color":"rgba(255,255,255,.7)","circle-stroke-color":"#1d1d1b","circle-stroke-width":1}});
+  map.addLayer({id:"roast",type:"circle",source:"roast",paint:{"circle-radius":["interpolate",["linear"],["zoom"],9.5,4,12,8,15,14],"circle-color":"#8c1d12","circle-stroke-color":"#fff","circle-stroke-width":["interpolate",["linear"],["zoom"],9.5,1,15,2.5]}});
+  // typographic labels (DOM, so they can use the page's own face) and callouts with leader lines
+  LABELS.forEach(function(l){var e=document.createElement("div");e.className="lbl t"+l[3];e.textContent=l[0];new mapboxgl.Marker({element:e,anchor:"center"}).setLngLat([l[1],l[2]]).addTo(map)});
+  CALLS.forEach(function(c){var e=document.createElement("div");e.className="co";
+    var tx=c[4]>0?c[4]+6:c[4]-176,ty=c[5]-6;
+    e.innerHTML='<svg width="1" height="1"><line x1="0" y1="0" x2="'+c[4]+'" y2="'+c[5]+'" stroke="#1d1d1b" stroke-width=".8"/><circle r="2.6" fill="#1d1d1b"/></svg><div style="left:'+tx+'px;top:'+ty+'px;text-align:'+(c[4]>0?"left":"right")+'"><b>'+c[0]+'</b>'+c[1]+'</div>';
+    new mapboxgl.Marker({element:e,anchor:"top-left",offset:[0,0]}).setLngLat([c[2],c[3]]).addTo(map)});
+  function zoomClass(){$("map").classList.toggle("z2",map.getZoom()>=11.3)}
+  map.on("zoom",zoomClass);zoomClass();
+  var hov=null,tip=$("tip");
+  map.on("mousemove","hex-fill",function(e){
+    var f=e.features[0];if(!f)return;map.getCanvas().style.cursor="crosshair";
+    if(hov!==null)map.setFeatureState({source:"hex",id:hov},{h:false});hov=f.id;map.setFeatureState({source:"hex",id:hov},{h:true});
+    var p=f.properties,s=SM[p.d],nm=p.nta.replace(/\s*\(.*\)/,"");
+    map.setFilter("nta-hl",["==",["get","name"],p.nta]);
+    tip.style.setProperty("--c",p.k?s.hi:"#999");
+    tip.innerHTML='<div class="n">'+nm+'</div><div class="m">'+(p.k?CLS[p.k-1]+" · <b>"+s.n+"</b> "+p.v:"Barely any smell")+'</div><table>'+
+      SM.map(function(t){return '<tr><td>'+t.n+'</td><td><span class="bar" style="width:'+Math.max(1,p[t.k]*.4)+'px;background:'+t.hi+'"></span>'+p[t.k]+'</td></tr>'}).join("")+'</table>';
+    tip.style.display="block";var w=tip.offsetWidth,h=tip.offsetHeight;
+    tip.style.left=Math.min(e.point.x+16,innerWidth-w-8)+"px";tip.style.top=Math.min(e.point.y+16,innerHeight-h-8)+"px";
+  });
+  map.on("mouseleave","hex-fill",function(){if(hov!==null)map.setFeatureState({source:"hex",id:hov},{h:false});hov=null;map.setFilter("nta-hl",["==",["get","name"],""]);tip.style.display="none";map.getCanvas().style.cursor=""});
+  new ResizeObserver(function(){map.resize()}).observe($("map"));
+}
+})();
+</script>
+</body>
+</html>
