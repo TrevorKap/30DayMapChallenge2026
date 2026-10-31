@@ -79,9 +79,13 @@
   }
   @media (prefers-reduced-motion: reduce){ *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;} }
 
-  .wrap{max-width:1180px;margin:0 auto;padding:0 clamp(18px,4vw,48px) clamp(48px,8vw,88px);}
+  .wrap{position:relative;padding:0 0 clamp(48px,8vw,88px);}
 
-  header.hero{padding:clamp(28px,5vw,56px) 0 clamp(10px,2vw,18px);}
+  header.hero{
+    position:absolute; z-index:5; top:14px; left:14px; width:min(360px, calc(100% - 28px));
+    padding:14px 16px 16px; background:var(--panel); border:1px solid var(--panel-border);
+    border-radius:14px; box-shadow:var(--shadow);
+  }
   .eyebrow{
     font-family:"IBM Plex Mono", ui-monospace, monospace;
     font-size:12px; letter-spacing:0.14em; text-transform:uppercase;
@@ -90,30 +94,29 @@
   h1{
     font-family:"Sora", ui-sans-serif, system-ui, sans-serif;
     font-weight:800;
-    font-size:clamp(2rem,4.4vw,3.2rem);
-    line-height:1.02; letter-spacing:-0.02em; margin:0 0 14px;
+    font-size:1.7rem;
+    line-height:1.02; letter-spacing:-0.02em; margin:0 0 10px;
     text-wrap:balance;
   }
-  .dek{ max-width:72ch; font-size:clamp(0.94rem,1.3vw,1.05rem); color:var(--ink-soft); margin:0; }
+  .dek{ font-size:0.86rem; line-height:1.5; color:var(--ink-soft); margin:0; }
   .dek strong{color:var(--ink); font-weight:600;}
 
-  .layout{
-    display:grid;
-    grid-template-columns: minmax(0,1fr) 280px;
-    gap:clamp(16px,3vw,28px);
-    align-items:start;
-    margin:clamp(24px,4vw,40px) 0 0;
+  .layout{ position:relative; }
+  aside{
+    position:absolute; z-index:5; top:14px; right:14px; width:260px;
+    max-height:calc(100dvh - 28px - 120px); overflow-y:auto;
   }
-  @media (max-width:860px){ .layout{ grid-template-columns: 1fr; } }
+  @media (max-width:860px){
+    header.hero{ position:static; width:auto; border-radius:0; border-width:0 0 1px; box-shadow:none; }
+    aside{ position:static; width:auto; max-height:none; padding:14px; }
+    .map-frame{ height:70dvh; }
+  }
 
   .map-frame{
     position:relative;
-    border-radius:18px;
-    border:1px solid var(--panel-border);
     background:var(--ocean);
-    box-shadow:var(--shadow);
     overflow:hidden;
-    aspect-ratio: 260 / 190;
+    height:100dvh;
     touch-action:none;
     cursor:grab;
     user-select:none;
@@ -149,6 +152,7 @@
   .map-svg .town-dot{ fill:var(--ink-soft); stroke:none; r: calc(0.55px * var(--zk,1)); }
   .map-svg .city-dot{ fill:var(--ink); stroke:var(--panel); stroke-width: calc(0.6px * var(--zk,1)); r: calc(1px * var(--zk,1)); }
 
+  .map-tag, .map-hint{ display:none; }
   .map-tag{
     position:absolute; top:14px; left:16px;
     font-family:"IBM Plex Mono", monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase;
@@ -249,7 +253,7 @@
 
   .notes{
     display:grid; grid-template-columns:1fr 1fr; gap:clamp(20px,4vw,40px);
-    margin-top:clamp(36px,6vw,56px); padding-top:clamp(20px,3vw,28px);
+    max-width:1180px; margin:clamp(36px,6vw,56px) auto 0; padding:clamp(20px,3vw,28px) clamp(18px,4vw,48px) 0;
     border-top:1px solid var(--line);
   }
   @media (max-width:760px){ .notes{ grid-template-columns:1fr; } }
@@ -681,10 +685,23 @@
     }
   }
 
+  // The frame fills the viewport, so the view's height follows its aspect
+  // ratio; the default view is the smallest one that still fits the island.
+  var needFit = true;
+  function fitDefault(ar){
+    var w = Math.max(DEFAULT_VIEW.w, DEFAULT_VIEW.h/ar);
+    view = { x:DEFAULT_VIEW.x+DEFAULT_VIEW.w/2-w/2, y:DEFAULT_VIEW.y+DEFAULT_VIEW.h/2-w*ar/2, w:w, h:w*ar };
+  }
+  function frameAR(){ var r = canvas.getBoundingClientRect(); return r.height/r.width || DEFAULT_VIEW.h/DEFAULT_VIEW.w; }
+
   function render(){
     renderScheduled = false;
     var rect = canvas.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
+    var ar = rect.height/rect.width;
+    if (needFit){ needFit = false; fitDefault(ar); }
+    else if (Math.abs(view.h - view.w*ar) > 1e-6){ view.y += (view.h - view.w*ar)/2; view.h = view.w*ar; }
+    clampView();
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var cssW = rect.width, cssH = rect.height;
     canvas.width = Math.round(cssW*dpr);
@@ -706,7 +723,8 @@
     }
 
     svg.setAttribute('viewBox', view.x+' '+view.y+' '+view.w+' '+view.h);
-    var k = view.w/DEFAULT_VIEW.w;
+    // keep label/line size on screen independent of frame width (tuned at a ~700px frame)
+    var k = view.w*(700/DEFAULT_VIEW.w)/cssW;
     svg.style.setProperty('--zk', k);
   }
 
@@ -717,7 +735,7 @@
   function zoomAt(fracX, fracY, factor){
     var dataX = view.x + fracX*view.w, dataY = view.y + fracY*view.h;
     var newW = Math.min(MAX_W, Math.max(MIN_W, view.w*factor));
-    var newH = newW * (DEFAULT_VIEW.h/DEFAULT_VIEW.w);
+    var newH = newW * frameAR();
     view.x = dataX - fracX*newW;
     view.y = dataY - fracY*newH;
     view.w = newW; view.h = newH;
@@ -737,7 +755,7 @@
   document.getElementById('zoomIn').addEventListener('click', function(){ zoomCenter(1/1.4); });
   document.getElementById('zoomOut').addEventListener('click', function(){ zoomCenter(1.4); });
   document.getElementById('zoomReset').addEventListener('click', function(){
-    view = { x:DEFAULT_VIEW.x, y:DEFAULT_VIEW.y, w:DEFAULT_VIEW.w, h:DEFAULT_VIEW.h };
+    needFit = true;
     scheduleRender();
   });
 
@@ -907,7 +925,6 @@
   } else {
     window.addEventListener('load', render);
   }
-  clampView();
   render();
 })();
 </script>
