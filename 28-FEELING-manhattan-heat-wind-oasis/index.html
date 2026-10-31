@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feels Like 55°: Manhattan Wind and Sun</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<style>
+  :root{
+    --ink:#10161C; --paper:#F6F5F2; --g2:#D9DCDF; --g3:#8A929B; --g4:#555D66;
+    --tun:#6FC4E0; --oas:#7CC48C; --heat:#E86A3E;
+    --sans:"Libre Franklin",system-ui,sans-serif; --serif:var(--sans); --mono:var(--sans);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;overflow:hidden;background:#12181E;font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;}
+  #map{position:fixed;inset:0;}
+
+  #card{position:fixed;left:14px;top:50%;transform:translateY(-50%);width:300px;max-height:calc(100vh - 48px);overflow:auto;--ink:#EDEFF1;--paper:#12181E;--g2:rgba(255,255,255,.14);--g4:#A5ADB5;--g3:#7E8790;color:var(--ink);background:rgba(18,24,30,.66);-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1);border:1px solid rgba(255,255,255,.14);border-radius:3px;padding:11px 13px 10px;z-index:5;}
+  #card .k{font:500 9px/1.3 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--g4);}
+  #card h1{margin:6px 0 5px;font:800 27px/.96 var(--sans);letter-spacing:-.03em;}
+  #card .dek{margin:0 0 8px;font:400 13px/1.35 var(--sans);color:#C5CBD1;}
+  .scn{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-top:1px solid var(--g2);border-bottom:1px solid var(--g2);padding:6px 0;margin-bottom:4px;font:400 10px/1.5 var(--mono);color:var(--g4);}
+  .scn b{color:var(--ink);font-weight:500;}
+  .key{padding:6px 4px 5px;margin:0 -4px;cursor:default;border-bottom:1px solid var(--g2);}
+  .key:last-of-type{border-bottom:0;}
+  .key .t{display:flex;justify-content:space-between;align-items:baseline;gap:6px;}
+  .key b{font:800 12.5px/1.1 var(--sans);letter-spacing:-.01em;}
+  .key em{font:400 9.5px var(--mono);font-style:normal;color:var(--g4);}
+  .key small{display:block;font:400 10.5px/1.3 var(--sans);color:var(--g4);margin:2px 0 4px;}
+  .ramp{height:6px;border-radius:1px;}
+  .rl{display:flex;justify-content:space-between;font:400 9px var(--mono);color:var(--g4);margin-top:2px;}
+  .key:hover,.key.on{background:var(--ink);color:var(--paper);}
+  .key:hover small,.key:hover em,.key:hover .rl,.key.on small,.key.on em,.key.on .rl{color:#B9C1C8;}
+  .foot{margin-top:6px;padding-top:6px;border-top:1px solid var(--g2);font:400 9px/1.45 var(--mono);color:var(--g4);}
+  .foot svg{vertical-align:middle;}
+
+  #tip{position:fixed;z-index:9;pointer-events:none;width:244px;--ink:#EDEFF1;--paper:#12181E;--g4:#A5ADB5;color:var(--ink);background:rgba(18,24,30,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);border-radius:3px;padding:9px 11px 9px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.4);}
+  #tip .nm{font:600 8.5px/1 var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--g4);}
+  #tip .big{margin:5px 0 1px;font:800 30px/1 var(--sans);letter-spacing:-.03em;}
+  #tip .big span{font:500 12px var(--mono);letter-spacing:0;color:var(--g4);}
+  #tip .tag{display:inline-block;font:600 9px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:3px 5px;margin:4px 0 7px;color:var(--ink);}
+  #tip dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;font:400 10.5px/1.35 var(--sans);}
+  #tip dt{color:var(--g4);} #tip dd{margin:0;font:500 10.5px var(--mono);text-align:right;}
+  #tip .mix{display:flex;height:6px;margin-top:8px;background:rgba(255,255,255,.1);}
+  #tip .mx{font:400 9px var(--mono);color:var(--g4);margin-top:3px;display:flex;justify-content:space-between;}
+
+  #setup{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#12181E;z-index:20;color:#cfd6dc;font:14px var(--sans);text-align:center;padding:30px;}
+  .mapboxgl-ctrl-bottom-right{opacity:.6;}
+  @media (max-width:640px){ #card{left:8px;right:8px;width:auto;top:auto;bottom:8px;transform:none;max-height:46vh;} }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="setup"><div><b>Add a Mapbox token to see the map</b><br><span id="setupMsg"></span></div></div>
+
+<aside id="card">
+  <div class="k">Manhattan · 4 pm · Halloween 2025</div>
+  <h1>Feels like 55°</h1>
+  <div class="scn">
+    <div><b>56 °F</b> air · <b>52 %</b> RH · gusts <b>40 mph</b><br>wind <b>17 mph</b> from the W · sun <b id="sunalt">17</b>° up</div>
+    <svg width="38" height="38" viewBox="-19 -19 38 38"><circle r="17" fill="none" stroke="#8A929B" stroke-width=".8"/><text y="-9" text-anchor="middle" font-family="Libre Franklin" font-size="6" fill="#A5ADB5">N</text><g id="compass"><path d="M0 11 L0 -9 M-4 -4 L0 -10 L4 -4" fill="none" stroke="#EDEFF1" stroke-width="1.6"/></g></svg>
+  </div>
+
+  <div class="key" data-k="0"><div class="t"><b>Wind tunnel</b><em id="s0"></em></div>
+    <div class="ramp" style="background:linear-gradient(90deg,rgba(111,196,224,.47),rgba(111,196,224,.98))"></div>
+    <div class="rl"><span id="r0a"></span><span id="r0b"></span></div></div>
+  <div class="key" data-k="1"><div class="t"><b>Sheltered oasis</b><em id="s1"></em></div>
+    <div class="ramp" style="background:linear-gradient(90deg,rgba(124,196,140,.47),rgba(124,196,140,.98))"></div>
+    <div class="rl"><span id="r1a"></span><span id="r1b"></span></div></div>
+  <div class="key" data-k="2"><div class="t"><b>Heat sink</b><em id="s2"></em></div>
+    <div class="ramp" style="background:linear-gradient(90deg,rgba(232,106,62,.47),rgba(232,106,62,.98))"></div>
+    <div class="rl"><span id="r2a"></span><span id="r2b"></span></div></div>
+
+  <div class="foot">Tint = feels-like per 100 m cell. Lines = wind. Hover a cell.</div>
+</aside>
+<div id="tip"></div>
+
+<script>
+var CLS=[{n:"Wind tunnel",c:"#6FC4E0"},{n:"Sheltered oasis",c:"#7CC48C"},{n:"Heat sink",c:"#E86A3E"}];
+var MIX=["Tunnel","Oasis","Heat sink"];
+var map,META,TIP=document.getElementById("tip"),hoverId=null;
+function showSetup(m){document.getElementById("setup").style.display="flex";document.getElementById("setupMsg").textContent=m;}
+
+Promise.all([
+  fetch("./data/meta.json").then(function(r){if(!r.ok)throw new Error("meta.json "+r.status);return r.json();}),
+  fetch("./data/cells.geojson").then(function(r){if(!r.ok)throw new Error("cells.geojson "+r.status);return r.json();})
+]).then(function(d){
+  META=d[0];fill(META);
+  return fetch("./.env",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("could not read .env ("+r.status+")");return r.text();})
+    .then(function(t){var m=t.match(/MAPBOX_TOKEN\s*=\s*(\S+)/);if(!m)throw new Error("no MAPBOX_TOKEN in .env");init(m[1],d[1]);});
+}).catch(function(e){showSetup(String(e.message||e));});
+
+function fill(m){
+  document.getElementById("sunalt").textContent=Math.round(m.sun.alt);
+  document.getElementById("compass").setAttribute("transform","rotate("+((m.wind_from+180)%360)+")");
+  var t=m.thresholds,sh=m.share;
+  ["tunnel","oasis","heat"].forEach(function(k,i){document.getElementById("s"+i).textContent=Math.round(sh[k]*100)+"% of ground";});
+  set("r0a","≥ "+mph(t.wind_hi)+" mph");set("r0b",mph(m.v_range[1])+" mph gusts");
+  set("r1a",F(t.fl_cool)+" °F feels-like");set("r1b",F(m.fl_range[0])+" °F");
+  set("r2a",F(t.fl_hot)+" °F feels-like");set("r2b",F(m.fl_range[1])+" °F");
+}
+function F(c){return(c*9/5+32).toFixed(0);}function mph(v){return(v*2.237).toFixed(0);}
+function set(id,v){document.getElementById(id).textContent=v;}
+
+function arrowImg(){
+  var c=document.createElement("canvas");c.width=c.height=64;var x=c.getContext("2d");x.lineCap="round";x.lineJoin="round";
+  function p(){x.beginPath();x.moveTo(32,56);x.lineTo(32,10);x.moveTo(20,24);x.lineTo(32,9);x.lineTo(44,24);}
+  p();x.strokeStyle="rgba(10,16,22,.85)";x.lineWidth=9;x.stroke();
+  p();x.strokeStyle="#EAF7FC";x.lineWidth=4.5;x.stroke();
+  return x.getImageData(0,0,64,64);
+}
+
+function init(token,cells){
+  mapboxgl.accessToken=token;
+  var pad=window.innerWidth>640?{top:30,bottom:30,left:340,right:30}:{top:20,bottom:300,left:10,right:10};
+  map=new mapboxgl.Map({container:"map",style:"mapbox://styles/mapbox/dark-v11",bearing:29,pitch:0,
+    center:[-73.972,40.7845],zoom:window.innerWidth>640?Math.min(12.2,Math.log2(window.innerHeight*118600/27000)):10.4,padding:pad,minZoom:10,maxZoom:18,attributionControl:false,dragRotate:true});
+  new ResizeObserver(function(){map.resize();}).observe(document.getElementById("map"));
+  map.addControl(new mapboxgl.AttributionControl({compact:true}),"bottom-right");
+  map.on("error",function(e){var m=(e&&e.error&&e.error.message)||"";if(/access token|unauthorized|401|403|forbidden/i.test(m))showSetup("Mapbox rejected the token in .env. "+m);});
+  map.on("load",function(){mute();layers(cells);wire();});
+}
+
+// basemap = quiet background: 0.4-opacity roads/buildings, no POI/transit clutter, place labels kept but dimmed
+function mute(){
+  map.getStyle().layers.forEach(function(l){
+    var id=l.id;
+    try{
+      if(/poi|transit|airport|ferry|golf|housenum|motorway-shield|road-number|road-exit/.test(id)){map.setLayoutProperty(id,"visibility","none");return;}
+      if(l.type==="line"&&/road|bridge|tunnel|street|path|pedestrian|trunk|motorway|primary|secondary|tertiary/.test(id))map.setLayoutProperty(id,"visibility","none");
+      if(l.type==="fill"&&/building|landuse|park|pitch|land-structure/.test(id)&&id!=="land")map.setPaintProperty(id,"fill-opacity",.35);
+      if(l.type==="fill-extrusion")map.setPaintProperty(id,"fill-extrusion-opacity",.3);
+      if(l.type==="symbol"&&/road-label|waterway|water-/.test(id)){map.setPaintProperty(id,"text-opacity",.5);}
+    }catch(e){}
+  });
+}
+
+function layers(cells){
+  var firstLabel=(map.getStyle().layers.find(function(l){return l.type==="symbol";})||{}).id;
+  map.addSource("cells",{type:"geojson",data:cells});
+  var t=META.thresholds,lo=META.fl_range[0],hi=META.fl_range[1],R=[lo,t.fl_cool,(t.fl_cool+t.fl_hot)/2,t.fl_hot,hi];
+  var dc=["match",["get","dom"],0,CLS[0].c,1,CLS[1].c,2,CLS[2].c,"#ffffff"];
+  map.addLayer({id:"cell-fill",type:"fill",source:"cells",paint:{"fill-color":["interpolate",["linear"],["get","fl"],R[0],"#3E8A5C",R[1],"#2B3A38",R[2],"#24282D",R[3],"#6B3A2A",R[4],"#E86A3E"],
+    "fill-opacity":["interpolate",["linear"],["zoom"],10,.85,15,.6,17,.35],"fill-antialias":false}},firstLabel);
+  map.addLayer({id:"cell-grid",type:"line",source:"cells",minzoom:11.5,paint:{"line-color":"#fff","line-opacity":["interpolate",["linear"],["zoom"],11.5,0,13.5,.07,17,.16],"line-width":.5}},firstLabel);
+  map.addSource("zones",{type:"geojson",data:"./data/zones.geojson"});
+  map.addSource("wind",{type:"geojson",data:"./data/wind.geojson"});
+  map.addLayer({id:"z-oasis",type:"fill",source:"zones",filter:["==",["get","k"],"oasis"],paint:{"fill-color":CLS[1].c,"fill-opacity":["interpolate",["linear"],["get","s"],0,.35,1,.8]}},firstLabel);
+  map.addLayer({id:"z-oasis-l",type:"line",source:"zones",filter:["==",["get","k"],"oasis"],paint:{"line-color":CLS[1].c,"line-opacity":.9,"line-width":["interpolate",["linear"],["zoom"],10,.3,16,1.6]}},firstLabel);
+  map.addLayer({id:"z-heat",type:"fill",source:"zones",filter:["==",["get","k"],"heat"],paint:{"fill-color":CLS[2].c,"fill-opacity":["interpolate",["linear"],["get","s"],0,.3,1,.8]}},firstLabel);
+  map.addLayer({id:"z-heat-l",type:"line",source:"zones",filter:["==",["get","k"],"heat"],paint:{"line-color":CLS[2].c,"line-opacity":.9,"line-width":["interpolate",["linear"],["zoom"],10,.3,16,1.4]}},firstLabel);
+  map.addLayer({id:"w-glow",type:"line",source:"wind",paint:{"line-color":CLS[0].c,"line-opacity":.18,"line-blur":3,"line-width":["interpolate",["linear"],["zoom"],10,["interpolate",["linear"],["get","v"],4.5,3,8,7],16,["interpolate",["linear"],["get","v"],4.5,14,8,30]]}},firstLabel);
+  map.addLayer({id:"w-line",type:"line",source:"wind",layout:{"line-cap":"round"},paint:{"line-color":"#CFF0FA","line-opacity":1,"line-dasharray":[2,1.2],"line-width":["interpolate",["linear"],["zoom"],10,["interpolate",["linear"],["get","v"],4.5,1,8,2.4],16,["interpolate",["linear"],["get","v"],4.5,3,8,7]]}},firstLabel);
+  var seqs=[[0,2,1.2],[.6,2,.6],[1.2,2,0],[0,.6,2,.6],[0,1.2,2,0]],fr=0;
+  (function flow(){fr=(fr+1)%seqs.length;try{map.setPaintProperty("w-line","line-dasharray",seqs[fr]);}catch(e){}setTimeout(flow,140);})();
+  map.addLayer({id:"cell-hit",type:"fill",source:"cells",paint:{"fill-color":dc,"fill-opacity":["case",["boolean",["feature-state","hover"],false],.14,0]}},firstLabel);
+  map.addLayer({id:"cell-key",type:"fill",source:"cells",filter:["==",["get","dom"],-9],paint:{"fill-color":dc,"fill-opacity":.0}},firstLabel);
+  map.addLayer({id:"cell-edge",type:"line",source:"cells",paint:{"line-color":"#FFFFFF","line-width":["interpolate",["linear"],["zoom"],10,1,16,2.2],
+    "line-opacity":["case",["boolean",["feature-state","hover"],false],1,0],"line-blur":.4}},firstLabel);
+
+  // landmarks: ring symbols (stroke = class hue) + tracked, haloed labels
+  map.addSource("lm",{type:"geojson",data:{type:"FeatureCollection",features:META.landmarks.map(function(l,i){return {type:"Feature",id:i,properties:l,geometry:{type:"Point",coordinates:[l.lon,l.lat]}};})}});
+  map.addLayer({id:"lm-ring",type:"circle",source:"lm",minzoom:11.5,paint:{"circle-radius":["interpolate",["linear"],["zoom"],11.5,3,16,7],"circle-color":"#10161C","circle-stroke-width":2,
+    "circle-stroke-color":["match",["get","dom"],0,CLS[0].c,1,CLS[1].c,2,CLS[2].c,"#F6F5F2"],"circle-opacity":.9}});
+  map.addLayer({id:"lm-label",type:"symbol",source:"lm",minzoom:12.3,layout:{"text-field":["upcase",["get","name"]],"text-font":["DIN Pro Medium","Arial Unicode MS Regular"],
+    "text-size":["interpolate",["linear"],["zoom"],12.3,9,16,12],"text-letter-spacing":.12,"text-offset":[0,1.1],"text-anchor":"top","text-max-width":9,"text-rotation-alignment":"viewport"},
+    paint:{"text-color":"#F6F5F2","text-halo-color":"#10161C","text-halo-width":1.6,"text-halo-blur":.4}});
+}
+
+function tipHtml(p,isLm){
+  var dom=p.dom>=0?CLS[p.dom]:null;
+  var h='<div class="nm">'+(isLm?p.name:p.nta)+'</div><div class="big">'+F(p.fl)+'<span> °F feels-like</span></div>';
+  h+=dom?'<span class="tag" style="background:'+dom.c+'">'+dom.n+'</span>':'<span class="tag" style="background:#D9DCDF">Mixed street</span>';
+  h+='<dl><dt>Wind at street level</dt><dd>'+mph(p.v)+' mph'+(isLm?'':' · max '+mph(p.vx))+'</dd>'
+   +'<dt>In direct sun, 3 pm</dt><dd>'+p.sun+'%</dd><dt>Tree canopy</dt><dd>'+p.can+'%</dd><dt>Sky visible</dt><dd>'+p.svf+'%</dd>'
+   +(isLm?'':'<dt>Mean building height</dt><dd>'+p.h+' m</dd>')+'</dl>';
+  if(!isLm){
+    h+='<div class="mix"><i style="width:'+p.pt+'%;background:'+CLS[0].c+'"></i><i style="width:'+p.po+'%;background:'+CLS[1].c+'"></i><i style="width:'+p.ph+'%;background:'+CLS[2].c+'"></i></div>'
+     +'<div class="mx"><span>'+p.pt+'% tunnel</span><span>'+p.po+'% oasis</span><span>'+p.ph+'% heat</span></div>';
+  }
+  return h;
+}
+function place(e){
+  var w=TIP.offsetWidth,h=TIP.offsetHeight,x=e.point.x+16,y=e.point.y+16;
+  if(x+w>window.innerWidth-8)x=e.point.x-w-16;if(y+h>window.innerHeight-8)y=window.innerHeight-h-8;
+  TIP.style.left=x+"px";TIP.style.top=Math.max(8,y)+"px";
+}
+function clearHover(){if(hoverId!==null)map.setFeatureState({source:"cells",id:hoverId},{hover:false});hoverId=null;TIP.style.display="none";map.getCanvas().style.cursor="";}
+
+function wire(){
+  map.on("mousemove",function(e){
+    var lm=map.queryRenderedFeatures(e.point,{layers:["lm-ring"]})[0];
+    var f=lm||map.queryRenderedFeatures(e.point,{layers:["cell-hit"]})[0];
+    if(!f){clearHover();return;}
+    map.getCanvas().style.cursor="crosshair";
+    var id=lm?null:f.id;
+    if(hoverId!==null&&hoverId!==id)map.setFeatureState({source:"cells",id:hoverId},{hover:false});
+    if(id!==null&&id!==hoverId)map.setFeatureState({source:"cells",id:id},{hover:true});
+    hoverId=id;
+    TIP.innerHTML=tipHtml(f.properties,!!lm);TIP.style.display="block";place(e);
+  });
+  map.getCanvas().addEventListener("mouseleave",clearHover);
+  document.querySelectorAll(".key").forEach(function(el){
+    var k=+el.dataset.k;
+    el.addEventListener("mouseenter",function(){map.setFilter("cell-key",["==",["get","dom"],k]);map.setPaintProperty("cell-key","fill-opacity",.38);});
+    el.addEventListener("mouseleave",function(){map.setPaintProperty("cell-key","fill-opacity",0);});
+  });
+}
+</script>
+</body>
+</html>
