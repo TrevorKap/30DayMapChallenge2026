@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cultural Regions of America</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1F2428;
+    --ink-soft:#4F5960;
+    --ink-faint:#7D8892;
+    --line:rgba(31,36,40,0.18);
+    --water:#D9E3E8;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;overflow:hidden;}
+  body{background:var(--water);color:var(--ink);font-family:Lato,sans-serif;-webkit-font-smoothing:antialiased;}
+  figure{position:fixed;inset:0;margin:0;}
+  svg{display:block;width:100%;height:100%;}
+  .region{stroke:none;transition:filter .15s;}
+  .region:hover{filter:brightness(1.08) saturate(1.1);}
+  .sub-border{fill:none;stroke:#FFFFFF;stroke-opacity:0.85;stroke-width:0.9;stroke-linejoin:round;}
+  .state-border{fill:none;stroke:#FFFFFF;stroke-opacity:0.35;stroke-width:0.45;stroke-dasharray:2 2;}
+  .group-border{fill:none;stroke:var(--ink);stroke-opacity:0.75;stroke-width:1.5;stroke-linejoin:round;}
+  .nation{fill:none;stroke:#5E7480;stroke-width:0.8;}
+  .lbl text{font-family:Lato,sans-serif;font-weight:700;text-anchor:middle;dominant-baseline:central;letter-spacing:0.06em;text-transform:uppercase;pointer-events:none;}
+  .lbl .halo{stroke-width:2.6px;stroke-linejoin:round;}
+  .leader{fill:none;stroke:var(--ink);stroke-width:0.7;stroke-opacity:0.7;}
+  .anchor{fill:var(--ink);}
+  .city circle{fill:var(--ink);stroke:#FFFFFF;stroke-width:0.9;}
+  .city text{font-family:Lato,sans-serif;font-weight:700;font-size:8.5px;fill:var(--ink);dominant-baseline:central;paint-order:stroke;stroke:#FFFFFF;stroke-opacity:0.85;stroke-width:2.2px;stroke-linejoin:round;pointer-events:none;}
+  .ghost{font-family:Lato,sans-serif;font-weight:900;font-size:30px;letter-spacing:0.14em;text-transform:uppercase;fill:var(--ink);fill-opacity:0.1;text-anchor:end;pointer-events:none;}
+  #tip{position:absolute;pointer-events:none;background:var(--ink);color:#F5F6F4;padding:6px 10px;font-size:13px;line-height:1.3;border-radius:2px;opacity:0;transition:opacity .1s;white-space:nowrap;}
+  #tip small{display:block;color:#AEBBC4;letter-spacing:0.08em;text-transform:uppercase;font-size:10.5px;}
+  header{border-bottom:2px solid var(--ink);padding-bottom:12px;}
+  h1{font-weight:900;font-size:50px;line-height:1;margin:0 0 10px;letter-spacing:-0.005em;}
+  .dek{margin:0;color:var(--ink-soft);font-size:17px;line-height:1.4;}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:20px 18px;}
+  .legend h3{margin:0 0 6px;font-weight:900;font-size:16px;}
+  .legend ul{list-style:none;margin:0;padding:0;font-size:13.5px;color:var(--ink-soft);}
+  .legend li{display:flex;align-items:center;gap:7px;margin:3px 0;}
+  .legend i{width:11px;height:11px;flex:none;border-radius:1px;}
+  .side{border-left:1px solid var(--line);padding-left:22px;height:100%;}
+  footer{margin-top:22px;font-size:11.5px;color:var(--ink-faint);line-height:1.5;}
+  .status{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-faint);}
+</style>
+<body>
+<figure id="fig"><div class="status" id="status">Loading map…</div><div id="tip"></div></figure>
+<template id="tpl">
+  <header>
+    <h1>37 Americas. Which one are you in?</h1>
+    <p class="dek">America's cultural regions, drawn county by county. Find your city, then tell me which line I got wrong.</p>
+  </header>
+  <div class="side">
+    <div class="legend" id="legend"></div>
+    <footer>Regions adapted from popular cultural-regions maps and snapped to county boundaries, so edges are approximate. Geometry: US Census via us-atlas. Projection: Albers equal-area with Alaska, Hawaii and Puerto Rico insets.</footer>
+  </div>
+</template>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-composite-projections@1.4.0/d3-composite-projections.min.js"></script>
+<script>
+// ── Groups: base hue (HCL) and label ink ─────────────────────────────
+const GROUPS = {
+  pacific:   {name:"Pacific",       h:145, c:22},
+  frontier:  {name:"Frontier",      h:62,  c:18},
+  midwest:   {name:"Midwest",       h:98,  c:40},
+  northeast: {name:"Northeast",     h:265, c:24},
+  south:     {name:"The South",     h:18,  c:34},
+  caribbean: {name:"Caribbean U.S.",h:200, c:22},
+};
+// id: [name, group, lightness, hue shift] — lightness alternates so neighbours separate
+const REGIONS = {
+  1:["New England","northeast",62,0], 2:["Upstate NY","northeast",80,-8], 3:["NYC Metro","northeast",44,6],
+  4:["Mid-Atlantic","northeast",72,14], 5:["Upper Appalachia","northeast",86,-16], 6:["Chesapeake","northeast",58,-22],
+  7:["Upper Midwest","midwest",84,6], 8:["Lower Midwest","midwest",72,-6], 9:["Great Lakes","midwest",88,-14],
+  10:["Ohio River Valley","midwest",64,-12], 11:["Northwoods","midwest",70,12],
+  12:["Mid-Atlantic South","south",72,8], 13:["Lower Appalachia","south",86,-8], 14:["Upland South","south",76,-14],
+  15:["Deep South","south",62,0], 16:["The Ozarks","south",84,10], 17:["Cajun / Acadiana","south",56,-18],
+  18:["Gulf Coast","south",76,22], 19:["Central Florida","south",82,-4], 20:["Texas Heartland","south",70,14], 21:["Rio Grande","south",82,-6], 37:["Lowcountry","south",52,-30],
+  22:["South Florida","caribbean",74,0], 23:["Puerto Rico","caribbean",64,0],
+  24:["Northern Great Plains","frontier",72,14], 25:["Southern Great Plains","frontier",62,8], 26:["Rocky Mountains","frontier",78,-6],
+  27:["Southwest","frontier",52,4], 28:["Great Basin","frontier",66,-14], 29:["Columbia Plateau","frontier",84,10],
+  30:["Cascadia","pacific",62,0], 31:["NorCal","pacific",80,8], 32:["SoCal","pacific",86,-8],
+  33:["Bay Area","pacific",56,-10], 34:["Central Valley","pacific",70,16], 35:["Hawaii","pacific",76,-20], 36:["Alaska","pacific",68,6],
+};
+// pale tints lose chroma so they read as muted, not candy
+// bolder than index.html: more chroma, pale tints keep more of it, everything a touch darker
+const color = id => { const [,g,L,dh] = REGIONS[id], G = GROUPS[g]; return d3.hcl(G.h+dh, (G.c+16)*Math.max(0.78, Math.min(1, (100-L)/30)), L-3).formatHex(); };
+const inkFor = id => { const [,g] = REGIONS[id], G = GROUPS[g]; return d3.hcl(G.h, Math.min(G.c+8,40), 24).formatHex(); };
+
+// ── County → region rules (state FIPS + centroid lon/lat + name) ────
+const S = a => new Set(a);
+const NYC_NY = S(["Bronx","Kings","New York","Queens","Richmond","Nassau","Suffolk","Westchester","Rockland","Putnam","Orange"]);
+// Buffalo–Niagara end of the lakes; Rochester and everything east stays Upstate NY
+const GLAKES_NY = S(["Chautauqua","Erie","Niagara","Orleans"]);
+const ORV_IL = S(["Alexander","Gallatin","Hardin","Massac","Pope","Pulaski"]);
+// Southern Tier counties that read as Upper Appalachia
+const NAPP_NY = S(["Broome","Tioga","Chemung","Steuben","Allegany","Cattaraugus"]);
+// North Florida counties that read as Deep South
+const DEEP_FL = S(["Nassau","Duval","Baker","Columbia","Hamilton","Madison","Suwannee","Taylor","Lafayette","Dixie","Gilchrist","Bradford","Clay","Alachua","Union"]);  // Union is enclosed by the others
+// High-desert counties that read as Columbia Plateau
+const CPLAT_OR = S(["Malheur","Harney","Lake","Klamath"]);
+const CPLAT_ID = S(["Owyhee","Twin Falls","Cassia"]);
+// Northwest/Tennessee River counties that read as Upland South
+const UPPER_TN = S(["Lake","Obion","Weakley","Henry","Stewart","Houston","Dyer","Gibson","Carroll","Benton","Decatur","Perry"]);
+// Southern-tier Tennessee counties that read as Deep South
+const DEEP_TN = S(["Wayne","Hardin","Lawrence","Giles","Lincoln","Franklin","Marion"]);
+// Northeast Arkansas counties that read as Upland South (Fulton/Izard stay Ozarks)
+const UPPER_AR = S(["Clay","Randolph","Greene","Lawrence","Sharp"]);
+// Former Lower Appalachia counties north of Upper Appalachia's southern tip (Hardy, WV, 38.76N); keyed state FIPS + name
+const NAPP_NORTH = S(["39Noble","39Fairfield","39Perry","39Monroe","39Morgan","39Hocking","39Washington","39Athens","39Vinton","39Meigs","39Jackson","39Gallia",
+  "54Lewis","54Gilmer","54Upshur","54Calhoun","54Jackson","54Randolph","54Mason","51Shenandoah"]);
+// Wyoming east of the Bighorns and Laramie Range: Powder River Basin, Black Hills fringe and the High Plains
+const NGP_WY = S(["Sheridan","Johnson","Campbell","Crook","Weston","Converse","Niobrara","Goshen","Platte","Laramie"]);
+const NWOODS_MN = S(["Aitkin","Becker","Beltrami","Carlton","Cass","Clearwater","Cook","Crow Wing","Hubbard","Itasca","Kanabec","Koochiching","Lake","Lake of the Woods","Mille Lacs","Pine","St. Louis"]);
+// every other Illinois county is Lower Midwest (bar the Ohio River shore)
+const GLAKES_IL = S(["Cook","DuPage","Lake","Kane","Will"]);
+const NYC_NJ = S(["Bergen","Hudson","Essex","Passaic","Union","Middlesex","Monmouth","Morris","Somerset","Hunterdon","Sussex","Warren"]);
+const PHL_PA = S(["Philadelphia","Bucks","Montgomery","Delaware","Chester","Lancaster","Berks","Lehigh","Northampton","York"]);
+const CHES_MD = S(["Kent","Queen Anne's","Talbot","Caroline","Dorchester","Wicomico","Somerset","Worcester","St. Mary's","Calvert","Charles"]);
+const SFLA = S(["Monroe","Miami-Dade","Broward","Palm Beach","Collier","Hendry","Lee","Martin","Glades"]);
+const BAY = S(["San Francisco","San Mateo","Santa Clara","Alameda","Contra Costa","Marin","Sonoma","Napa","Solano","Santa Cruz","Monterey","San Benito"]);
+const CV = S(["Sacramento","San Joaquin","Stanislaus","Merced","Madera","Fresno","Kings","Tulare","Kern","Yolo","Sutter","Yuba","Colusa","Glenn","Butte","Tehama"]);
+const SOCAL = S(["San Luis Obispo","Los Angeles","Orange","San Diego","Ventura","Santa Barbara","Riverside","San Bernardino"]);
+
+// Boundary lines as [lat, lon] points, north to south; edgeLon interpolates the line's longitude at a latitude (clamped at the ends)
+function edgeLon(pts, lat){
+  if (lat >= pts[0][0]) return pts[0][1];
+  for (let i=1;i<pts.length;i++){
+    const [a0,o0] = pts[i-1], [a1,o1] = pts[i];
+    if (lat >= a1) return o0 + (o1-o0)*(a0-lat)/(a0-a1);
+  }
+  return pts.at(-1)[1];
+}
+// Ohio River Valley's western edge across eastern/southern Illinois, traced from a reference map
+const ORV_EDGE_IL = [[40.45,-87.9],[39.6,-88.0],[39.0,-88.75],[38.3,-89.15],[37.0,-89.6]];
+
+function assign(st, n, x, y){ // x=lon, y=lat
+  if (NAPP_NORTH.has(st+n)) return 5;
+  switch(st){
+    case "23": case "33": case "50": case "25": case "44": return 1;
+    case "09": return n === "Fairfield" ? 3 : 1;
+    case "36": return NYC_NY.has(n) ? 3 : GLAKES_NY.has(n) ? 9 : NAPP_NY.has(n) ? 5 : 2;
+    case "34": return NYC_NJ.has(n) ? 3 : 4;
+    case "42": return PHL_PA.has(n) ? 4 : n === "Erie" ? 9 : 5;
+    case "10": return n === "Sussex" ? 6 : 4;
+    case "11": return 4;
+    case "24": return ["Garrett","Allegany","Washington"].includes(n) ? 5 : CHES_MD.has(n) ? 6 : 4;
+    case "51":
+      if (x > -77.75 && y > 38.6) return 4;
+      if (x > -77.1 && y < 38.3) return 6;
+      if (x < -79.6 || (x < -78.4 && y > 37.9)) return 13;
+      return 12;
+    case "54": return y > 39.0 ? 5 : 13;
+    case "37": return x < -81.2 ? 13 : 12;
+    case "45": return (x < -82.2 && y > 34.6) ? 13 : (y < 33.5 && x > -81.4) ? 37 : 12;
+    case "13": return y > 34.4 ? 13 : (x > -82.0 && y < 32.4) ? 37 : 15;
+    case "47": return UPPER_TN.has(n) ? 14 : DEEP_TN.has(n) ? 15 : x > -85.4 ? 13 : x < -88.0 ? 15 : 14;
+    case "21": return x > -84.1 ? 13 : 14;
+    case "01": return y < 31.2 ? 18 : 15;
+    case "28": return y < 30.95 ? 18 : 15;
+    case "22": return y < 31.0 ? (x < -91.0 ? 17 : 18) : 15;
+    case "12":
+      if (SFLA.has(n)) return 22;
+      if (DEEP_FL.has(n)) return 15;
+      if (x < -83.4) return 18;
+      return 19;
+    case "05": return UPPER_AR.has(n) ? 14 : (y > 35.3 && x < -91.5) ? 16 : 15;
+    case "29": return (y < 37.9 && x > -94.7) ? ((x > -90.7 && y < 37.0) ? 14 : 16) : 8;
+    case "40": return x > -95.9 ? (y > 35.0 ? 16 : 15) : 25;
+    case "48":
+      if (n === "Val Verde") return 21;  // Rio Grande runs up the border to the plains
+      if (n === "Brewster") return 25;
+      if (x < -103.4) return 27;
+      if ((y < 28.6 && x < -97.0) || (y < 29.8 && x < -99.5)) return 21;
+      if (x > -94.4 && y < 30.4) return 17;
+      if ((y >= 30.0 && x < -98.8) || (y > 33.4 && x < -97.9)) return 25;
+      return 20;
+    case "20": return x > -95.3 ? 8 : 25;
+    case "31": return x > -96.9 ? 8 : 24;
+    case "46": return x > -97.5 ? 7 : 24;
+    case "38": return x > -97.6 ? 7 : 24;
+    case "30": return x > -106.5 ? 24 : 26;
+    case "56": return NGP_WY.has(n) ? 24 : 26;
+    case "08": return x > -104.6 ? 25 : (x < -107.5 && y < 38) ? 27 : 26;
+    case "35": return x > -104 ? 25 : 27;
+    case "04": return 27;
+    case "32": return y < 36.9 ? 27 : 28;
+    case "49": return y < 38.3 ? 27 : x > -111.2 ? 26 : 28;
+    case "16": return (CPLAT_ID.has(n) || y > 46.0 || x < -115.3) ? 29 : 26;
+    case "53": return x < -120.6 ? 30 : 29;
+    case "41": return CPLAT_OR.has(n) ? 29 : x < -121.3 ? 30 : y < 43.6 ? 28 : 29;
+    case "06":
+      if (BAY.has(n)) return 33;
+      if (CV.has(n)) return 34;
+      if (SOCAL.has(n)) return 32;
+      if (n === "Imperial") return 27;
+      if (n === "Inyo" || n === "Mono") return 28;
+      return 31;
+    case "27": return NWOODS_MN.has(n) ? 11 : 7;
+    case "55": return y > 44.8 ? 11 : (x > -88.6 && y < 44.0) ? 9 : 7;
+    case "26": return y > 44.0 ? 11 : 9;
+    case "19": return y > 42.3 ? 7 : 8;
+    case "17": return GLAKES_IL.has(n) ? 9 : (ORV_IL.has(n) || (y <= ORV_EDGE_IL[0][0] && x > edgeLon(ORV_EDGE_IL, y))) ? 10 : 8;
+    case "18": return y > 41.0 ? 9 : 10;
+    case "39": return y > 41.0 ? 9 : (y < 39.8 && x > -82.8) ? 13 : x > -81.3 ? 5 : 10;
+    case "02": return 36;
+    case "15": return 35;
+    case "72": return 23;
+  }
+  return null; // other territories dropped
+}
+
+// ── Callout offsets (viewBox px from anchor) for regions too small to hold a label ──
+const CALLOUT = {19:[72,-6], 37:[62,26], 3:[78,-34], 4:[88,6], 6:[70,44], 33:[-72,-6], 22:[66,26], 17:[-34,62], 18:[40,58], 21:[-50,52], 35:[0,-38], 23:[0,-34], 34:[-80,40], 32:[-60,30]};
+
+// ── Geometry helpers (screen space) ──────────────────────────────────
+function inRing(p, r){ return d3.polygonContains(r, p); }
+function segDist(px,py,ax,ay,bx,by){
+  const dx=bx-ax, dy=by-ay, l=dx*dx+dy*dy; let t = l ? ((px-ax)*dx+(py-ay)*dy)/l : 0;
+  t = Math.max(0, Math.min(1, t)); const ex=ax+t*dx-px, ey=ay+t*dy-py; return Math.sqrt(ex*ex+ey*ey);
+}
+function edgeDist(p, rings){
+  let m = Infinity;
+  for (const r of rings) for (let i=0,j=r.length-1;i<r.length;j=i++) m = Math.min(m, segDist(p[0],p[1],r[j][0],r[j][1],r[i][0],r[i][1]));
+  return m;
+}
+const inside = (p, rings) => inRing(p, rings[0]) && !rings.slice(1).some(h => inRing(p, h));
+
+// candidate label centres ranked by distance to edge (pole-of-inaccessibility grid)
+function candidates(rings){
+  const [x0,y0,x1,y1] = rings[0].reduce((b,[x,y]) => [Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)], [Infinity,Infinity,-Infinity,-Infinity]);
+  const step = Math.max(x1-x0, y1-y0) / 40, out = [];
+  for (let x=x0+step/2; x<x1; x+=step) for (let y=y0+step/2; y<y1; y+=step){
+    const p=[x,y]; if (inside(p, rings)) out.push({p, d:edgeDist(p, rings)});
+  }
+  return out.sort((a,b) => b.d-a.d);
+}
+let OBSTACLES = []; // city dot+label boxes [x0,y0,x1,y1] that region labels must avoid
+function boxFits(c, w, h, rings){
+  const pad = 2.5;
+  const b = [c[0]-w/2-pad, c[1]-h/2-pad, c[0]+w/2+pad, c[1]+h/2+pad];
+  if (OBSTACLES.some(o => o[0] < b[2] && o[2] > b[0] && o[1] < b[3] && o[3] > b[1])) return false;
+  for (let i=0;i<=8;i++) for (let j=0;j<=2;j++){
+    const p = [c[0]-w/2-pad + (w+2*pad)*i/8, c[1]-h/2-pad + (h+2*pad)*j/2];
+    if (!inside(p, rings)) return false;
+  }
+  return true;
+}
+
+const ctx = document.createElement("canvas").getContext("2d");
+const measure = (t, size) => { ctx.font = `700 ${size}px Lato`; return ctx.measureText(t.toUpperCase()).width + t.length*0.06*size; };
+function layouts(name){
+  const words = name.split(" "), out = [[name]];
+  for (let i=1;i<words.length;i++) out.push([words.slice(0,i).join(" "), words.slice(i).join(" ")]);
+  return out;
+}
+
+// Major metros so viewers can find home: [name, lon, lat, label side]
+const CITIES = [
+  ["Seattle",-122.33,47.61,"r"],["Portland",-122.68,45.52,"r"],["San Francisco",-122.42,37.77,"l"],["Los Angeles",-118.24,34.05,"r"],
+  ["San Diego",-117.16,32.72,"r"],["Las Vegas",-115.14,36.17,"r"],["Phoenix",-112.07,33.45,"r"],["Salt Lake City",-111.89,40.76,"r"],
+  ["Boise",-116.20,43.62,"r"],["Billings",-108.50,45.78,"r"],["Denver",-104.99,39.74,"r"],["Albuquerque",-106.65,35.08,"r"],
+  ["Dallas",-96.80,32.78,"r"],["Houston",-95.37,29.76,"r"],["San Antonio",-98.49,29.42,"l"],["Oklahoma City",-97.52,35.47,"r"],
+  ["Kansas City",-94.58,39.10,"r"],["Omaha",-95.94,41.26,"r"],["Minneapolis",-93.27,44.98,"r"],["Chicago",-87.63,41.88,"l"],
+  ["Detroit",-83.05,42.33,"r"],["St. Louis",-90.20,38.63,"r"],["Indianapolis",-86.16,39.77,"r"],["Nashville",-86.78,36.16,"r"],
+  ["Memphis",-90.05,35.15,"r"],["New Orleans",-90.07,29.95,"r"],["Atlanta",-84.39,33.75,"r"],["Orlando",-81.38,28.54,"l"],
+  ["Miami",-80.19,25.76,"l"],["Charlotte",-80.84,35.23,"r"],["Washington",-77.04,38.90,"l"],["Philadelphia",-75.17,39.95,"l"],
+  ["New York",-74.00,40.71,"l"],["Boston",-71.06,42.36,"r"],["Pittsburgh",-80.00,40.44,"l"],["Anchorage",-149.90,61.22,"r"],["Honolulu",-157.86,21.31,"l"],
+];
+const cityCtx = document.createElement("canvas").getContext("2d");
+
+// ── Build ────────────────────────────────────────────────────────────
+const W = 1600, H = 1000;
+Promise.all([
+  d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/counties-10m.json"),
+  document.fonts.load('700 12px Lato'), document.fonts.load('900 12px Lato'),
+]).then(([us]) => {
+  document.getElementById("status").remove();
+  const counties = us.objects.counties.geometries;
+  counties.forEach(g => {
+    const f = topojson.feature(us, g), [x,y] = d3.geoCentroid(f);
+    g.r = assign(g.id.slice(0,2), g.properties.name, x, y);
+  });
+  const kept = counties.filter(g => g.r);
+  const keptObj = {type:"GeometryCollection", geometries:kept};
+
+  const projection = d3.geoAlbersUsaTerritories().fitExtent([[30,150],[1180,975]], topojson.feature(us, keptObj));
+  const path = d3.geoPath(projection);
+
+  const svg = d3.select("#fig").insert("svg", "#tip").attr("viewBox", `0 0 ${W} ${H}`).attr("preserveAspectRatio","xMidYMid meet").attr("role","img")
+    .attr("aria-label","Map of 37 cultural regions of the United States grouped into six families");
+
+  // title + legend live inside the map frame so they scale with it
+  const tpl = document.getElementById("tpl").content;
+  const fo = (x, y, w, h, el) => svg.append("foreignObject").attr("x",x).attr("y",y).attr("width",w).attr("height",h).node().appendChild(el);
+  fo(40, 30, 1120, 120, tpl.querySelector("header"));
+  fo(1215, 40, 360, 900, tpl.querySelector(".side"));
+  svg.append("text").attr("class","ghost").attr("x", W-28).attr("y", H-26).text("Trevor Kapuvari");
+
+  const ids = Object.keys(REGIONS).map(Number);
+  const merged = new Map(ids.map(id => [id, topojson.merge(us, kept.filter(g => g.r === id))]));
+
+  const tip = document.getElementById("tip"), fig = document.getElementById("fig");
+  svg.append("g").selectAll("path").data(ids).join("path")
+    .attr("class","region").attr("d", id => path(merged.get(id))).attr("fill", color)
+    .on("mousemove", (e, id) => {
+      const [x,y] = d3.pointer(e, fig);
+      tip.innerHTML = `<small>${GROUPS[REGIONS[id][1]].name}</small>${REGIONS[id][0]}`;
+      tip.style.left = Math.min(x+14, fig.clientWidth-180)+"px"; tip.style.top = (y+14)+"px"; tip.style.opacity = 1;
+    })
+    .on("mouseleave", () => tip.style.opacity = 0);
+
+  const grp = g => REGIONS[g.r][1];
+  svg.append("path").attr("class","state-border").attr("d", path(topojson.mesh(us, us.objects.states, (a,b) => a !== b)));
+  svg.append("path").attr("class","sub-border").attr("d", path(topojson.mesh(us, keptObj, (a,b) => a !== b && a.r !== b.r && grp(a) === grp(b))));
+  svg.append("path").attr("class","group-border").attr("d", path(topojson.mesh(us, keptObj, (a,b) => a !== b && grp(a) !== grp(b))));
+  svg.append("path").attr("class","nation").attr("d", path(topojson.mesh(us, keptObj, (a,b) => a === b)));
+
+  // ── Cities (positions first, so region labels can steer around them) ──
+  cityCtx.font = "700 8.5px Lato";
+  const cities = CITIES.map(([name, lon, lat, side]) => {
+    const p = projection([lon, lat]); if (!p) return null;
+    const w = cityCtx.measureText(name).width, gap = 4.5;
+    const x0 = side === "r" ? p[0]-3 : p[0]-gap-w-1, x1 = side === "r" ? p[0]+gap+w+1 : p[0]+3;
+    OBSTACLES.push([x0, p[1]-6, x1, p[1]+6]);
+    return {name, p, side, gap};
+  }).filter(Boolean);
+
+  // ── Labels ──
+  const lines = svg.append("g"), labels = svg.append("g").attr("class","lbl");
+  const placed = [];
+  for (const id of ids){
+    const name = REGIONS[id][0], geo = merged.get(id);
+    // largest polygon in screen space
+    let best = null, bestA = 0;
+    for (const poly of geo.coordinates){
+      const rings = poly.map(r => r.map(c => projection(c)).filter(Boolean));
+      const a = Math.abs(d3.polygonArea(rings[0]));
+      if (a > bestA){ bestA = a; best = rings; }
+    }
+    const cands = candidates(best);
+    const maxSize = Math.max(9, Math.min(15, Math.sqrt(bestA) / 11));
+    let fit = null;
+    search:
+    for (let size = maxSize; size >= 8; size -= 0.5){
+      for (const L of layouts(name)){
+        const lh = size*1.08, h = lh*L.length, w = Math.max(...L.map(t => measure(t, size)));
+        for (const c of cands){
+          if (c.d < h/2) break;
+          if (boxFits(c.p, w, h, best)){ fit = {p:c.p, size, L, lh}; break search; }
+        }
+      }
+    }
+    if (fit) { placed.push({id, ...fit}); continue; }
+    // callout: anchor at the most interior point, label pushed outside
+    const a = cands.length ? cands[0].p : d3.polygonCentroid(best);
+    const [dx,dy] = CALLOUT[id] || [0,-40];
+    const size = 10, L = [name], lh = size*1.08, w = measure(name, size);
+    const p = [a[0]+dx, a[1]+dy];
+    const end = [p[0] + (dx > 0 ? -w/2-3 : dx < 0 ? w/2+3 : 0), p[1] + (dx === 0 ? (dy < 0 ? lh/2+2 : -lh/2-2) : 0)];
+    lines.append("path").attr("class","leader").attr("d", `M${a}L${end}`);
+    lines.append("circle").attr("class","anchor").attr("cx",a[0]).attr("cy",a[1]).attr("r",1.8);
+    placed.push({id, p, size, L, lh, callout:true});
+  }
+  for (const {id, p, size, L, lh, callout} of placed){
+    const fill = callout ? "var(--ink)" : inkFor(id), halo = callout ? "var(--water)" : color(id);
+    for (const cls of ["halo", "txt"]){
+      const t = labels.append("text").attr("class", cls).attr("x", p[0]).attr("y", p[1] - lh*(L.length-1)/2)
+        .attr("font-size", size).attr("fill", fill);
+      if (cls === "halo") t.attr("stroke", halo).attr("fill", halo);
+      L.forEach((s,i) => t.append("tspan").attr("x", p[0]).attr("dy", i ? lh : 0).text(s));
+    }
+  }
+
+  const cg = svg.append("g").attr("class","city");
+  for (const {name, p, side, gap} of cities){
+    cg.append("circle").attr("cx", p[0]).attr("cy", p[1]).attr("r", 2.1);
+    cg.append("text").attr("x", p[0] + (side === "r" ? gap : -gap)).attr("y", p[1])
+      .attr("text-anchor", side === "r" ? "start" : "end").text(name);
+  }
+
+  // ── Legend ──
+  const legend = d3.select("#legend");
+  for (const [g, G] of Object.entries(GROUPS)){
+    const col = legend.append("div");
+    col.append("h3").text(G.name);
+    const ul = col.append("ul");
+    ids.filter(id => REGIONS[id][1] === g).forEach(id => {
+      const li = ul.append("li"); li.append("i").style("background", color(id)); li.append("span").text(REGIONS[id][0]);
+    });
+  }
+}).catch(err => { document.getElementById("status").textContent = "Map failed to load: " + err.message; });
+</script>
+</body>
+</html>
