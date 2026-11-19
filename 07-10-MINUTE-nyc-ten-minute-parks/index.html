@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big Parks, Out of Reach</title>
+<meta name="description" content="In New York City's most heat-vulnerable neighborhoods, 94% of streets are within a 10-minute walk of a park, but only 45% are within 10 minutes of a park of 10 acres or more.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23171B1E'/%3E%3Cpath d='M3 13L13 3' stroke='%23E59A3C' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=Source+Serif+4:opsz,wght@8..60,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --land: #171B1E; --water: #0F1214; --ink: #ECE7DC; --muted: #8C9298;
+    --far: #E59A3C; --near: #4F5D66; --park: #4C8C68; --outline: #ECE7DC;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--water); }
+  body { display: grid; place-items: center; color: var(--ink); font-family: "Libre Franklin", sans-serif; }
+  .poster {
+    position: relative; container-type: inline-size;
+    width: min(100vw, calc(100vh * 1080 / 1350)); aspect-ratio: 1080 / 1350; background: var(--land); overflow: hidden;
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  header { position: absolute; left: 5.6cqw; top: 5.6cqw; width: 36cqw; }
+  .kicker { font-size: 1.35cqw; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--far); }
+  h1 { margin-top: 1.6cqw; font-size: 4.6cqw; font-weight: 800; line-height: 1.04; letter-spacing: -0.02em; }
+  .stats { display: grid; gap: 3cqw; margin-top: 4cqw; width: 30cqw; }
+  .stat { border-top: 0.2cqw solid var(--ink); padding-top: 1.2cqw; }
+  .stat.far { border-color: var(--far); }
+  .stat b { display: block; font-size: 6cqw; font-weight: 400; line-height: 1; font-variant-numeric: lining-nums; }
+  .stat p { margin-top: 0.9cqw; font: 1.6cqw/1.4 "Source Serif 4", serif; color: var(--ink); }
+  .key { margin-top: 4.4cqw; display: grid; gap: 1.3cqw; list-style: none; padding: 0; font-size: 1.4cqw; color: var(--ink); }
+  .key li { display: flex; align-items: center; gap: 1cqw; }
+  .key svg { width: 3.6cqw; height: 1.6cqw; flex: none; }
+  footer { position: absolute; left: 5.6cqw; right: 5.6cqw; bottom: 3.4cqw; border-top: 0.1cqw solid #2C3236; padding-top: 1.2cqw; font: 1.08cqw/1.6 "Source Serif 4", serif; color: var(--muted); }
+  footer b { font: 600 1.2cqw "Libre Franklin", sans-serif; color: var(--ink); }
+</style>
+</head>
+<body>
+<main class="poster" aria-labelledby="title">
+  <canvas id="map" role="img" aria-label="Map of New York City, rotated so Manhattan's grid runs vertically. Streets more than a 10-minute walk from a park of 10 acres or more are amber; the most heat-vulnerable neighborhoods are outlined."></canvas>
+  <header>
+    <p class="kicker">New York City park access</p>
+    <h1 id="title">A park around the corner, but rarely a big one</h1>
+    <div class="stats">
+      <div class="stat"><b>94%</b><p>of streets in the most heat-vulnerable neighborhoods are within a 10-minute walk of a park.</p></div>
+      <div class="stat far"><b>45%</b><p>are within a 10-minute walk of a park of 10 acres or more.</p></div>
+    </div>
+    <ul class="key" aria-label="Legend">
+      <li><svg viewBox="0 0 36 16" aria-hidden="true"><line x1="0" y1="8" x2="36" y2="8" stroke="#E59A3C" stroke-width="2"/></svg>More than 10 minutes from a 10-acre park</li>
+      <li><svg viewBox="0 0 36 16" aria-hidden="true"><line x1="0" y1="8" x2="36" y2="8" stroke="#4F5D66" stroke-width="2"/></svg>Within 10 minutes</li>
+      <li><svg viewBox="0 0 36 16" aria-hidden="true"><rect y="2" width="36" height="12" fill="#4C8C68"/></svg>Park, 10 acres or more</li>
+      <li><svg viewBox="0 0 36 16" aria-hidden="true"><rect x="1" y="2" width="34" height="12" fill="none" stroke="#ECE7DC" stroke-width="1.5"/></svg>Highest heat vulnerability</li>
+    </ul>
+  </header>
+  <footer>
+    <b>Map by Trevor Kapuvari</b><br>
+    Heat Vulnerability Index, score 5 of 5, by neighborhood (NTA 2020): NYC Department of Health. Parks: NYC Parks Properties, plus state and federal parks from © OpenStreetMap contributors. Streets: NYC street centerline (CSCL). Trust for Public Land puts NYC's resident-based figure at 99%.
+    Shares are by street length. A 10-minute walk is half a mile along the pedestrian network.
+  </footer>
+</main>
+<script>
+const W = 1080, H = 1350, ROT = 29 * Math.PI / 180;  // rotate so Manhattan's grid runs vertically
+const cos = Math.cos(ROT), sin = Math.sin(ROT);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+Promise.all([fetch("data/map.json").then(r => r.json()), document.fonts.load("600 13px 'Libre Franklin'")]).then(([d]) => {
+  const cv = document.getElementById("map"), s = window.devicePixelRatio > 1 ? 3 : 2;
+  cv.width = W * s; cv.height = H * s;
+  const g = cv.getContext("2d");
+  g.scale(s, s);
+
+  // decode delta rings once into rotated absolute coordinates (metres / q)
+  const dec = ring => { const o = []; let x = 0, y = 0;
+    for (let i = 0; i < ring.length; i += 2) { x += ring[i]; y += ring[i + 1]; o.push(x * cos - y * sin, x * sin + y * cos); }
+    return o; };
+  const L = { water: d.water.map(p => p.map(dec)), parks: d.parks.map(p => p.map(dec)), hot: d.hot.map(p => p.map(dec)),
+              near: d.near.map(dec), far: d.far.map(dec) };
+
+  // fit the rotated city into the map frame
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const l of L.far.concat(L.near)) for (let i = 0; i < l.length; i += 2) {
+    x0 = Math.min(x0, l[i]); x1 = Math.max(x1, l[i]); y0 = Math.min(y0, l[i + 1]); y1 = Math.max(y1, l[i + 1]); }
+  const F = { l: 300, t: 50, r: 1050, b: 1215 };
+  const k = Math.min((F.r - F.l) / (x1 - x0), (F.b - F.t) / (y1 - y0));
+  const ox = (F.l + F.r) / 2 - k * (x0 + x1) / 2, oy = (F.t + F.b) / 2 + k * (y0 + y1) / 2;
+  const P = (x, y) => [ox + x * k, oy - y * k];
+
+  const trace = (c, close) => { for (let i = 0; i < c.length; i += 2) { const [px, py] = P(c[i], c[i + 1]); i ? g.lineTo(px, py) : g.moveTo(px, py); } if (close) g.closePath(); };
+  const fill = (polys, color) => { g.beginPath(); polys.forEach(p => p.forEach(r => trace(r, true))); g.fillStyle = color; g.fill("evenodd"); };
+  const stroke = (lines, color, w) => { g.beginPath(); lines.forEach(l => trace(l)); g.strokeStyle = color; g.lineWidth = w; g.lineCap = g.lineJoin = "round"; g.stroke(); };
+
+  g.fillStyle = css("--land"); g.fillRect(0, 0, W, H);
+  fill(L.water, css("--water"));
+  stroke(L.near, css("--near"), 0.5);
+  stroke(L.far, css("--far"), 0.7);
+  fill(L.parks, css("--park"));
+  g.beginPath(); L.hot.forEach(p => p.forEach(r => trace(r, true)));
+  g.strokeStyle = css("--outline"); g.lineWidth = 1.5; g.lineJoin = "round"; g.stroke();
+
+  // borough labels (same local projection as build.py)
+  const KX = 111320 * Math.cos(40.7 * Math.PI / 180), KY = 110540;
+  const geo = (lon, lat) => { const x = (lon + 73.98) * KX / d.q, y = (lat - 40.70) * KY / d.q; return P(x * cos - y * sin, x * sin + y * cos); };
+  g.font = "600 13px 'Libre Franklin', sans-serif"; g.letterSpacing = "3px"; g.textAlign = "center";
+  g.lineWidth = 4; g.strokeStyle = css("--land"); g.fillStyle = css("--ink");
+  for (const [name, lon, lat] of [["MANHATTAN", -73.968, 40.79], ["THE BRONX", -73.865, 40.855], ["BROOKLYN", -73.945, 40.645],
+                                   ["QUEENS", -73.80, 40.725], ["STATEN ISLAND", -74.15, 40.585]]) {
+    const [px, py] = geo(lon, lat); g.strokeText(name, px, py); g.fillText(name, px, py);
+  }
+
+  // north arrow: true north sits 29° left of up
+  const nx = 1015, ny = F.t, len = 34;
+  g.save(); g.translate(nx, ny + len); g.rotate(-ROT);
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -len); g.moveTo(-4, -len + 7); g.lineTo(0, -len); g.lineTo(4, -len + 7);
+  g.strokeStyle = css("--muted"); g.lineWidth = 1.2; g.stroke();
+  g.letterSpacing = "0px"; g.font = "600 11px 'Libre Franklin', sans-serif"; g.fillStyle = css("--muted"); g.fillText("N", 0, -len - 6);
+  g.restore();
+});
+</script>
+</body>
+</html>
