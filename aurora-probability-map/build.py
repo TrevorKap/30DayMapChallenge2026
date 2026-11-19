@@ -16,9 +16,10 @@ OFFSET_D = int((NOW - C25_MAX) / np.timedelta64(1, "D"))      # days since max a
 STEPS = 2922                                                   # 365.25 d * 8 three-hour intervals
 
 # Visibility rule. Oval equatorward edge (deg geomagnetic lat) ~ 66.5 - 2.07*Kp (Starkov 1994 / NOAA rule of thumb);
-# LEVELS = how far equatorward of that edge you may stand (3 deg ~ 330 km: faint glow low on the horizon). Needs sun < -12 deg.
-LEVELS = [3.0, 0.0, -3.0]   # glow on the horizon / oval edge over you (clear display) / 3 deg inside the oval (overhead)
-POLE_LAT, POLE_LON = np.radians(80.7), np.radians(-72.7)       # centred-dipole geomagnetic pole, ~2025
+# "Overhead": you stand INSIDE = 3 deg (~330 km) poleward of the oval's equatorward edge, so curtains are overhead. Needs sun < -12 deg.
+# Latitudes are corrected geomagnetic (IGRF-14 field-line apex, see cgm.py -> cgm_grid.npy), not a centred dipole.
+LEVELS = [-3.0]
+POLE_LAT, POLE_LON = np.radians(80.7), np.radians(-72.7)       # centred-dipole pole, used ONLY for magnetic local time
 MLT_HALF = 4                                                   # oval is farthest equatorward within +-4 h of magnetic midnight
 
 vec = lambda lat, lon: np.stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat) + 0 * lon], -1)
@@ -31,6 +32,7 @@ mlon = lambda v: np.arctan2(v @ ym, v @ xm)
 d = np.load("kp.npz")
 t, kp = d["t"].astype("datetime64[m]"), d["k"]
 
+CGM = np.load("cgm_grid.npy")                                  # (lat 25..89, lon -180..179) corrected geomagnetic latitude
 lats = np.arange(25, 90)
 lons = np.arange(-180, 180)
 la = np.radians(lats)
@@ -45,7 +47,7 @@ p_year = np.zeros((len(LEVELS), len(lats), len(lons)))
 nights = np.zeros_like(p_year)
 for li, lon in enumerate(lons):
     lo = np.radians(lon)
-    mlat = np.degrees(np.arcsin(np.sin(la) * np.sin(POLE_LAT) + np.cos(la) * np.cos(POLE_LAT) * np.cos(lo - POLE_LON)))
+    mlat = CGM[:, li]
     cell = vec(la, lo + 0 * la)[:, None, :]
     k_need = [np.maximum((66.5 - h - mlat) / 2.07, 0)[:, None] for h in LEVELS]
     for w in windows:
@@ -68,14 +70,15 @@ p_year /= len(windows)
 nights /= len(windows)
 
 frac = lambda th: float((np.concatenate([kp[w] for w in windows]) >= th).mean())
-out = dict(lat0=int(lats[0]), lon0=int(lons[0]), nlat=len(lats), nlon=len(lons), levels=LEVELS,
-           p=[np.round(x * 1000).astype(int).ravel().tolist() for x in p_year],
-           n=[np.round(x * 10).astype(int).ravel().tolist() for x in nights],
+out = dict(lat0=int(lats[0]), lon0=int(lons[0]), nlat=len(lats), nlon=len(lons), inside=-LEVELS[0],
+           p=np.round(p_year[0] * 1000).astype(int).ravel().tolist(),
+           n=np.round(nights[0] * 10).astype(int).ravel().tolist(),
+           m=np.round(CGM * 10).astype(int).ravel().tolist(),
            years=len(windows), kp5=frac(5), kp7=frac(7), kp8=frac(8), kpall5=float((kp >= 5).mean()))
 json.dump(out, open("data.json", "w"), separators=(",", ":"))
 
 for name, la_, lo_ in [("Fairbanks", 64.8, -147.7), ("Tromso", 69.6, 19), ("Reykjavik", 64.1, -21.9), ("Edinburgh", 55.95, -3.2),
                        ("Minneapolis", 44.98, -93.3), ("New York", 40.7, -74), ("London", 51.5, -0.1), ("Denver", 39.7, -105), ("Miami", 25.8, -80.2)]:
     a, b = int(round(la_)) - lats[0], int(round(lo_)) - lons[0]
-    print(f"{name:12s} P(>=1/yr)={np.round(p_year[:, a, b], 2)}  nights/yr={np.round(nights[:, a, b], 1)}  5yr={np.round(1 - (1 - p_year[:, a, b]) ** 5, 2)}")
+    print(f"{name:12s} CGM {CGM[a, b]:5.1f}  P(>=1/yr)={p_year[0, a, b]:.2f}  nights/yr={nights[0, a, b]:5.1f}  5yr={1 - (1 - p_year[0, a, b]) ** 5:.2f}")
 print("Kp>=5 share of intervals: analog", out["kp5"], "all-time", out["kpall5"], "| >=7", out["kp7"], ">=8", out["kp8"])
