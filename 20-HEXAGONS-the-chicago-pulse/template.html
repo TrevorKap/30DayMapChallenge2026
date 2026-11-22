@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Chicago Pulse</title>
+<meta name="description" content="CTA 'L' entries on an average weekday, month by month from January 2019 to September 2026, drawn as rising hexagons over Chicago.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 28'%3E%3Cpath d='M8 0h16l8 14-8 14H8L0 14z' fill='%23E8902E'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070B0E;
+    --ocean:#070B0E;
+    --card:#0D1418;
+    --line:rgba(205,222,230,0.16);
+    --ink:#E9EEF0;
+    --ink-soft:#A3B2B9;
+    --ink-faint:#74858D;
+    --accent:#E8902E;
+    --coast:rgba(185,205,215,0.35);
+    --grid:#9FB4BE;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;overflow:hidden;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Archivo", system-ui, sans-serif; font-size:16px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  @media (prefers-reduced-motion: reduce){ *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;} }
+
+  .map-frame{ position:fixed; inset:0; background:var(--bg); overflow:hidden; perspective:1400px; }
+  .map-tilt{
+    position:absolute; inset:0;
+    transform: rotateX(44deg) scale(1);
+    transform-origin:50% 10%;
+    transition: transform 0.45s cubic-bezier(.2,.7,.3,1);
+  }
+  @media (min-width:900px){ .map-tilt{ left:200px; } }
+  .map-tilt.no-transition{ transition:none; }
+  .map-tilt svg{ display:block; width:100%; height:100%; cursor:grab; touch-action:none; }
+  .map-tilt svg.dragging{ cursor:grabbing; }
+  .map-tilt svg.orbiting{ cursor:ns-resize; }
+
+  .coastline{ fill:none; stroke:var(--coast); stroke-width:1; stroke-linejoin:round; }
+  .grid-line{ stroke:var(--grid); stroke-width:0.6; }
+  .street-grid-rect{ opacity:0.07; }
+  .park{ fill:#2F6B4F; opacity:0.35; stroke:none; }
+  .hex-wall{ stroke:none; }
+  .hex-cap{ stroke-linejoin:round; }
+
+  .region-label{
+    font:600 20px "Archivo", sans-serif; fill:var(--ink-soft);
+    paint-order:stroke fill; stroke:var(--bg); stroke-width:5px; stroke-linejoin:round;
+    pointer-events:none;
+  }
+  .label-leader{ stroke:var(--ink-faint); stroke-width:1; pointer-events:none; }
+  .label-dot{ fill:var(--ink-soft); pointer-events:none; }
+
+  .card{
+    position:fixed; top:16px; left:16px; z-index:10;
+    width:340px; max-width:calc(100% - 32px); max-height:calc(100% - 32px); overflow:auto;
+    background:var(--card); border:1px solid var(--line); padding:24px;
+  }
+  h1{ font-weight:800; font-size:2rem; line-height:1.05; letter-spacing:-0.01em; margin:0 0 12px; }
+  .dek{ font-size:0.95rem; color:var(--ink-soft); margin:0; }
+  .dek strong{ color:var(--ink); font-weight:600; }
+
+  .time, .legend{ margin-top:24px; padding-top:16px; border-top:1px solid var(--line); }
+  .clock{ font-weight:800; font-size:2.5rem; line-height:1; margin:0; font-variant-numeric:tabular-nums; }
+  .period{ font-weight:600; color:var(--accent); margin:4px 0 0; }
+  .hour-count{ font-size:0.95rem; color:var(--ink-soft); margin:8px 0 0; font-variant-numeric:tabular-nums; }
+  .hour-count b{ color:var(--ink); font-weight:600; }
+  .controls{ display:flex; align-items:center; gap:12px; margin-top:16px; }
+  .play-btn{
+    flex:none; min-width:72px; height:32px; padding:0 12px; cursor:pointer;
+    border:1px solid var(--accent); border-radius:2px; background:var(--accent); color:#0B0F12;
+    font:600 0.875rem "Archivo", sans-serif;
+  }
+  .play-btn:hover{ background:#F2A24A; }
+  input[type=range]{ flex:1; margin:0; accent-color:var(--accent); }
+  button:focus-visible, input[type=range]:focus-visible{ outline:2px solid var(--ink); outline-offset:2px; }
+
+  .legend-title{ font-size:0.875rem; font-weight:600; margin:0 0 8px; }
+  .legend-grad{ height:12px; background:linear-gradient(90deg,#1B2A33 0%,#8C3B20 33%,#E8902E 66%,#FFE7A8 100%); }
+  .legend-ticks{ display:flex; justify-content:space-between; margin-top:4px; font-size:0.8125rem; color:var(--ink-faint); font-variant-numeric:tabular-nums; }
+
+  .map-controls{ position:fixed; right:16px; bottom:40px; z-index:10; display:flex; flex-direction:column; gap:4px; }
+  .map-controls button{
+    height:32px; padding:0 8px; cursor:pointer;
+    border:1px solid var(--line); border-radius:0; background:var(--card); color:var(--ink);
+    font:600 0.875rem "Archivo", sans-serif;
+  }
+  .map-controls button:hover{ border-color:var(--ink-soft); }
+  .attrib{ position:fixed; right:16px; bottom:12px; z-index:10; margin:0; max-width:calc(100% - 32px); text-align:right; font-size:0.75rem; color:var(--ink-faint); background:var(--card); padding:2px 8px; }
+  .attrib a{ color:inherit; }
+
+  @media (max-width:640px){
+    .card{ top:auto; bottom:84px; right:16px; width:auto; padding:16px; max-height:50%; }
+    h1{ font-size:1.5rem; }
+    .clock{ font-size:2rem; }
+    .map-controls{ top:16px; bottom:auto; }
+  }
+</style>
+
+<main>
+  <div class="map-frame" id="mapFrame">
+    <div class="map-tilt" id="mapTilt">
+      <svg id="mapSvg" viewBox="{{VB}}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mapTitle mapDesc">
+        <title id="mapTitle">Animated hexagon map of Chicago 'L' ridership by month</title>
+        <desc id="mapDesc">A 3D hexagon map of Chicago where each tile's height and color track average weekday entries at CTA 'L' stations, month by month from January 2019 to September 2026, through the 2020 collapse and the partial recovery after it.</desc>
+        <rect x="0" y="0" width="{{W}}" height="{{H}}" fill="var(--ocean)"></rect>
+        <defs>
+          <clipPath id="cityClip"><path d="{{CITY}}"/></clipPath>
+          <pattern id="streetGrid" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(0)">
+            <line x1="0" y1="0" x2="16" y2="0" class="grid-line"/>
+            <line x1="0" y1="0" x2="0" y2="16" class="grid-line"/>
+          </pattern>
+        </defs>
+        <rect class="street-grid-rect" x="0" y="0" width="{{W}}" height="{{H}}" fill="url(#streetGrid)" clip-path="url(#cityClip)"></rect>
+        <g class="parks" clip-path="url(#cityClip)">{{PARKS}}</g>
+        <path class="coastline" d="{{CITY}}"/>
+        <g id="hexLayerStaticOther"></g>
+        <g id="hexLayerStatic"></g>
+        <g id="hexLayerDynamicOther"></g>
+        <g id="hexLayerDynamic"></g>
+        <g class="labels" id="labelLayer"></g>
+      </svg>
+      </div>
+    <div class="map-controls">
+      <button id="zoomInBtn" aria-label="Zoom in">+</button>
+      <button id="zoomOutBtn" aria-label="Zoom out">&minus;</button>
+      <button id="tiltBtn" aria-label="Change camera tilt">Tilt</button>
+      <button id="zoomResetBtn" aria-label="Reset view and camera">Reset</button>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="cardTitle">
+    <h1 id="cardTitle">The Chicago Pulse</h1>
+    <p class="dek">Every CTA 'L' station, binned into hexagons. Each one rises and brightens with the people entering it on an average weekday, month by month from January 2019. <strong>By September 2026 the 'L' was back to about two-thirds</strong> of its September 2019 riders.</p>
+    <div class="time">
+      <p class="clock" id="clockLabel">Jan 2019</p>
+      <p class="period" id="periodLabel">Baseline year</p>
+      <p class="hour-count"><b id="hourVal">0</b> entries on an average weekday</p>
+      <div class="controls">
+        <button class="play-btn" id="playBtn">Pause</button>
+        <input type="range" id="scrubber" min="0" max="9200" step="1" value="0" aria-label="Month">
+      </div>
+    </div>
+    <div class="legend">
+      <p class="legend-title">Weekday entries in each hexagon</p>
+      <div class="legend-grad"></div>
+      <div class="legend-ticks" id="legendTicks"></div>
+    </div>
+  </section>
+
+  <p class="attrib">Day 20, Hexagons. Data: <a href="https://data.cityofchicago.org/d/t2rn-p8d7">CTA 'L' Station Entries, monthly averages</a> and <a href="https://data.cityofchicago.org/d/8pix-ypme">'L' stops</a>, Chicago Data Portal. City boundary: City of Chicago. Parks &copy; OpenStreetMap contributors.</p>
+</main>
+
+
+<script>
+const DATA = {{DATA}};
+
+const svgNS = "http://www.w3.org/2000/svg";
+const hexLayerStatic = document.getElementById("hexLayerStatic");
+const hexLayerDynamic = document.getElementById("hexLayerDynamic");
+const labelLayer = document.getElementById("labelLayer");
+const R = DATA.hexR;
+const MAXVAL = Math.max(...DATA.cells.filter(c => c.h).map(c => Math.max(...c.h)));
+const MAXH = R * 10.5;
+// Log scale with a floor: most stations sit between 1,000 and 10,000 weekday
+// entries, so a floor of 200 spreads them out and makes the 2020 drop visible.
+const FLOOR = 200;
+const LOG_MIN = Math.log(FLOOR);
+const LOG_MAX = Math.log(MAXVAL);
+function scaleT(v){ return v <= 0 ? 0 : Math.max(0, (Math.log(Math.max(v, FLOOR)) - LOG_MIN) / (LOG_MAX - LOG_MIN)); }
+document.getElementById("legendTicks").innerHTML = [0, 1/3, 2/3, 1]
+  .map((t, i) => "<span>" + (i ? "" : "Under ") + Number(Math.exp(LOG_MIN + t*(LOG_MAX-LOG_MIN)).toPrecision(2)).toLocaleString("en-US") + "</span>").join("");
+
+function hexVertex(cx, cy, r, i){
+  const ang = Math.PI/180*60*i;
+  return [cx + r*Math.cos(ang), cy + r*Math.sin(ang)];
+}
+
+function hexColorForT(t){
+  const stops = [
+    [0.00, [0x1B,0x2A,0x33]],
+    [0.33, [0x8C,0x3B,0x20]],
+    [0.66, [0xE8,0x90,0x2E]],
+    [1.00, [0xFF,0xE7,0xA8]],
+  ];
+  t = Math.max(0, Math.min(1, t));
+  let a = stops[0], b = stops[stops.length-1];
+  for(let i=0;i<stops.length-1;i++){
+    if(t >= stops[i][0] && t <= stops[i+1][0]){ a = stops[i]; b = stops[i+1]; break; }
+  }
+  const span = (b[0]-a[0]) || 1;
+  const f = (t - a[0]) / span;
+  const rgb = [0,1,2].map(k => Math.round(a[1][k] + (b[1][k]-a[1][k])*f));
+  return rgb;
+}
+
+function rgbToHex(rgb){
+  return "#" + rgb.map(v => v.toString(16).padStart(2,"0")).join("");
+}
+function darken(rgb, factor){
+  return rgb.map(v => Math.round(v*factor));
+}
+
+function pt(p){ return p[0].toFixed(1)+","+p[1].toFixed(1); }
+
+const hexLayerStaticOther = document.getElementById("hexLayerStaticOther");
+const hexLayerDynamicOther = document.getElementById("hexLayerDynamicOther");
+
+// ---- static bedrock hexes (no station data): drawn once, hollow outline, never updated ----
+// Manhattan gets a brighter, thicker outline; the other boroughs recede into a dim grid.
+const BEDROCK = [0x22,0x33,0x3B];
+const BEDROCK_MN = [0x2C,0x41,0x4B];
+for(const c of DATA.cells){
+  if(c.h) continue;
+  const base = [0,1,2,3,4,5].map(i => hexVertex(c.x, c.y, R, i));
+  const cap = document.createElementNS(svgNS, "path");
+  cap.setAttribute("class","hex-cap");
+  cap.setAttribute("d", "M"+base.map(p=>pt(p)).join("L")+"Z");
+  cap.setAttribute("fill", "none");
+  cap.setAttribute("stroke", rgbToHex(c.mn ? BEDROCK_MN : BEDROCK));
+  cap.setAttribute("stroke-width", c.mn ? "1.3" : "1");
+  (c.mn ? hexLayerStatic : hexLayerStaticOther).appendChild(cap);
+}
+
+// ---- dynamic data hexes: rebuilt every frame ----
+// Manhattan hexes render at full height/glow; every other borough is scaled
+// down and desaturated so Manhattan reads as the hero of the map.
+function buildDynamicCell(c){
+  const g = document.createElementNS(svgNS, "g");
+  const wallRight = document.createElementNS(svgNS, "path");
+  const wallBottom = document.createElementNS(svgNS, "path");
+  const wallLeft = document.createElementNS(svgNS, "path");
+  const cap = document.createElementNS(svgNS, "path");
+  wallRight.setAttribute("class","hex-wall");
+  wallBottom.setAttribute("class","hex-wall");
+  wallLeft.setAttribute("class","hex-wall");
+  cap.setAttribute("class","hex-cap");
+  g.appendChild(wallRight); g.appendChild(wallBottom); g.appendChild(wallLeft); g.appendChild(cap);
+  const base = [0,1,2,3,4,5].map(i => hexVertex(c.x, c.y, R, i));
+  return {...c, base, wallRight, wallBottom, wallLeft, cap, g};
+}
+const cells = DATA.cells.filter(c => c.h && c.mn).map(buildDynamicCell);
+const cellsOther = DATA.cells.filter(c => c.h && !c.mn).map(buildDynamicCell);
+cells.sort((a,b) => a.y - b.y);
+cellsOther.sort((a,b) => a.y - b.y);
+for(const c of cells) hexLayerDynamic.appendChild(c.g);
+for(const c of cellsOther) hexLayerDynamicOther.appendChild(c.g);
+
+for(const lab of DATA.labels){
+  if(lab.lx !== undefined){
+    const line = document.createElementNS(svgNS, "line");
+    line.setAttribute("class","label-leader");
+    line.setAttribute("x1", lab.x); line.setAttribute("y1", lab.y);
+    line.setAttribute("x2", lab.lx); line.setAttribute("y2", lab.ly);
+    labelLayer.appendChild(line);
+    const dot = document.createElementNS(svgNS, "circle");
+    dot.setAttribute("class","label-dot");
+    dot.setAttribute("cx", lab.lx); dot.setAttribute("cy", lab.ly); dot.setAttribute("r", 2.5);
+    labelLayer.appendChild(dot);
+  }
+  const t = document.createElementNS(svgNS, "text");
+  t.setAttribute("class","region-label");
+  t.setAttribute("x", lab.x);
+  t.setAttribute("y", lab.y);
+  t.setAttribute("text-anchor","middle");
+  t.textContent = lab.t;
+  labelLayer.appendChild(t);
+}
+
+const OTHER_GRAY = [0x3E,0x50,0x7A];
+function renderCell(c, value, heightScale, desat){
+  heightScale = heightScale === undefined ? 1 : heightScale;
+  desat = desat || 0;
+  const t = scaleT(value);
+  const height = t * MAXH * heightScale;
+  let rgb = hexColorForT(t);
+  if(desat > 0){
+    rgb = rgb.map((v,i) => Math.round(v*(1-desat) + OTHER_GRAY[i]*desat));
+  }
+  const base = c.base;
+  const cap = base.map(([x,y]) => [x, y-height]);
+  c.cap.setAttribute("d", "M"+base.map((_,i)=>pt(cap[i])).join("L")+"Z");
+  c.cap.setAttribute("fill", rgbToHex(rgb));
+  c.cap.setAttribute("stroke", rgbToHex(darken(rgb, 0.7)));
+  c.cap.setAttribute("stroke-width", 0.8);
+
+  function wallD(i0,i1){
+    return "M"+pt(base[i0])+"L"+pt(base[i1])+"L"+pt(cap[i1])+"L"+pt(cap[i0])+"Z";
+  }
+  c.wallRight.setAttribute("d", wallD(0,1));
+  c.wallRight.setAttribute("fill", rgbToHex(darken(rgb, 0.80)));
+  c.wallBottom.setAttribute("d", wallD(1,2));
+  c.wallBottom.setAttribute("fill", rgbToHex(darken(rgb, 0.62)));
+  c.wallLeft.setAttribute("d", wallD(2,3));
+  c.wallLeft.setAttribute("fill", rgbToHex(darken(rgb, 0.46)));
+}
+
+function lerp(a,b,f){ return a+(b-a)*f; }
+
+const N = DATA.months.length;
+const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONTH_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function valueAt(c, monthFloat){
+  const m0 = Math.floor(monthFloat);
+  const m1 = Math.min(m0+1, N-1);
+  return lerp(c.h[m0], c.h[m1], monthFloat - m0);
+}
+function formatMonth(i){
+  const [y, m] = DATA.months[i].split("-").map(Number);
+  return MONTH_NAMES[m-1] + " " + y;
+}
+// Share of the same calendar month in 2019 (index i % 12 is that month in 2019).
+function vs2019(i){
+  if(i < 12) return "Baseline year";
+  const m = Number(DATA.months[i].slice(5));
+  return Math.round(100 * DATA.total[i] / DATA.total[i % 12]) + "% of " + MONTH_FULL[m-1] + " 2019";
+}
+
+let currentMonth = 0.0;
+let playing = true;
+let lastT = null;
+const MONTHS_PER_SEC = 2.4;
+
+const scrubber = document.getElementById("scrubber");
+scrubber.max = (N-1)*100;
+const playBtn = document.getElementById("playBtn");
+const clockLabel = document.getElementById("clockLabel");
+const periodLabel = document.getElementById("periodLabel");
+const hourVal = document.getElementById("hourVal");
+
+function fmtNum(n){ return Math.round(n).toLocaleString("en-US"); }
+
+function updateUI(){
+  const i = Math.floor(currentMonth);
+  clockLabel.textContent = formatMonth(i);
+  periodLabel.textContent = vs2019(i);
+  hourVal.textContent = fmtNum(DATA.total[i]);
+  scrubber.value = Math.round(currentMonth*100);
+}
+
+let equalMode = false;
+function renderFrame(){
+  for(const c of cells){
+    renderCell(c, valueAt(c, currentMonth));
+  }
+  for(const c of cellsOther){
+    renderCell(c, valueAt(c, currentMonth), equalMode ? 1 : 0.42, equalMode ? 0 : 0.6);
+  }
+  updateUI();
+}
+
+function setEqualMode(on){
+  equalMode = on;
+  svgEl.classList.toggle("equal-mode", on);
+  document.querySelectorAll("#hexLayerStaticOther .hex-cap").forEach(cap => {
+    cap.setAttribute("stroke", rgbToHex(on ? BEDROCK_MN : BEDROCK));
+    cap.setAttribute("stroke-width", on ? "1.3" : "1");
+  });
+  renderFrame();
+}
+
+function tick(t){
+  if(playing){
+    if(lastT !== null){
+      const dt = (t-lastT)/1000;
+      currentMonth = (currentMonth + dt*MONTHS_PER_SEC) % (N-1);
+    }
+    lastT = t;
+    renderFrame();
+  } else {
+    lastT = null;
+  }
+  requestAnimationFrame(tick);
+}
+
+playBtn.addEventListener("click", () => {
+  playing = !playing;
+  playBtn.textContent = playing ? "Pause" : "Play";
+});
+
+scrubber.addEventListener("input", () => {
+  playing = false;
+  playBtn.textContent = "Play";
+  currentMonth = Number(scrubber.value)/100;
+  renderFrame();
+});
+
+requestAnimationFrame(tick);
+
+// ---- pan & zoom ----
+const svgEl = document.getElementById("mapSvg");
+const BASE_VB = DATA.vb;
+let vb = { x: BASE_VB[0], y: BASE_VB[1], w: BASE_VB[2], h: BASE_VB[3] };
+const MIN_W = BASE_VB[2] * 0.05;
+const MAX_W = BASE_VB[2] * 1.7;
+
+function applyVB(){
+  svgEl.setAttribute("viewBox", vb.x+" "+vb.y+" "+vb.w+" "+vb.h);
+}
+function clampPan(){
+  const marginX = vb.w * 0.9;
+  const marginY = vb.h * 0.9;
+  const minX = BASE_VB[0] - marginX;
+  const maxX = BASE_VB[0] + BASE_VB[2] - vb.w + marginX;
+  const minY = BASE_VB[1] - marginY;
+  const maxY = BASE_VB[1] + BASE_VB[3] - vb.h + marginY;
+  vb.x = Math.min(maxX, Math.max(minX, vb.x));
+  vb.y = Math.min(maxY, Math.max(minY, vb.y));
+}
+function zoomAt(mx, my, factor){
+  const svgX = vb.x + mx*vb.w;
+  const svgY = vb.y + my*vb.h;
+  const newW = Math.min(MAX_W, Math.max(MIN_W, vb.w*factor));
+  const scaleActual = newW / vb.w;
+  const newH = vb.h * scaleActual;
+  vb.x = svgX - mx*newW;
+  vb.y = svgY - my*newH;
+  vb.w = newW; vb.h = newH;
+  clampPan();
+  applyVB();
+}
+function zoomByCenter(factor){
+  const cx = vb.x + vb.w/2, cy = vb.y + vb.h/2;
+  const newW = Math.min(MAX_W, Math.max(MIN_W, vb.w*factor));
+  const scaleActual = newW / vb.w;
+  const newH = vb.h * scaleActual;
+  vb.x = cx - newW/2; vb.y = cy - newH/2;
+  vb.w = newW; vb.h = newH;
+  clampPan();
+  applyVB();
+}
+
+svgEl.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const rect = svgEl.getBoundingClientRect();
+  const mx = (e.clientX-rect.left)/rect.width;
+  const my = (e.clientY-rect.top)/rect.height;
+  zoomAt(mx, my, e.deltaY < 0 ? 0.88 : 1/0.88);
+}, { passive:false });
+
+let dragging = false, dragStart = null, vbStart = null;
+svgEl.addEventListener("pointerdown", (e) => {
+  if(e.button !== 0 || e.shiftKey) return;
+  dragging = true;
+  svgEl.classList.add("dragging");
+  dragStart = { x:e.clientX, y:e.clientY };
+  vbStart = { ...vb };
+  svgEl.setPointerCapture(e.pointerId);
+});
+svgEl.addEventListener("pointermove", (e) => {
+  if(!dragging) return;
+  const rect = svgEl.getBoundingClientRect();
+  const dx = (e.clientX-dragStart.x)/rect.width * vbStart.w;
+  const dy = (e.clientY-dragStart.y)/rect.height * vbStart.h;
+  vb.x = vbStart.x - dx;
+  vb.y = vbStart.y - dy;
+  clampPan();
+  applyVB();
+});
+function endDrag(){ dragging = false; svgEl.classList.remove("dragging"); }
+svgEl.addEventListener("pointerup", endDrag);
+svgEl.addEventListener("pointerleave", endDrag);
+
+document.getElementById("zoomInBtn").addEventListener("click", () => zoomByCenter(0.75));
+document.getElementById("zoomOutBtn").addEventListener("click", () => zoomByCenter(1/0.75));
+document.getElementById("zoomResetBtn").addEventListener("click", () => {
+  vb = { x: BASE_VB[0], y: BASE_VB[1], w: BASE_VB[2], h: BASE_VB[3] };
+  applyVB();
+  pitch = 44; yaw = 0; tiltIdx = 0;
+  applyTilt();
+});
+
+// ---- free-form camera: right-drag or shift-drag to orbit pitch/yaw ----
+const mapTilt = document.getElementById("mapTilt");
+const mapFrame = document.getElementById("mapFrame");
+let pitch = 44, yaw = 0;
+const BASE_TILT_SCALE = 1;
+function applyTilt(){
+  mapTilt.style.transform = `rotateX(${pitch}deg) rotateY(${yaw}deg) scale(${BASE_TILT_SCALE})`;
+}
+mapFrame.addEventListener("contextmenu", (e) => e.preventDefault());
+
+
+let orbiting = false, orbitStart = null, tiltStart = null;
+svgEl.addEventListener("pointerdown", (e) => {
+  if(e.button !== 2 && !(e.button === 0 && e.shiftKey)) return;
+  e.preventDefault();
+  orbiting = true;
+  mapTilt.classList.add("no-transition");
+  svgEl.classList.add("orbiting");
+  orbitStart = { x:e.clientX, y:e.clientY };
+  tiltStart = { pitch, yaw };
+  svgEl.setPointerCapture(e.pointerId);
+});
+svgEl.addEventListener("pointermove", (e) => {
+  if(!orbiting) return;
+  const dx = e.clientX - orbitStart.x;
+  const dy = e.clientY - orbitStart.y;
+  yaw = Math.max(-85, Math.min(85, tiltStart.yaw + dx*0.25));
+  pitch = Math.max(0, Math.min(60, tiltStart.pitch - dy*0.25));
+  applyTilt();
+});
+function endOrbit(){
+  orbiting = false;
+  svgEl.classList.remove("orbiting");
+  mapTilt.classList.remove("no-transition");
+}
+svgEl.addEventListener("pointerup", endOrbit);
+svgEl.addEventListener("pointerleave", endOrbit);
+
+// Tilt cycles angled, skyline, top-down.
+const TILTS = [44, 55, 2];
+let tiltIdx = 0;
+document.getElementById("tiltBtn").addEventListener("click", () => {
+  tiltIdx = (tiltIdx + 1) % TILTS.length;
+  pitch = TILTS[tiltIdx]; yaw = 0;
+  applyTilt();
+});
+
+setEqualMode(true);
+</script>
+</html>
