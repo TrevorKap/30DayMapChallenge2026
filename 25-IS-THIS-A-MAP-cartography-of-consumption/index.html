@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Cartography of Consumption</title>
+<meta name="description" content="Thirteen kinds of US retail spending, 2010 to 2026, drawn as terrain. Slide from contour map to line graph and decide which one it is.">
+<style>
+:root{--paper:#f4f5f2;--ink:#14303a;--rust:#b4472b;--mute:#5d7076}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.card{position:fixed;left:16px;top:16px;width:min(372px,calc(100vw - 32px));background:var(--paper);border:1px solid var(--ink);padding:14px 16px 12px}
+h1{margin:0 0 2px;font:400 25px/1.1 Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+.q{margin:0 0 8px;font:italic 14px/1.3 Georgia,serif;color:var(--rust)}
+.card p{margin:0 0 10px;color:var(--ink)}
+.ends{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:2px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-6px;background:var(--rust);border:1px solid var(--ink);border-radius:0}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--rust);border:1px solid var(--ink);border-radius:0}
+input[type=range]:focus-visible{outline:2px solid var(--rust);outline-offset:2px}
+#cap{margin:4px 0 0;min-height:2.9em;color:var(--mute)}
+.seg{display:flex;border:1px solid var(--ink);margin-bottom:10px}
+.seg button{flex:1;font:inherit;padding:5px 0;background:transparent;color:var(--ink);border:0;cursor:pointer}
+.seg button+button{border-left:1px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.seg button:focus-visible{outline:2px solid var(--rust);outline-offset:-3px}
+.legend{position:fixed;left:16px;bottom:14px;width:min(380px,calc(100vw - 32px))}
+.legend b{display:block;font-weight:600;margin-bottom:4px}
+#ramp{height:8px;border:1px solid var(--ink)}
+.ticks{display:flex;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums;color:var(--mute)}
+.src{position:fixed;right:16px;bottom:14px;max-width:min(330px,calc(100vw - 340px));font-size:11px;color:var(--mute);text-align:right}
+#tip{position:fixed;pointer-events:none;display:none;background:var(--paper);border:1px solid var(--ink);padding:5px 8px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tip b{font-weight:600}
+#vcap,#vfade{display:none}
+.video .card,.video .src{display:none}
+.video #vcap{display:block;position:fixed;left:32px;top:28px;max-width:520px;pointer-events:none}
+.video #vcap h2{margin:0 0 6px;font:400 38px/1.05 Georgia,serif;letter-spacing:-.01em}
+.video #vcap p{margin:0;font-size:17px;line-height:1.4;color:var(--ink)}
+.video #vfade{display:block;position:fixed;inset:0;background:var(--paper);opacity:0;pointer-events:none}
+@media (max-width:760px){.src{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Terrain map of US monthly retail sales by kind of business, 2010 to 2026, with a slider that tilts it into a ridgeline graph"></canvas>
+<section class="card">
+  <h1>The Cartography of Consumption</h1>
+  <p>Thirteen kinds of US retail, 2010 to 2026. Elevation is monthly sales in $bn; sea level is $0. Rows are categories, not places, so the ground between rows is interpolated.</p>
+  <div class="seg"><button data-m="plan" aria-pressed="true">Plan view</button><button data-m="iso" aria-pressed="false">Isometric 3D</button></div>
+  <div id="ctl"><div class="ends"><span>Contour map</span><span>Line graph</span></div>
+  <input id="s" type="range" min="0" max="100" value="0" aria-label="Tilt from contour map to line graph"></div>
+  <p id="cap" aria-live="polite"></p>
+</section>
+<div class="legend"><b id="lt">Monthly sales, $bn</b><div id="ramp"></div><div class="ticks"><span>0</span><span>50</span><span>100</span><span>150</span></div></div>
+<div class="src">Data: US Census Bureau, Monthly Retail Trade, not seasonally adjusted, via FRED. Rows ordered by total sales.</div>
+<div id="tip"></div>
+<div id="vcap"></div><div id="vfade"></div>
+<script src="data.js"></script>
+<script>
+const SHORT={"Sporting goods, hobby, books":"Sporting goods","Electronics & appliances":"Electronics","Furniture":"Furniture","Miscellaneous":"Miscellaneous","Clothing":"Clothing","Health & personal care":"Health & personal care","Building materials":"Building materials","Gasoline stations":"Gasoline","Restaurants & bars":"Restaurants & bars","General merchandise":"General merchandise","Nonstore retailers":"Nonstore retailers","Food & beverage stores":"Food & beverage stores","Motor vehicles & parts":"Motor vehicles"};
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const PAPER="#f4f5f2",INK="#14303a",RUST="#b4472b",MUTE="#5d7076";
+const M=DATA.months.length,R=DATA.cats.length;
+const rows=DATA.z.slice().reverse(),names=DATA.cats.slice().reverse().map(n=>SHORT[n]||n);
+const mlabel=i=>{const[y,m]=DATA.months[i].split("-");return MON[+m-1]+" "+y};
+
+// Catmull-Rom upsample of a 1D series
+const cr=(a,b,c,d,t)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
+function up(get,n,f){const o=new Float32Array((n-1)*f+1);for(let j=0;j<o.length;j++){const i=Math.min(n-2,j/f|0),t=j/f-i;o[j]=cr(get(Math.max(i-1,0)),get(i),get(i+1),get(Math.min(i+2,n-1)),t)}return o}
+const FX=4,FY=24,GW=(M-1)*FX+1,GH=(R-1)*FY+1;
+const xr=rows.map(r=>up(i=>r[i],M,FX));
+const G=new Float32Array(GW*GH);
+for(let x=0;x<GW;x++){const col=up(j=>xr[j][x],R,FY);for(let y=0;y<GH;y++)G[y*GW+x]=Math.max(0,col[y])}
+let maxE=0;for(const v of G)if(v>maxE)maxE=v;
+
+// summits: greedy on the real data grid
+const cand=[];rows.forEach((r,ri)=>r.forEach((v,mi)=>cand.push({v,ri,mi})));
+cand.sort((a,b)=>b.v-a.v);
+const peaks=[];for(const c of cand){if(peaks.length>=3)break;if(!peaks.some(p=>Math.abs(p.mi-c.mi)<40))peaks.push(c)}
+// trench: steepest year-on-year drop in total sales
+const tot=Array.from({length:M},(_,m)=>rows.reduce((s,r)=>s+r[m],0));
+let tm=12;for(let m=12;m<M;m++)if(tot[m]/tot[m-12]<tot[tm]/tot[tm-12])tm=m;
+const trenchPct=Math.round((tot[tm]/tot[tm-12]-1)*100);
+
+const ramp=[[0,[238,241,239]],[.2,[207,221,218]],[.45,[150,184,181]],[.7,[68,118,124]],[1,[18,48,58]]];
+function col(u){u=Math.min(1,Math.max(0,u));for(let i=1;i<ramp.length;i++)if(u<=ramp[i][0]){const[a,ca]=ramp[i-1],[b,cb]=ramp[i],t=(u-a)/(b-a);return ca.map((v,k)=>v+(cb[k]-v)*t)}return ramp[4][1]}
+document.getElementById("ramp").style.background="linear-gradient(90deg,"+ramp.map(([u,c])=>`rgb(${c}) ${u*100}%`).join(",")+")";
+
+const cv=document.getElementById("c"),ctx=cv.getContext("2d"),slider=document.getElementById("s"),tip=document.getElementById("tip");
+const plan=document.createElement("canvas");
+let W=0,H=0,dpr=1,P={};
+
+function layout(){
+  const lab=ctx.font="11px system-ui";let lw=0;for(const n of names)lw=Math.max(lw,ctx.measureText(n).width);
+  const narrow=W<760,cardB=document.querySelector(".card").getBoundingClientRect().bottom;
+  const x0=Math.ceil(lw)+30,x1=W-24;
+  let h=narrow?240:Math.min(480,Math.max(240,H*.46)),y0=narrow?cardB+.3*h+12:H-130-h;
+  if(narrow)h=Math.max(160,H-130-y0);
+  P={x0,y0,w:x1-x0,h,x1,ls:t=>t*.3*P.h/maxE};
+}
+
+function buildPlan(){
+  const pw=Math.round(P.w*dpr),ph=Math.round(P.h*dpr);
+  plan.width=cv.width;plan.height=cv.height;
+  const pc=plan.getContext("2d");pc.clearRect(0,0,plan.width,plan.height);
+  const cx=pw/(GW-1),cy=ph/(GH-1),K=.45*dpr,S=new Float32Array(GW*GH);
+  for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){
+    const dx=(G[j*GW+Math.min(GW-1,i+1)]-G[j*GW+Math.max(0,i-1)])/(2*cx),dy=(G[Math.min(GH-1,j+1)*GW+i]-G[Math.max(0,j-1)*GW+i])/(2*cy);
+    S[j*GW+i]=(.55*K*dx+.55*K*dy+.63)/Math.sqrt(1+K*K*(dx*dx+dy*dy))}
+  const img=pc.createImageData(pw,ph),d=img.data;
+  for(let py=0;py<ph;py++){const gy=py/(ph-1)*(GH-1),j=Math.min(GH-2,gy|0),fy=gy-j;
+    for(let px=0;px<pw;px++){const gx=px/(pw-1)*(GW-1),i=Math.min(GW-2,gx|0),fx=gx-i,k=j*GW+i;
+      const bl=A=>(A[k]*(1-fx)+A[k+1]*fx)*(1-fy)+(A[k+GW]*(1-fx)+A[k+GW+1]*fx)*fy;
+      const m=Math.min(1.3,Math.max(.55,1+1.1*(bl(S)-.63))),c=col(bl(G)/maxE),o=(py*pw+px)*4;
+      d[o]=Math.min(255,c[0]*m);d[o+1]=Math.min(255,c[1]*m);d[o+2]=Math.min(255,c[2]*m);d[o+3]=255}}
+  pc.putImageData(img,Math.round(P.x0*dpr),Math.round(P.y0*dpr));
+  pc.scale(dpr,dpr);
+  const X=g=>P.x0+g/(GW-1)*P.w,Y=g=>P.y0+g/(GH-1)*P.h;
+  const EDGE={1:"LT",2:"TR",3:"LR",4:"RB",5:"LTRB",6:"TB",7:"LB",8:"LB",9:"TB",10:"TRLB",11:"RB",12:"LR",13:"TR",14:"LT"};
+  const labels=[];
+  for(let L=10;L<maxE;L+=10){
+    const idx=L%50===0,got=[];pc.beginPath();
+    for(let j=0;j<GH-1;j++)for(let i=0;i<GW-1;i++){
+      const a=G[j*GW+i],b=G[j*GW+i+1],c=G[(j+1)*GW+i+1],e=G[(j+1)*GW+i];
+      const cs=(a>=L)|(b>=L)<<1|(c>=L)<<2|(e>=L)<<3;if(cs===0||cs===15)continue;
+      const pt={T:[i+(L-a)/(b-a),j],R:[i+1,j+(L-b)/(c-b)],B:[i+(L-e)/(c-e),j+1],L:[i,j+(L-a)/(e-a)]},s=EDGE[cs];
+      for(let q=0;q<s.length;q+=2){const p=pt[s[q]],r=pt[s[q+1]];pc.moveTo(X(p[0]),Y(p[1]));pc.lineTo(X(r[0]),Y(r[1]));
+        if(idx){const mx=X((p[0]+r[0])/2),my=Y((p[1]+r[1])/2);
+          if(mx>P.x0+24&&mx<P.x1-24&&my>P.y0+10&&my<P.y0+P.h-10&&!got.some(g=>Math.hypot(g[0]-mx,g[1]-my)<230)){got.push([mx,my]);labels.push([mx,my,L])}}}}
+    pc.strokeStyle=idx?RUST:"rgba(12,32,40,.32)";pc.lineWidth=idx?1.2:.6;pc.stroke()}
+  pc.font="600 10.5px system-ui";pc.textAlign="center";pc.textBaseline="middle";pc.lineJoin="round";
+  for(const[x,y,L]of labels){pc.strokeStyle="rgba(244,245,242,.85)";pc.lineWidth=3.5;pc.strokeText(L,x,y);pc.fillStyle=RUST;pc.fillText(L,x,y)}
+}
+
+function halo(c,txt,x,y){c.strokeStyle="rgba(244,245,242,.9)";c.lineWidth=3.5;c.lineJoin="round";c.strokeText(txt,x,y);c.fillText(txt,x,y)}
+
+let mode="plan";const isoCv=document.createElement("canvas");
+let IG=1,YAW=28;
+function buildIso(){
+  isoCv.width=cv.width;isoCv.height=cv.height;const c=isoCv.getContext("2d");c.scale(dpr,dpr);
+  const SX=2,SY=6,nx=(GW-1)/SX,ny=(GH-1)/SY,Lx=1,Ly=.55,Hh=.2,T=YAW*Math.PI/180,sp=Math.sin(.8),cp=Math.cos(.8);
+  const pr=(X,Y,z,t=T)=>{const a=X*Math.cos(t)+Y*Math.sin(t),b=-X*Math.sin(t)+Y*Math.cos(t);return[a,b*sp-z*cp]};
+  const pts=[20,36].flatMap(d=>[[0,0],[Lx,0],[0,Ly],[Lx,Ly]].flatMap(([X,Y])=>[pr(X,Y,0,d*Math.PI/180),pr(X,Y,Hh,d*Math.PI/180)]));
+  const bx0=Math.min(...pts.map(p=>p[0])),bx1=Math.max(...pts.map(p=>p[0])),by0=Math.min(...pts.map(p=>p[1])),by1=Math.max(...pts.map(p=>p[1]));
+  const ax=150,ay=24,aw=W-ax-24,ah=H-ay-120,sc=Math.min(aw/(bx1-bx0),ah/(by1-by0));
+  const ox=ax+(aw-(bx1-bx0)*sc)/2-bx0*sc,oy=ay+(ah-(by1-by0)*sc)/2-by0*sc;
+  const Z=(i,j)=>G[j*SY*GW+i*SX]/maxE*Hh*IG,V=(X,Y,z)=>{const p=pr(X,Y,z);return[ox+p[0]*sc,oy+p[1]*sc]};
+  const qs=[];
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const z00=Z(i,j),z10=Z(i+1,j),z01=Z(i,j+1),z11=Z(i+1,j+1),zm=(z00+z10+z01+z11)/4;
+    const dx=((z10+z11-z00-z01)/2)/(Lx/nx)*.15,dy=((z01+z11-z00-z10)/2)/(Ly/ny)*1.2;
+    const m=Math.min(1.3,Math.max(.6,1+1.1*((.55*dx+.55*dy+.63)/Math.sqrt(1+dx*dx+dy*dy)-.63))),cl=col(zm/(Hh*IG)).map(v=>Math.min(255,v*m));
+    qs.push({j,i,b:-(i+.5)/nx*Lx*Math.sin(T)+(j+.5)/ny*Ly*Math.cos(T),c:`rgb(${cl.map(Math.round)})`})}
+  qs.sort((p,q)=>p.b-q.b);
+  const X=i=>i/nx*Lx,Y=j=>j/ny*Ly;
+  for(const{i,j,c:f}of qs){c.beginPath();
+    for(const[a,b]of[[i,j],[i+1,j],[i+1,j+1],[i,j+1]]){const p=V(X(a),Y(b),Z(a,b));c.lineTo(p[0],p[1])}
+    c.closePath();c.fillStyle=c.strokeStyle=f;c.lineWidth=.7;c.fill();c.stroke()}
+  // walls: front (nearest row) and left (2010) faces
+  const wall=(n,get,f)=>{c.beginPath();for(let k=0;k<=n;k++){const p=get(k,true);k?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])}
+    for(let k=n;k>=0;k--){const p=get(k,false);c.lineTo(p[0],p[1])}c.closePath();c.fillStyle=f;c.fill()};
+  wall(nx,(k,t)=>V(X(k),Ly,t?Z(k,ny):0),"#23434d");
+  wall(ny,(k,t)=>V(0,Y(k),t?Z(0,k):0),"#3d646d");
+  c.font="11px system-ui";c.textBaseline="middle";c.textAlign="right";c.fillStyle=INK;
+  for(let r=0;r<R;r++){const p=V(0,Ly*r/(R-1),0);c.fillText(names[r],p[0]-10,p[1]);c.fillRect(p[0]-6,p[1],6,1)}
+  c.textAlign="center";c.textBaseline="top";c.fillStyle=MUTE;
+  DATA.months.forEach((m,k)=>{if(m.slice(5,7)==="01"&&+m.slice(2,4)%2===0){const p=V(k/(M-1)*Lx,Ly,0);c.fillRect(p[0],p[1],1,5);c.fillText(m.slice(0,4),p[0],p[1]+8)}});
+  const tp=V(tm/(M-1)*Lx,Ly,0);c.fillStyle=INK;c.textAlign="left";const tl=`${mlabel(tm)}: steepest year-on-year drop, ${trenchPct}% in total`;c.fillText(tl,Math.min(W-24-c.measureText(tl).width,tp[0]-4),tp[1]+30);
+  c.fillStyle=RUST;c.fillRect(tp[0]-1,tp[1]-6,3,6);
+  c.font="600 11px system-ui";c.textBaseline="middle";c.fillStyle=INK;
+  for(const p of peaks){const q=V(p.mi/(M-1)*Lx,Ly*p.ri/(R-1),p.v/maxE*Hh*IG);
+    c.fillStyle=PAPER;c.strokeStyle=INK;c.lineWidth=1.2;c.beginPath();c.arc(q[0],q[1],3.5,0,7);c.fill();c.stroke();
+    c.fillStyle=INK;c.textAlign="left";halo(c,`${mlabel(p.mi)} · $${Math.round(p.v)}bn`,q[0]+8,q[1]-9)}
+}
+const VID={reveal:1,dec:0,tr:0};
+let hover=null;
+function draw(){
+  if(mode==="iso"){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);ctx.drawImage(isoCv,0,0,W,H);document.getElementById("cap").textContent="Isometric view of the same grid. Each ridge across the front is one category over time.";document.getElementById("lt").textContent="Height and color: sales, $bn a month";document.querySelectorAll("#ramp,.ticks").forEach(e=>e.style.visibility="visible");return}
+  const t=+slider.value/100,ls=P.ls(t),{x0,y0,w,h,x1}=P;
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  ctx.save();ctx.beginPath();ctx.rect(0,0,x0+w*VID.reveal+1,H);ctx.clip();ctx.globalAlpha=Math.pow(1-t,1.3);ctx.drawImage(plan,0,0,W,H);ctx.restore();
+  const yr=i=>y0+h*i/(R-1),xm=m=>x0+w*m/(M-1);
+  // ridgelines
+  if(t>0){for(let i=0;i<R;i++){const yb=yr(i);ctx.beginPath();
+      for(let k=0;k<GW;k++){const x=x0+w*k/(GW-1),y=yb-ls*G[i*FY*GW+k];k?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+      ctx.lineTo(x1,yb);ctx.lineTo(x0,yb);ctx.closePath();
+      ctx.fillStyle=`rgba(244,245,242,${Math.min(1,Math.max(0,(t-.15)/.5))})`;ctx.fill();
+      ctx.strokeStyle=`rgba(20,48,58,${Math.min(1,t*2.2)})`;ctx.lineWidth=1.1;ctx.lineJoin="round";ctx.stroke()}}
+  if(VID.dec>0){ctx.fillStyle=`rgba(180,71,43,${.28*VID.dec})`;DATA.months.forEach((m,i)=>{if(m.slice(5,7)==="12")ctx.fillRect(xm(i)-w/(M-1)*.6,y0,w/(M-1)*1.2,h)})}
+  if(VID.tr>0){ctx.fillStyle=`rgba(180,71,43,${.3*VID.tr})`;ctx.fillRect(xm(tm)-w/(M-1)*1.5,y0,w/(M-1)*3,h)}
+  // frame, row labels, year axis
+  ctx.strokeStyle=INK;ctx.lineWidth=1;ctx.strokeRect(x0+.5,y0+.5,w,h);
+  ctx.font="11px system-ui";ctx.textBaseline="middle";ctx.textAlign="right";ctx.fillStyle=INK;
+  for(let i=0;i<R;i++){ctx.fillText(names[i],x0-12,yr(i));ctx.fillRect(x0-6,yr(i),6,1)}
+  ctx.textAlign="center";ctx.fillStyle=MUTE;ctx.textBaseline="top";
+  DATA.months.forEach((m,i)=>{if(m.slice(5,7)==="01"){ctx.fillRect(xm(i),y0+h,1,5);if(+m.slice(2,4)%2===0)ctx.fillText(m.slice(0,4),xm(i),y0+h+9)}});
+  // lockdown trench
+  ctx.save();ctx.setLineDash([3,3]);ctx.strokeStyle=MUTE;ctx.beginPath();ctx.moveTo(xm(tm)+.5,y0);ctx.lineTo(xm(tm)+.5,y0+h+5);ctx.stroke();ctx.restore();
+  ctx.font="11px system-ui";ctx.fillStyle=INK;ctx.textBaseline="top";
+  const tl=`${mlabel(tm)}: steepest year-on-year drop, ${trenchPct}% in total`,tw=ctx.measureText(tl).width,tx=Math.min(W-16-tw/2,Math.max(x0+tw/2,xm(tm)));
+  ctx.textAlign="center";ctx.fillText(tl,tx,y0+h+27);
+  // summits
+  ctx.font="600 11px system-ui";ctx.textBaseline="middle";
+  for(const p of peaks){const x=xm(p.mi),y=yr(p.ri)-ls*p.v;
+    ctx.fillStyle=PAPER;ctx.strokeStyle=INK;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.fill();ctx.stroke();
+    ctx.fillStyle=INK;ctx.textAlign=x>x1-130?"right":"left";halo(ctx,`${mlabel(p.mi)} · $${Math.round(p.v)}bn`,x+(x>x1-130?-8:8),y-9)}
+  // hover crosshair
+  if(hover){const x=xm(hover.mi),y=yr(hover.ri)-ls*rows[hover.ri][hover.mi];
+    ctx.strokeStyle=PAPER;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-7,y);ctx.lineTo(x+7,y);ctx.moveTo(x,y-7);ctx.lineTo(x,y+7);ctx.stroke();
+    ctx.strokeStyle=RUST;ctx.lineWidth=1.5;ctx.stroke()}
+  document.getElementById("cap").textContent=t<.15?"A contour map. Each line joins months and categories with the same sales.":t>.85?"":"Tilting. The same 2,600 numbers either way.";
+  document.querySelectorAll("#ramp,.ticks").forEach(e=>e.style.visibility=t>.5?"hidden":"visible");document.getElementById("lt").textContent=t>.5?"Line height: sales, $bn a month":"Sales, $bn a month. Contours every 10, red every 50";
+}
+
+if(location.search.includes("video"))document.body.classList.add("video");
+const vcap=document.getElementById("vcap"),vfade=document.getElementById("vfade");
+const CAPS=[[.3,3.9,"<h2>The Cartography of Consumption</h2><p>US retail sales, 13 kinds of business, 2010 to 2026. Elevation is dollars a month.</p>"],
+ [4.3,7.9,"<h2>A ridge every December</h2><p>The holiday season is the top month in all 16 years from 2010 to 2025.</p>"],
+ [8.3,12.1,"<h2>April 2020</h2><p>COVID. Total sales fall 19% in a year, against 7% in the next worst month.</p>"],
+ [12.6,17.6,"<h2>Tilt it</h2><p>The same 2,600 numbers become a stack of line charts.</p>"],
+ [19.2,24.2,"<h2>Raise the ground</h2><p>Each ridge across the front is one category over time.</p>"],
+ [24.8,30,"<h2>Day 25: Is this a map?</h2><p>#30DayMapChallenge. Data: US Census Bureau Monthly Retail Trade via FRED.</p>"]];
+window.frame=sec=>{
+  const ease=u=>u<0?0:u>1?1:u*u*(3-2*u),seg=(a,b)=>ease((sec-a)/(b-a));
+  VID.reveal=seg(.4,3.6);VID.dec=seg(4.3,5)*(1-seg(7.6,8.2));VID.tr=seg(8.3,9)*(1-seg(11.7,12.3));
+  const wasIso=mode==="iso";mode=sec<18.7?"plan":"iso";slider.value=seg(12.6,17)*100;
+  if(mode==="iso"){IG=Math.max(.001,seg(19,23));YAW=20+16*seg(19,30);buildIso()}
+  vfade.style.opacity=sec<18.7?seg(18,18.7):1-seg(18.7,19.4);
+  const c=CAPS.find(c=>sec>=c[0]&&sec<=c[1]);
+  if(c){vcap.innerHTML=c[2];vcap.style.opacity=Math.min(1,(sec-c[0])/.4,(c[1]-sec)/.4)}else vcap.style.opacity=0;
+  draw()};
+function resize(){
+  W=innerWidth;H=innerHeight;if(!W||!H)return;dpr=Math.min(2,devicePixelRatio||1);
+  cv.width=W*dpr;cv.height=H*dpr;layout();buildPlan();buildIso();draw()}
+new ResizeObserver(()=>requestAnimationFrame(resize)).observe(document.body);
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll(".seg button").forEach(o=>o.setAttribute("aria-pressed",o===b));document.getElementById("ctl").hidden=mode==="iso";hide();resize()});
+slider.addEventListener("input",()=>{draw();hide()});
+
+function hide(){hover=null;tip.style.display="none"}
+cv.addEventListener("pointermove",e=>{
+  if(mode==="iso")return;
+  const t=+slider.value/100,ls=P.ls(t),mx=e.clientX,my=e.clientY,{x0,y0,w,h}=P;
+  if(mx<x0||mx>x0+w||my<y0-ls*maxE||my>y0+h+8){if(hover){hide();draw()}return}
+  const mi=Math.round((mx-x0)/w*(M-1));let ri;
+  if(t<.5)ri=Math.min(R-1,Math.max(0,Math.round((my-y0)/h*(R-1))));
+  else{let best=1e9;rows.forEach((r,i)=>{const d=Math.abs(my-(y0+h*i/(R-1)-ls*r[mi]));if(d<best){best=d;ri=i}})}
+  hover={mi,ri};const v=rows[ri][mi],yo=mi>=12?` · ${v/rows[ri][mi-12]>=1?"+":"−"}${Math.abs(Math.round((v/rows[ri][mi-12]-1)*100))}% vs ${mlabel(mi-12)}`:"";
+  tip.innerHTML=`<b>${names[ri]}</b><br>${mlabel(mi)} · $${v.toFixed(1)}bn${yo}`;tip.style.display="block";
+  const r=tip.getBoundingClientRect();tip.style.left=Math.min(innerWidth-r.width-8,mx+14)+"px";tip.style.top=(my>innerHeight-90?my-r.height-12:my+14)+"px";draw()});
+cv.addEventListener("pointerleave",()=>{hide();draw()});
+</script>
+</body>
+</html>
