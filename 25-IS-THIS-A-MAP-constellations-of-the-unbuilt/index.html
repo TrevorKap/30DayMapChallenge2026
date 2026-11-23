@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Constellations of the Unbuilt</title>
+<meta name="description" content="New York's cancelled expressways and unbuilt subways, re-plotted as a star chart. Latitude becomes declination, longitude becomes right ascension.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root{
+  --ink:#04030d; --line:#a9b8ff; --star:#fff6e2; --warm:#ffd49a;
+  --text:#d9ddf5; --mute:#8a90b8; --rule:rgba(169,184,255,.28);
+  --serif:'Cormorant Garamond',Georgia,serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;color:var(--text);font-family:var(--serif)}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block}
+.fig{transition:opacity .25s}
+#sky.pick .fig:not(.on){opacity:.18}
+.fig .path{fill:none;stroke:var(--line);stroke-width:1.1;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.4s .3s ease-out forwards}
+.fig.on .path{stroke:var(--warm);stroke-width:1.5}
+.fig .halo{fill:none;stroke:var(--line);stroke-width:5;opacity:.5;filter:url(#blur);stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.4s .3s ease-out forwards}
+.fig.on .halo{stroke:var(--warm)}
+.fig .hit{fill:none;stroke:transparent;stroke-width:20;cursor:pointer;pointer-events:stroke}
+.fig .lbl{font:italic 500 17px var(--serif);fill:var(--text);paint-order:stroke;stroke:var(--ink);stroke-width:4px;opacity:0;animation:fade 1.5s 2.2s forwards;pointer-events:none}
+.fig.on .lbl{fill:var(--warm)}
+.core{fill:var(--star);animation:tw 4s ease-in-out infinite}
+.fig.on .core{fill:#fff}
+.grain{pointer-events:none}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{to{opacity:1}}
+@keyframes tw{50%{opacity:.62}}
+.video .card,.video .when{display:none}
+.video .fig,.video .fig .path,.video .fig .halo{transition:none;animation:none}
+.video .fig .lbl,.video .core{animation:none}
+.video .fig .lbl{opacity:0}
+.video .fig .lbl{font-size:22px}
+.video .tick{font-size:14px}
+.video .plbl{font-size:20px}
+#vshade,#vcap,#vfade{display:none;pointer-events:none}
+.video #vshade{display:block;position:fixed;left:0;bottom:0;width:1100px;height:560px;background:radial-gradient(ellipse at 0 100%,rgba(4,3,13,.92),rgba(4,3,13,0) 70%)}
+.video #vcap{display:block;position:fixed;left:72px;bottom:64px;width:940px}
+#vcap p{max-width:680px}
+#vcap b{display:block;font:400 14px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--warm);margin-bottom:12px}
+#vcap h2{margin:0 0 12px;font:600 58px/1.04 var(--serif)}
+#vcap p{margin:0;font:400 25px/1.35 var(--serif);color:var(--text)}
+.video #vfade{display:block;position:fixed;inset:0;background:var(--ink);opacity:1}
+#sky{transform-origin:50% 50%}
+@media (prefers-reduced-motion:reduce){.fig .path,.fig .halo{animation:none;stroke-dashoffset:0}.fig .lbl{animation:none;opacity:1}.core{animation:none}}
+.tick{font:400 11px var(--mono);fill:var(--mute);letter-spacing:.06em}
+.card{position:fixed;left:24px;top:24px;width:340px;max-height:calc(100vh - 48px);overflow:auto;background:rgba(6,5,20,.88);border:1px solid var(--rule);padding:22px 22px 18px}
+h1{font:600 30px/1.05 var(--serif);margin:0 0 4px;letter-spacing:.01em}
+.kick{font:400 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:0 0 14px}
+.card p{margin:0 0 12px;font-size:16px;line-height:1.35}
+.q{font-style:italic;color:var(--warm)}
+ul{list-style:none;margin:14px 0;padding:0;border-top:1px solid var(--rule)}
+li button{all:unset;box-sizing:border-box;display:block;width:100%;padding:7px 2px;border-bottom:1px solid var(--rule);font:italic 500 17px var(--serif);cursor:pointer;color:var(--text)}
+li button:hover,li button.on{color:var(--warm)}
+li button:focus-visible{outline:1px solid var(--warm);outline-offset:-1px}
+#detail{min-height:96px;border-left:2px solid var(--warm);padding:2px 0 2px 12px;margin-bottom:14px}
+#detail b{display:block;font:400 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--warm);margin-bottom:5px}
+#detail span{font-size:15px;line-height:1.35;color:var(--text)}
+.key{display:flex;gap:16px;font:400 11px var(--mono);color:var(--mute);letter-spacing:.04em;align-items:center;margin-bottom:12px}
+.key i{display:inline-block;border-radius:50%;background:var(--star);vertical-align:middle;margin-right:5px}
+.key .s1{width:8px;height:8px}.key .s2{width:5px;height:5px}.key .s3{width:3px;height:3px}
+.key .pl{width:9px;height:9px;background:none;border:1px solid var(--star)}
+.plbl{font:italic 500 15px var(--serif);fill:var(--star);paint-order:stroke;stroke:var(--ink);stroke-width:3px;pointer-events:none}
+.card p.note{margin:0 0 8px;font:400 11px/1.5 var(--mono);color:var(--mute)}
+@media (max-width:800px){
+  .card{left:0;right:0;top:auto;bottom:0;width:auto;max-height:46vh;border-width:1px 0 0;padding:16px}
+  h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+<svg id="sky" role="img" aria-label="A star chart of eight constellations. Each one is a cancelled New York expressway or unbuilt subway line, plotted with latitude as declination and longitude as right ascension."></svg>
+<div id="vshade"></div><div id="vcap"><b></b><h2></h2><p></p></div><div id="vfade"></div>
+<aside class="card">
+  <p class="kick">Atlas of places that never opened</p>
+  <h1>Constellations of the Unbuilt</h1>
+  <p>Every figure here was surveyed, funded or voted on, and never poured. Latitude became declination and longitude became right ascension. East sits on the left, as it does on the sky.</p>
+  <p class="q">Does a map need a place to stand on? Pick a figure and see what it was.</p>
+  <ul id="list"></ul>
+  <div id="detail" aria-live="polite"></div>
+  <div class="key"><span><i class="s1"></i>portal or crossing</span><span><i class="s2"></i>junction</span><span><i class="s3"></i>waypoint</span><span><i class="pl"></i>planet</span></div>
+  <p class="note">The sky is Manhattan's, looking south at 11:00 pm EDT on 30 October 2026, when Saturn crosses the meridian. The chart is centered on that meridian, 69° up. The dotted line is the ecliptic. <span id="inframe"></span> Planet positions are good to about a degree.</p>
+  <p class="note">Waypoints are placed by eye from the street grid, good to a few hundred meters, and are not digitized from the original plans. Background stars are random.</p>
+</aside>
+<script>
+/*ASTRO*/
+// Sky over Manhattan at WHEN. Planets: Schlyter's low-precision orbital elements (about a degree; Jupiter and Saturn perturbations ignored).
+const WHEN=Date.UTC(2026,9,31,3,0), LAT0=40.72, LON0=-73.96;
+const rad=Math.PI/180, nrm=x=>((x%360)+360)%360;
+const JD=WHEN/864e5+2440587.5, D=JD-2451543.5;
+const LST=nrm(280.46061837+360.98564736629*(JD-2451545)+LON0);
+// N, i, w, a, e, M, each as [value, per-day rate]
+const EL={
+ sun:[[0,0],[0,0],[282.9404,4.70935e-5],[1,0],[0.016709,-1.151e-9],[356.047,0.9856002585]],
+ Mercury:[[48.3313,3.24587e-5],[7.0047,5e-8],[29.1241,1.01444e-5],[0.387098,0],[0.205635,5.59e-10],[168.6562,4.0923344368]],
+ Venus:[[76.6799,2.4659e-5],[3.3946,2.75e-8],[54.891,1.38374e-5],[0.72333,0],[0.006773,-1.302e-9],[48.0052,1.6021302244]],
+ Mars:[[49.5574,2.11081e-5],[1.8497,-1.78e-8],[286.5016,2.92961e-5],[1.523688,0],[0.093405,2.516e-9],[18.6021,0.5240207766]],
+ Jupiter:[[100.4542,2.76854e-5],[1.303,-1.557e-7],[273.8777,1.64505e-5],[5.20256,0],[0.048498,4.469e-9],[19.895,0.0830853001]],
+ Saturn:[[113.6634,2.3898e-5],[2.4886,-1.081e-7],[339.3939,2.97661e-5],[9.55475,0],[0.055546,-9.499e-9],[316.967,0.0334442282]],
+ Uranus:[[74.0005,1.3978e-5],[0.7733,1.9e-8],[96.6612,3.0565e-5],[19.18171,-1.55e-8],[0.047318,7.45e-9],[142.5905,0.011725806]],
+ Neptune:[[131.7806,3.0173e-5],[1.77,-2.55e-7],[272.8461,-6.027e-6],[30.05826,3.313e-8],[0.008606,2.15e-9],[260.2471,0.005995147]]
+};
+function orbit(k){
+  const[N,i,w,a,e,M]=EL[k].map(([v,r])=>v+r*D), m=nrm(M)*rad;
+  let E=m+e*Math.sin(m)*(1+e*Math.cos(m));
+  for(let j=0;j<6;j++)E=m+e*Math.sin(E);
+  const xv=a*(Math.cos(E)-e), yv=a*Math.sqrt(1-e*e)*Math.sin(E);
+  return{N:N*rad,i:i*rad,w:w*rad,v:Math.atan2(yv,xv),r:Math.hypot(xv,yv)};
+}
+function planets(){
+  const s=orbit('sun'), xs=s.r*Math.cos(s.v+s.w), ys=s.r*Math.sin(s.v+s.w), ecl=(23.4393-3.563e-7*D)*rad;
+  return Object.keys(EL).filter(k=>k!=='sun').map(k=>{
+    const o=orbit(k), u=o.v+o.w;
+    const x=o.r*(Math.cos(o.N)*Math.cos(u)-Math.sin(o.N)*Math.sin(u)*Math.cos(o.i))+xs,
+          y=o.r*(Math.sin(o.N)*Math.cos(u)+Math.cos(o.N)*Math.sin(u)*Math.cos(o.i))+ys,
+          z=o.r*Math.sin(u)*Math.sin(o.i);
+    const ye=y*Math.cos(ecl)-z*Math.sin(ecl), ze=y*Math.sin(ecl)+z*Math.cos(ecl);
+    return{name:k,ra:nrm(Math.atan2(ye,x)/rad),dec:Math.atan2(ze,Math.hypot(x,ye))/rad};
+  });
+}
+/*END*/
+// The chart is centered on the meridian (RA = local sidereal time) and on Dec 20, with the figures raised to Dec 26 so the ecliptic and its planets fit below them.
+const K=150, RA0=LST, DEC0=20, FIGDEC=26;
+const sky=(lat,lon)=>[-(RA0+(lon-LON0)*K), FIGDEC+(lat-LAT0)*K];
+
+// [name, lat, lon, magnitude]: 1 = portal or river crossing, 2 = junction, 3 = waypoint
+const FIGS=[
+ {id:'lomex',name:'Ensis Broomensis',real:'Lower Manhattan Expressway',
+  info:"Moses's ten-lane elevated highway along Broome Street, tying the Holland Tunnel to both East River bridges. Proposed 1941, defeated in 1962 and 1964, formally dead in 1969 after Jane Jacobs's campaign.",
+  paths:[[['Holland Tunnel',40.7262,-74.0102,1],['Sixth Ave',40.7238,-74.0042,3],['Broadway',40.7225,-73.9988,3],['Bowery',40.7203,-73.9942,2],['Williamsburg Bridge',40.7168,-73.9850,1]],
+         [['Bowery',40.7203,-73.9942,2],['Manhattan Bridge',40.7135,-73.9905,1]]]},
+ {id:'midmex',name:'Sagitta Tricesima',real:'Mid-Manhattan Expressway',
+  info:'An elevated road along 30th Street from the Lincoln Tunnel to the Queens-Midtown Tunnel, meant to relieve Midtown traffic. Proposed in the 1940s and shelved by 1962.',
+  paths:[[['Lincoln Tunnel',40.7600,-73.9985,1],['Tenth Ave',40.7520,-73.9985,3],['Ninth Ave',40.7490,-73.9965,3],['Sixth Ave',40.7468,-73.9890,3],['Fifth Ave',40.7452,-73.9860,2],['Park Ave',40.7435,-73.9825,3],['Queens-Midtown Tunnel',40.7450,-73.9740,1]]]},
+ {id:'cbe',name:'Anguis Brooklyniensis',real:'Cross-Brooklyn Expressway',
+  info:'A ten-mile east-west highway from the Gowanus Expressway along the Bay Ridge rail cut to the Interboro Parkway. Planned from the 1940s, cancelled in the early 1970s.',
+  paths:[[['Gowanus Expressway',40.6600,-74.0010,1],['Sunset Park',40.6490,-74.0000,3],['Borough Park',40.6345,-73.9880,3],['Brooklyn College',40.6310,-73.9530,2],['Utica Ave',40.6360,-73.9310,2],['Flatlands Ave',40.6310,-73.9020,3],['Belt Parkway',40.6560,-73.8690,1]]]},
+ {id:'bush',name:'Lupus Bushvici',real:'Bushwick Expressway',
+  info:"Part of Moses's Brooklyn-Queens web, running from the BQE at Williamsburg out to the Interboro Parkway. Planned in the 1950s and dropped before construction.",
+  paths:[[['BQE at Williamsburg',40.7115,-73.9560,1],['Flushing Ave',40.7050,-73.9370,3],['Myrtle Ave',40.6990,-73.9120,3],['Cypress Hills',40.6900,-73.8810,2],['Jackie Robinson Pkwy',40.6850,-73.8620,1]]]},
+ {id:'west',name:'Cygnus Hudsonius',real:'Westway',
+  info:'A buried highway and 93 acres of new land in the Hudson, Battery to 42nd Street. Proposed 1971, killed in 1985 when federal funding was pulled after a court fight over striped bass habitat.',
+  paths:[[['Battery',40.7060,-74.0160,1],['Chambers St',40.7150,-74.0140,3],['Houston St',40.7270,-74.0130,2],['14th St',40.7410,-74.0120,3],['23rd St',40.7490,-74.0085,3],['34th St',40.7560,-74.0075,2],['42nd St',40.7640,-74.0020,1]]]},
+ {id:'bridge',name:'Gemini Pontis',real:'Brooklyn-Battery Bridge',
+  info:"Moses's 1939 suspension bridge from the Battery to Red Hook. The War Department vetoed it as a hazard to the Navy Yard, and a tunnel opened instead in 1950.",
+  paths:[[['Battery',40.7015,-74.0155,1],['Red Hook',40.6870,-74.0170,1]]]},
+ {id:'sas',name:'Aquila Secunda',real:'Second Avenue Subway, unbuilt legs',
+  info:'Proposed in 1920 and again in the 1929 Second System. Two stretches are still missing: Houston Street to Hanover Square downtown, and 125th Street across the Harlem River into the Bronx.',
+  paths:[[['Houston St',40.7233,-73.9900,2],['Grand St',40.7183,-73.9895,3],['Chatham Square',40.7130,-73.9985,3],['Hanover Square',40.7050,-74.0090,2],['Whitehall',40.7035,-74.0130,1]],
+         [['125th St',40.8010,-73.9370,2],['Harlem River',40.8060,-73.9330,3],['138th St',40.8090,-73.9270,3],['149th St',40.8180,-73.9270,2],['161st St',40.8280,-73.9260,3],['Fordham Rd',40.8610,-73.8970,1]]]},
+ {id:'utica',name:'Pavo Uticensis',real:'Utica Avenue Subway',
+  info:'A north-south line down Utica Avenue to serve central Brooklyn. Proposed in the 1920s and revived in the 1968 Program for Action, never funded.',
+  paths:[[['Eastern Parkway',40.6690,-73.9310,1],['Church Ave',40.6510,-73.9310,3],['Flatbush Ave',40.6350,-73.9310,2],['Kings Highway',40.6190,-73.9310,3],['Avenue U',40.6080,-73.9310,1]]]}
+];
+
+// label anchors where the default (above the figure) would collide: [node, dx, dy, text-anchor]
+const LAB={midmex:['Queens-Midtown Tunnel',-30,-14,'end'],west:['42nd St',14,-6,'start'],lomex:['Holland Tunnel',16,-2,'start'],bridge:['Red Hook',14,4,'start'],cbe:['Belt Parkway',-16,5,'end'],utica:['Avenue U',0,26,'middle']};
+const IDLE='<b>Unlabeled</b><span>Nothing on the chart says where it is. Hover a line or choose a name above.</span>';
+const svg=d3.select('#sky'), detail=document.getElementById('detail'), list=document.getElementById('list');
+const rng=(s=>()=>(s=(s*1664525+1013904223)>>>0)/4294967296)(7);
+let pinned=null, hover=null;
+const VID=location.search.includes('video');
+if(VID)document.body.classList.add('video');
+
+function show(id){
+  const f=FIGS.find(x=>x.id===id);
+  svg.classed('pick',!!f);
+  svg.selectAll('.fig').classed('on',d=>d.id===id);
+  list.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+  detail.innerHTML=f?`<b>${f.real}</b><span>${f.info}</span>`:IDLE;
+}
+const sync=()=>show(hover||pinned);
+
+// galactic latitude (deg) of a sky position
+const GP={ra:192.859*Math.PI/180,dec:27.128*Math.PI/180};
+function galB(ra,dec){const a=ra*Math.PI/180,d=dec*Math.PI/180;
+  return Math.asin(Math.sin(d)*Math.sin(GP.dec)+Math.cos(d)*Math.cos(GP.dec)*Math.cos(a-GP.ra))*180/Math.PI}
+
+function render(){
+  const w=innerWidth,h=innerHeight, wide=w>800;
+  svg.attr('viewBox',`0 0 ${w} ${h}`).selectAll('*').remove();
+  const proj=d3.geoStereographic().rotate([RA0,-DEC0]).scale(Math.min(h*(VID?1.65:1.8),w*3))
+    .translate([VID?w/2:wide?(w+360)/2:w/2, wide||VID?h/2+(VID?24:0):h*0.3]);
+  const path=d3.geoPath(proj);
+  const defs=svg.append('defs');
+  defs.append('radialGradient').attr('id','bg').attr('cx','55%').attr('cy','45%').attr('r','80%')
+    .html('<stop offset="0" stop-color="#15124a"/><stop offset=".55" stop-color="#0a0824"/><stop offset="1" stop-color="#03020a"/>');
+  defs.append('radialGradient').attr('id','haze').html('<stop offset="0" stop-color="#9aa6ff" stop-opacity=".55"/><stop offset="1" stop-color="#9aa6ff" stop-opacity="0"/>');
+  defs.append('radialGradient').attr('id','glow').html('<stop offset="0" stop-color="#fff6e2" stop-opacity=".85"/><stop offset="1" stop-color="#fff6e2" stop-opacity="0"/>');
+  defs.append('filter').attr('id','blur').attr('x','-20%').attr('y','-20%').attr('width','140%').attr('height','140%').html('<feGaussianBlur stdDeviation="4"/>');
+  defs.append('filter').attr('id','paper').attr('x','0').attr('y','0').attr('width','100%').attr('height','100%')
+    .html('<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .75  0 0 0 0 .8  0 0 0 0 1  0 0 0 .55 -.18"/>');
+  defs.append('filter').attr('id','fiber').attr('x','0').attr('y','0').attr('width','100%').attr('height','100%')
+    .html('<feTurbulence type="fractalNoise" baseFrequency=".012 .35" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .7  0 0 0 0 .75  0 0 0 0 1  0 0 0 .5 -.2"/>');
+
+  svg.append('rect').attr('width',w).attr('height',h).attr('fill','url(#bg)');
+
+  // background sky: density follows the galactic plane
+  const bgs=svg.append('g'), pick=(sigma,floor)=>{
+    for(;;){const x=rng()*w,y=rng()*h,p=proj.invert([x,y]);if(!p)continue;
+      const b=galB(-p[0],p[1]);if(rng()<floor+(1-floor)*Math.exp(-b*b/(2*sigma*sigma)))return[x,y]}};
+  for(let i=0;i<520;i++){const[x,y]=pick(7,.02);bgs.append('circle').attr('cx',x).attr('cy',y).attr('r',18+rng()*34).attr('fill','url(#haze)').attr('opacity',.05+rng()*.05)}
+  for(let i=0;i<2600;i++){const[x,y]=pick(11,.1);
+    bgs.append('circle').attr('cx',x).attr('cy',y).attr('r',.25+Math.pow(rng(),7)*1.5).attr('fill','#e9ecff').attr('opacity',.3+rng()*.5)}
+
+  // graticule and edge ticks
+  const gr=[], r15=Math.ceil((RA0-100)/15)*15;
+  for(let ra=r15;ra<=RA0+100;ra+=15)gr.push(d3.range(-30,81,3).map(dec=>[-ra,dec]));
+  for(let dec=-20;dec<=80;dec+=10)gr.push(d3.range(RA0-100,RA0+101,3).map(ra=>[-ra,dec]));
+  svg.append('path').datum({type:'MultiLineString',coordinates:gr}).attr('d',path)
+    .attr('fill','none').attr('stroke','#a9b8ff').attr('stroke-opacity',.14).attr('stroke-width',.7);
+  // the ecliptic: the pole sits at RA 18h, Dec +66.56
+  svg.append('path').datum(d3.geoCircle().center([-270,66.56]).radius(90).precision(1)()).attr('d',path)
+    .attr('fill','none').attr('stroke','#ffd49a').attr('stroke-opacity',.35).attr('stroke-width',.9).attr('stroke-dasharray','2 5');
+  const ticks=svg.append('g'), hm=ra=>{const m=Math.round(nrm(ra)*4);return `${Math.floor(m/60)%24}h`+(m%60?` ${m%60}m`:'')};
+  for(let ra=r15;ra<=RA0+100;ra+=15){const[x,y]=proj([-ra,-7]);
+    ticks.append('text').attr('class','tick').attr('x',x).attr('y',y).attr('text-anchor','middle').text(hm(ra))}
+  for(let dec=0;dec<=50;dec+=10){const[x,y]=proj([-(RA0+44),dec]);
+    ticks.append('text').attr('class','tick').attr('x',x).attr('y',y-4).text(`${dec?'+':''}${dec}°`)}
+
+  // figures
+  const g=svg.selectAll('.fig').data(FIGS).join('g').attr('class','fig')
+    .on('mouseenter',(e,d)=>{hover=d.id;sync()}).on('mouseleave',()=>{hover=null;sync()})
+    .on('click',(e,d)=>{pinned=pinned===d.id?null:d.id;sync()});
+  g.each(function(f){
+    const el=d3.select(this), geo={type:'MultiLineString',coordinates:f.paths.map(p=>p.map(n=>sky(n[1],n[2])))};
+    el.append('path').attr('class','halo').attr('pathLength',1).attr('d',path(geo));
+    el.append('path').attr('class','path').attr('pathLength',1).attr('d',path(geo));
+    el.append('path').attr('class','hit').attr('d',path(geo));
+    const seen=new Set(), pts=[];
+    f.paths.flat().forEach(n=>{const k=n[1]+','+n[2];if(seen.has(k))return;seen.add(k);
+      const[x,y]=proj(sky(n[1],n[2])),r=5-1.1*n[3];pts.push([x,y]);const sg=el.append('g').attr('class','star');
+      sg.append('circle').attr('cx',x).attr('cy',y).attr('r',r*4).attr('fill','url(#glow)').attr('pointer-events','none');
+      if(n[3]===1)sg.append('path').attr('d',`M${x-r*3.4},${y}H${x+r*3.4}M${x},${y-r*3.4}V${y+r*3.4}`).attr('stroke','#fff6e2').attr('stroke-width',.6).attr('opacity',.8).attr('pointer-events','none');
+      sg.append('circle').attr('class','core').attr('cx',x).attr('cy',y).attr('r',r*.75).style('animation-delay',(rng()*4)+'s').attr('pointer-events','none')});
+    const cx=d3.mean(pts,p=>p[0]), top=d3.min(pts,p=>p[1]), L=LAB[f.id];
+    let lx=cx, ly=top-16, la='middle';
+    if(L){const n=f.paths.flat().find(q=>q[0]===L[0]), [x,y]=proj(sky(n[1],n[2]));lx=x+L[1];ly=y+L[2];la=L[3]}
+    el.append('text').attr('class','lbl').attr('x',lx).attr('y',ly).attr('text-anchor',la).text(f.name);
+  });
+
+  // planets, placed from orbital elements for WHEN
+  const inView=[], left=wide&&!VID?380:20, pl=svg.append('g').attr('class','planets');
+  planets().forEach(p=>{const[x,y]=proj([-p.ra,p.dec]);
+    if(x<left||x>w-30||y<30||y>h-30||(!wide&&y>h*0.5))return;
+    inView.push(p.name);
+    pl.append('circle').attr('cx',x).attr('cy',y).attr('r',17).attr('fill','url(#glow)').attr('opacity',.6);
+    pl.append('circle').attr('cx',x).attr('cy',y).attr('r',8).attr('fill','none').attr('stroke','#fff6e2').attr('stroke-width',.8);
+    pl.append('circle').attr('cx',x).attr('cy',y).attr('r',3.2).attr('fill','#fff6e2');
+    pl.append('text').attr('class','plbl').attr('x',x+13).attr('y',y+4).text(p.name)});
+  svg.append('text').attr('x',w-28).attr('y',h-26).attr('text-anchor','end')
+    .attr('class','tick when').text(`Looking south from Manhattan · 30 Oct 2026, 11:00 pm EDT · meridian ${hm(RA0)}`);
+  document.getElementById('inframe').textContent=inView.length?`In frame: ${inView.join(', ')}.`:'No planet falls inside this frame.';
+
+  // frame, then paper grain on top
+  svg.append('rect').attr('x',10).attr('y',10).attr('width',w-20).attr('height',h-20).attr('fill','none').attr('stroke','#a9b8ff').attr('stroke-opacity',.35).attr('pointer-events','none');
+  svg.append('rect').attr('x',15).attr('y',15).attr('width',w-30).attr('height',h-30).attr('fill','none').attr('stroke','#a9b8ff').attr('stroke-opacity',.15).attr('pointer-events','none');
+  svg.append('rect').attr('class','grain').attr('width',w).attr('height',h).attr('filter','url(#paper)').attr('opacity',.22).style('mix-blend-mode','soft-light');
+  svg.append('rect').attr('class','grain').attr('width',w).attr('height',h).attr('filter','url(#fiber)').attr('opacity',.1).style('mix-blend-mode','screen');
+  sync();
+  if(VID)setup();
+}
+
+// Video mode: ?video drives everything from window.seek(seconds) so frames can be captured deterministically.
+const YRS={lomex:'Proposed 1941 · Dead 1969',midmex:'Proposed 1940s · Shelved 1962',cbe:'Planned 1940s · Cancelled early 1970s',bush:'Planned 1950s · Dropped',west:'Proposed 1971 · Killed 1985',bridge:'Proposed 1939 · Vetoed',sas:'Proposed 1920 · Still unbuilt',utica:'Proposed 1920s · Never funded'};
+const T0=5, PER=4.5, TP=T0+PER*FIGS.length, TQ=TP+5, TH=TQ+4, TEND=TH+3.5;
+const cl=x=>Math.min(1,Math.max(0,x)), ez=x=>{x=cl(x);return x*x*(3-2*x)};
+let V;
+function setup(){
+  const q=n=>document.querySelector(n);
+  V={cap:q('#vcap'),k:q('#vcap b'),h:q('#vcap h2'),p:q('#vcap p'),fade:q('#vfade'),
+     figs:svg.selectAll('.fig').nodes().map(n=>({n,paths:n.querySelectorAll('.path,.halo'),stars:[...n.querySelectorAll('.star')],lbl:n.querySelector('.lbl')})),
+     cores:[...document.querySelectorAll('.core')],pl:q('.planets'),when:q('.when'),key:null};
+}
+function caption(t){
+  const i=Math.floor((t-T0)/PER);
+  if(t<T0)return[1,'An atlas of places that never opened','Constellations of the Unbuilt','Every line here was planned for New York and never poured.',t,5];
+  if(i<FIGS.length){const f=FIGS[i];return[2+i,YRS[f.id],f.real,f.info,t-T0-i*PER,PER]}
+  if(t<TQ)return[20,'Manhattan · 30 Oct 2026 · 11:00 pm EDT','Looking south','Saturn crosses the meridian. The dotted line is the ecliptic, where the planets keep to.',t-TP,5];
+  if(t<TH)return[21,'The question','Does a map need a place to stand on?','',t-TQ,4];
+  return[22,'How it was made','A city rewritten as a sky','Latitude became declination and longitude became right ascension. East is on the left, as on the sky.',t-TH,3.5];
+}
+function seek(t){
+  if(!V)return;
+  V.fade.style.opacity=Math.max(1-ez(t/2),ez(t-(TEND-1)));
+  svg.node().style.transform=`scale(${1+0.04*t/TEND})`;
+  const c=Math.floor((t-T0)/PER), focus=c>=0&&c<FIGS.length;
+  V.figs.forEach((F,i)=>{
+    const p=ez((t-(T0+i*PER))/2.6), n=F.stars.length;
+    F.paths.forEach(e=>e.style.strokeDashoffset=1-p);
+    F.stars.forEach((e,k)=>e.style.opacity=ez(p*n-k));
+    F.lbl.style.opacity=ez((t-(T0+i*PER)-1.4)/.6);
+    F.n.style.opacity=focus&&i!==c?.4:1;
+    F.n.classList.toggle('on',focus&&i===c);
+  });
+  V.cores.forEach((e,k)=>e.style.opacity=.78+.22*Math.sin(t*1.7+k*2.1));
+  V.pl.style.opacity=ez((t-TP)/1.5); V.when.style.opacity=ez((t-TP)/1.5);
+  const[id,k,h,p,lt,len]=caption(t);
+  if(V.key!==id){V.key=id;V.k.textContent=k;V.h.textContent=h;V.p.textContent=p}
+  V.cap.style.opacity=Math.min(ez((lt-.2)/.5),1-ez((lt-(len-.5))/.4));
+}
+window.seek=seek; window.TEND=TEND;
+list.innerHTML=FIGS.map(f=>`<li><button data-id="${f.id}">${f.name}</button></li>`).join('');
+list.addEventListener('click',e=>{const id=e.target.dataset.id;if(id){pinned=pinned===id?null:id;sync()}});
+list.addEventListener('mouseover',e=>{if(e.target.dataset.id){hover=e.target.dataset.id;sync()}});
+list.addEventListener('mouseleave',()=>{hover=null;sync()});
+let t;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(render,150)});
+render();
+</script>
+</body>
+</html>
