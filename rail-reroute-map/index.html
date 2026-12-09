@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>If this rail line closes, where does the freight go?</title>
+<meta name="description" content="Close any stretch of BNSF main line and see the shortest way around it, and how many miles it adds.">
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#1d2326; --muted:#5a656b; --bg:#e6e9e8; --land:#f6f7f5; --rail:#9aa4a8;
+          --low:#d8a23a; --mid:#c4562b; --high:#7a1f3d; --detour:#14658f; }
+  html, body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--ink);
+               font:15px/1.4 Barlow, system-ui, sans-serif; }
+  svg { display:block; width:100%; height:100%; touch-action:none; }
+  svg path { fill:none; vector-effect:non-scaling-stroke; stroke-linecap:round; stroke-linejoin:round; }
+  .land { fill:var(--land); stroke:#c9cfcd; stroke-width:1; }
+  .rail { stroke:var(--rail); stroke-width:.9; }
+  .low { stroke:var(--low); } .mid { stroke:var(--mid); } .high { stroke:var(--high); }
+  .route { stroke-width:4.5; }
+  .ghost { stroke:var(--muted); stroke-width:3; stroke-dasharray:2 6; }
+  .detour { stroke:var(--detour); stroke-width:4.5; }
+  .shut { stroke:var(--ink); stroke-width:6; }
+  .hit { stroke:transparent; stroke-width:12; cursor:pointer; pointer-events:stroke; }
+  .x { stroke:var(--ink); stroke-width:3; }
+  .end { fill:var(--land); stroke:var(--ink); stroke-width:2.5; }
+  text { font-weight:700; font-size:14px; paint-order:stroke; stroke:var(--land); stroke-width:4px; pointer-events:none; }
+  #card { position:absolute; top:16px; left:16px; width:330px; max-height:calc(100% - 64px); overflow:auto;
+          background:#fff; border:1px solid var(--ink); padding:18px; }
+  h1 { font-size:24px; line-height:1.15; margin:0 0 8px; }
+  p { margin:0 0 12px; }
+  label { display:grid; grid-template-columns:44px 1fr; align-items:center; margin-bottom:6px; }
+  select, button { font:inherit; border:1px solid var(--ink); background:#fff; color:var(--ink); border-radius:0; padding:5px 8px; }
+  button { cursor:pointer; margin:0 6px 12px 0; }
+  button:disabled { opacity:.4; cursor:default; }
+  #out { border-top:1px solid var(--ink); border-bottom:1px solid var(--ink); padding:10px 0; margin:6px 0 12px; }
+  #out strong { display:block; font-size:19px; }
+  ul { list-style:none; margin:0 0 12px; padding:0; }
+  li { display:flex; align-items:center; gap:8px; }
+  li i { width:26px; height:0; border-top:4px solid; flex:none; }
+  .note, summary { font-size:13px; color:var(--muted); }
+  summary { cursor:pointer; margin-bottom:6px; }
+  #tip { position:absolute; pointer-events:none; background:var(--ink); color:#fff; padding:6px 9px; font-size:13px; max-width:240px; display:none; }
+  @media (max-width:700px) { #card { top:auto; bottom:0; left:0; right:0; width:auto; max-height:46%; border-width:1px 0 0; } }
+</style>
+</head>
+<body>
+<svg role="img" aria-label="Map of BNSF main lines with the route between two cities"></svg>
+<main id="card">
+  <h1>If this line closes, where does the freight go?</h1>
+  <p>Pick two ends of a trip, then click any stretch of track to close it.</p>
+  <label>From <select id="from"></select></label>
+  <label>To <select id="to"></select></label>
+  <div id="out" aria-live="polite">Loading the network.</div>
+  <button id="worst">Close the costliest spot</button><button id="reset" disabled>Reopen all</button>
+  <ul id="legend"></ul>
+  <details>
+    <summary>How to read this, and what it leaves out</summary>
+    <p class="note">Track is every main line BNSF owns or has trackage rights on, from the BTS North American Rail Network (NTAD). The route is the shortest in miles. It ignores line capacity, grades, tunnel clearances, train schedules and the limits written into trackage rights agreements, so read a detour as the shortest path on the map, not an operating plan. A closure removes one stretch between two junctions. Where the data draws two tracks as separate lines, closing one leaves the other open, so a real washout could cost more than shown. This is an independent project, not affiliated with BNSF.</p>
+  </details>
+</main>
+<div id="tip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script>
+const $ = id => document.getElementById(id);
+const svg = d3.select("svg"), root = svg.append("g");
+const [lLand, lRail, lRoute, lHit, lMark] = [0, 0, 0, 0, 0].map(() => root.append("g"));
+const miles = m => Math.round(m).toLocaleString("en-US") + " mi";
+const closed = new Set();
+let segs, places, adj, cost = new Map(), base = null, k = 1;
+
+// Dijkstra with a binary heap; returns {miles, ids} or null when no path is left
+function route(a, b, skip) {
+  const dist = new Map([[a, 0]]), via = new Map(), heap = [[0, a]];
+  const swap = (i, j) => [heap[i], heap[j]] = [heap[j], heap[i]];
+  while (heap.length) {
+    const [d, n] = heap[0], last = heap.pop();
+    if (heap.length) {
+      heap[0] = last;
+      for (let i = 0;;) {
+        let c = 2 * i + 1;
+        if (c >= heap.length) break;
+        if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++;
+        if (heap[c][0] >= heap[i][0]) break;
+        swap(i, c); i = c;
+      }
+    }
+    if (n === b) break;
+    if (d > dist.get(n)) continue;
+    for (const [m, id] of adj.get(n) || []) {
+      if (skip.has(id)) continue;
+      const nd = d + segs[id][2];
+      if (nd < (dist.get(m) ?? Infinity)) {
+        dist.set(m, nd); via.set(m, [n, id]);
+        let i = heap.push([nd, m]) - 1;
+        while (i && heap[(i - 1) >> 1][0] > heap[i][0]) { swap(i, (i - 1) >> 1); i = (i - 1) >> 1; }
+      }
+    }
+  }
+  if (!dist.has(b)) return null;
+  const ids = [];
+  for (let n = b; n !== a; n = via.get(n)[0]) ids.push(via.get(n)[1]);
+  return { miles: dist.get(b), ids };
+}
+
+const projection = d3.geoConicEqualArea().parallels([30, 46]).rotate([103, 0]);
+const path = d3.geoPath(projection);
+const geom = id => ({ type: "LineString", coordinates: segs[id][5] });
+const tier = extra => extra < 25 ? "low" : extra < 250 ? "mid" : "high";
+
+function lines(layer, ids, cls) {
+  layer.selectAll(null).data(ids).join("path").attr("class", cls).attr("d", id => path(geom(id)));
+}
+
+function render() {
+  const a = places[$("from").value], b = places[$("to").value];
+  lRoute.selectAll("*").remove(); lMark.selectAll("*").remove();
+  $("reset").disabled = !closed.size;
+  base = a === b ? null : route(a, b, new Set());
+  cost = new Map();
+  const now = base && route(a, b, closed);
+
+  if (base && !closed.size) {
+    for (const id of base.ids) {
+      const alt = route(a, b, new Set([id]));
+      cost.set(id, alt ? alt.miles - base.miles : Infinity);
+    }
+    lines(lRoute, base.ids, id => "route " + tier(cost.get(id)));
+  } else if (base) {
+    lines(lRoute, base.ids, "ghost");
+    if (now) lines(lRoute, now.ids, "detour");
+    lines(lRoute, [...closed], "shut");
+  }
+
+  $("out").innerHTML = a === b ? "Pick two different places."
+    : !base ? "No main line connects these two places."
+    : !closed.size ? `<strong>${miles(base.miles)} with everything open</strong>Colors show what closing each stretch would add.`
+    : !now ? `<strong>No way through</strong>With this closed, no BNSF main line or trackage right connects the two.`
+    : now.miles - base.miles < 0.5 ? `<strong>No extra miles</strong>The trip is still ${miles(base.miles)}.`
+    : `<strong>${miles(now.miles - base.miles)} longer</strong>${miles(now.miles)} instead of ${miles(base.miles)}.`;
+  $("worst").disabled = !base || closed.size > 0;
+  $("legend").innerHTML = (closed.size
+    ? [["detour", "New route"], ["muted", "Route before the closure"], ["ink", "Closed"]]
+    : [["low", "Closing it adds under 25 mi"], ["mid", "Adds 25 to 250 mi"], ["high", "Adds more, or no way through"]])
+    .concat([["rail", "Other BNSF track"]])
+    .map(([c, t]) => `<li><i style="border-color:var(--${c})"></i>${t}</li>`).join("");
+
+  for (const id of closed) {
+    const c = segs[id][5], [x, y] = projection(c[c.length >> 1]);
+    lMark.append("path").attr("class", "x").attr("d", "M-7,-7L7,7M-7,7L7,-7")
+      .attr("transform", `translate(${x},${y}) scale(${1 / k})`).datum([x, y]);
+  }
+  for (const [name, n] of [[$("from").value, a], [$("to").value, b]]) {
+    const s = segs.find(s => s[0] === n || s[1] === n);
+    const [x, y] = projection(s[0] === n ? s[5][0] : s[5][s[5].length - 1]);
+    const g = lMark.append("g").datum([x, y]).attr("transform", `translate(${x},${y}) scale(${1 / k})`);
+    g.append("circle").attr("class", "end").attr("r", 6);
+    g.append("text").attr("y", -11).attr("text-anchor", "middle").text(name.replace(/ \(.*/, ""));
+  }
+}
+
+function tip(event, id) {
+  if (id == null) return $("tip").style.display = "none";
+  const s = segs[id], extra = cost.get(id);
+  $("tip").innerHTML = `${s[3]}<br>${miles(Math.max(s[2], 1))}, ${s[4] ? "owned by BNSF" : "BNSF trackage rights"}` +
+    (closed.has(id) ? "<br>Click to reopen"
+      : extra === undefined ? "<br>Click to close"
+      : `<br>${extra === Infinity ? "Closing it leaves no way through" : "Closing it adds " + miles(extra)}`);
+  Object.assign($("tip").style, { display: "block",
+    left: Math.min(event.clientX + 12, innerWidth - 260) + "px", top: event.clientY + 12 + "px" });
+}
+
+let states;
+const zoom = d3.zoom().scaleExtent([1, 20]).on("zoom", e => {
+  k = e.transform.k;
+  root.attr("transform", e.transform);
+  lMark.selectAll(":scope > *").attr("transform", d => `translate(${d}) scale(${1 / k})`);
+});
+
+function draw() {
+  const w = innerWidth, h = innerHeight, narrow = w <= 700;
+  if (!w || !h) return;
+  const all = { type: "MultiLineString", coordinates: segs.map(s => s[5]) };
+  projection.fitExtent(narrow ? [[10, 10], [w - 10, h * 0.52]] : [[370, 30], [w - 30, h - 30]], all);
+  svg.call(zoom).call(zoom.transform, d3.zoomIdentity);
+  [lLand, lRail, lHit].forEach(l => l.selectAll("*").remove());
+  lLand.selectAll("path").data(states.features).join("path").attr("class", "land").attr("d", path);
+  lRail.append("path").attr("class", "rail").attr("d", path(all));
+  lHit.selectAll("path").data(d3.range(segs.length)).join("path").attr("class", "hit").attr("d", id => path(geom(id)))
+    .on("pointermove", tip).on("pointerleave", e => tip(e))
+    .on("click", (e, id) => { closed.delete(id) || closed.add(id); render(); tip(e, id); });
+  render();
+}
+
+Promise.all([d3.json("data/graph.json"), d3.json("https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json")])
+  .then(([g, us]) => {
+    ({ segs, places } = g);
+    states = topojson.feature(us, us.objects.states);
+    adj = new Map();
+    segs.forEach(([a, b], id) => {
+      (adj.get(a) || adj.set(a, []).get(a)).push([b, id]);
+      (adj.get(b) || adj.set(b, []).get(b)).push([a, id]);
+    });
+    for (const sel of [$("from"), $("to")]) {
+      Object.keys(places).forEach(n => sel.add(new Option(n)));
+      sel.onchange = () => { closed.clear(); render(); };
+    }
+    $("from").value = "Chicago"; $("to").value = "Seattle";
+    $("reset").onclick = () => { closed.clear(); render(); };
+    $("worst").onclick = () => {
+      // costliest = most added miles among stretches that still leave a way through; longest wins ties
+      const best = [...cost].filter(c => c[1] < Infinity).sort((p, q) => q[1] - p[1] || segs[q[0]][2] - segs[p[0]][2])[0];
+      if (best) { closed.add(best[0]); render(); }
+    };
+    // draw now; redraw only when the size really changes (also covers a 0x0 first load)
+    let timer, size = innerWidth + "x" + innerHeight;
+    draw();
+    new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (size !== (size = innerWidth + "x" + innerHeight)) draw();
+      }, 150);
+    }).observe(document.body);
+  })
+  .catch(err => { $("out").textContent = "The map data did not load: " + err.message; });
+</script>
+</body>
+</html>
