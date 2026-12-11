@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where does weather put freight track at risk?</title>
+<meta name="description" content="Wind, buckled-track, washout and broken-rail accidents on BNSF-owned track in the western US, 2002 to 2025.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'><rect width='8' height='8' fill='%23102a43'/><rect x='2' y='2' width='4' height='4' fill='%23fbfcfb'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:wght@400;700&family=Libre+Franklin:wght@400;600;700&display=swap">
+<style>
+:root{--cloth:#102a43;--sheet:#fbfcfb;--ink:#14181b;--soft:#4b565e;--pale:#b9c9d8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--cloth);color:var(--ink);font:14px/1.45 "Libre Franklin",sans-serif}
+::selection{background:#c9d8e6;color:var(--ink)}
+h1,h2{font-family:"Old Standard TT",serif;font-weight:700;text-wrap:balance}
+#atlas{height:100vh;min-height:640px;display:grid;grid-template-columns:300px 1fr;gap:16px;padding:16px}
+header{color:var(--sheet);align-self:center;min-width:0}
+h1{font-size:34px;line-height:1.1}
+#lede{font-size:15px;line-height:1.55;color:var(--pale);margin-top:16px}
+.key{list-style:none;margin-top:20px;display:grid;gap:4px}
+.key button{display:flex;align-items:center;gap:10px;width:100%;font:600 13.5px "Libre Franklin",sans-serif;color:var(--sheet);background:none;border:0;padding:5px 0;cursor:pointer;text-align:left}
+.key button[aria-pressed="false"]{opacity:.45}
+.key i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--sheet);flex:none}
+.key small{font-size:13px;font-weight:400;color:var(--pale);margin-left:auto;font-variant-numeric:tabular-nums}
+.more{display:inline-block;margin-top:16px;color:var(--sheet);text-underline-offset:3px}
+button:focus-visible,a:focus-visible{outline:3px solid #6fa8d6;outline-offset:2px}
+figure{position:relative;background:var(--sheet);min-height:0;min-width:0;overflow:hidden}
+figure::after{content:"";position:absolute;inset:5px;border:1px solid var(--ink);pointer-events:none}
+canvas{display:block;cursor:grab}
+#method{background:var(--sheet);margin:0 16px 16px;padding:32px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px 40px}
+#method h2{font-size:20px;margin-bottom:8px}
+#method p{max-width:68ch}
+#method p+p{margin-top:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:12px}
+th,td{text-align:right;padding:5px 0 5px 8px;font-weight:400;border-bottom:1px solid #d5dbdd}
+thead th{font-weight:700;border-bottom-color:var(--ink)}
+th:first-child{text-align:left;padding-left:0}
+#tip{position:fixed;z-index:10;pointer-events:none;display:none;background:var(--cloth);border:1px solid var(--sheet);color:var(--sheet);padding:8px 12px;font-size:12.5px;max-width:240px}
+#tip b{display:block;font:700 19px "Old Standard TT",serif}
+@media (max-width:900px){
+  #atlas{height:auto;display:block}
+  header{padding-bottom:16px}
+  figure{height:300px}
+}
+footer{display:none}
+/* ?export: the 1080 x 1350 feed image, rendered by export.py */
+.export{width:1080px;height:1350px;overflow:hidden}
+.export #atlas{height:1350px;grid-template-columns:100%;grid-template-rows:auto 1fr auto;gap:12px;padding:12px}
+.export header{padding:14px 12px 0}
+.export h1{font-size:58px;max-width:24ch}
+.export #lede{font-size:21px;line-height:1.5;margin-top:12px}
+.export .more,.export #method,.export .key small{display:none}
+.export .key{display:flex;flex-wrap:wrap;gap:0 30px;margin-top:12px}
+.export .key button{font-size:20px;width:auto}
+.export .key i{width:16px;height:16px}
+.export footer{display:block;color:var(--pale);font-size:18px;padding:0 12px 4px}
+</style>
+</head>
+<body>
+<main id="atlas">
+  <header>
+    <h1>Where does weather put freight track at risk?</h1>
+    <p id="lede"></p>
+    <ul class="key" id="key" aria-label="Accident types; select to hide or show"></ul>
+    <a class="more" href="#method">Method and limits</a>
+  </header>
+  <figure><canvas id="map" role="img" aria-label="Map of BNSF-owned track in the western United States with accident locations colored by type"></canvas></figure>
+  <footer>BNSF-owned track, accidents 2002 to 2025. Locations before 2012 are mostly approximate. Sources: FRA, NOAA, BTS.</footer>
+</main>
+<section id="method" aria-label="Method and limits">
+  <div>
+    <h2>How it was checked</h2>
+    <p>Each accident day is compared with days at the same weather station within a week of the same date in all other years. This holds place and season fixed. Thresholds were set before the results were seen and nothing is fitted to them. 2016 to 2025 is also scored on its own.</p>
+    <p>Accidents are FRA Form 54 equipment reports on track maintained by BNSF, grouped by primary cause code: wind (M105, M102), buckled track (T109), washout or soft roadbed (T001, T002, M103) and broken rail (T200 to T299). Reports from 2002 to 2010, and some from 2011, have no coordinates; those are placed using other accidents at the same station or county, so dots at one place can stack.</p>
+    <p>Weather is NOAA daily records from the nearest airport station within 80 km. Rain is the total for that day and the day before.</p>
+  </div>
+  <div>
+    <h2>Results by period</h2>
+    <table>
+      <thead><tr><th>Times as likely</th><th>2002–15</th><th>2016–25</th><th>Ranking</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p>Times as likely is the share of accidents on such days divided by the usual share, with the 95% range in parentheses. Ranking is how often the accident day had more extreme weather than a comparison day, across all years; 0.50 is a coin flip.</p>
+  </div>
+  <div>
+    <h2>Limits</h2>
+    <p>The groups are small. Investigators know the weather when they choose a cause, which strengthens the wind, heat and rain links. Airport stations miss local storms. There is no public traffic count for each stretch of track, and changes in traffic and maintenance are not accounted for. This is a screening view, not an operating rule.</p>
+    <p>Sources: FRA (data.transportation.gov), NOAA GHCN-Daily, BTS North American Rail Network.</p>
+  </div>
+</section>
+<div id="tip"></div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="data.js"></script>
+<script>
+// drawn in reverse order, so the most numerous type (broken rail) sits underneath
+const TYPES = {
+  wind:  {name:"Blown over by wind",      color:"#0f766e"},
+  heat:  {name:"Buckled track",           color:"#d1561c"},
+  water: {name:"Washout or soft roadbed", color:"#2f5fd0"},
+  cold:  {name:"Broken rail",             color:"#9a86a8"}
+};
+const D = window.DATA, $ = id => document.getElementById(id), tip = $("tip");
+const EXPORT = location.search === "?export";
+document.body.classList.toggle("export", EXPORT);
+// outlines of the western states only; eastern ones just crowd the sheet
+const WEST = D.states.filter(g => d3.geoCentroid(g)[0] < -86);
+const pct = x => (x < .1 ? +(x*100).toFixed(1) : Math.round(x*100))+"%";
+const CITIES = [["Seattle",-122.33,47.61],["Portland",-122.68,45.52],["Los Angeles",-118.24,34.05],["Billings",-108.5,45.78],
+  ["Denver",-104.99,39.74],["Albuquerque",-106.65,35.08],["Fort Worth",-97.33,32.75],["Kansas City",-94.58,39.1],
+  ["Minneapolis",-93.27,44.98],["Chicago",-87.63,41.88]];
+const order = Object.keys(TYPES).reverse(), shown = new Set(order);
+
+const fig = document.querySelector("figure"), canvas = $("map"), ctx = canvas.getContext("2d");
+const projection = d3.geoConicEqualArea().parallels([29.5,45.5]).rotate([100,0]);
+let W, H, t = d3.zoomIdentity, statePath, trackPath, pts, hover = null;
+
+function build(){
+  W = fig.clientWidth; H = fig.clientHeight;
+  const r = devicePixelRatio || 1;
+  canvas.width = W*r; canvas.height = H*r; canvas.style.width = W+"px"; canvas.style.height = H+"px";
+  projection.fitExtent([[14,14],[W-14,H-14]], {type:"MultiLineString", coordinates:D.track.map(d=>d[0])});
+  statePath = new Path2D(d3.geoPath(projection)({type:"GeometryCollection", geometries:WEST}));
+  trackPath = new Path2D(d3.geoPath(projection)({type:"MultiLineString", coordinates:D.track.map(d=>d[0])}));
+  pts = order.flatMap(h => D.points.filter(p => p[2] === h).map(p => {
+    const [x,y] = projection([p[0],p[1]]); return {x,y,h,year:p[3],hit:p[4],approx:p[5]};
+  }));
+  t = d3.zoomIdentity; draw();
+}
+
+function draw(){
+  const r = devicePixelRatio || 1, k = t.k, size = (EXPORT ? 1.5 : Math.min(1.3, Math.max(.75, W/900))) * Math.pow(k,.35);
+  ctx.setTransform(r,0,0,r,0,0); ctx.clearRect(0,0,W,H);
+  ctx.translate(t.x,t.y); ctx.scale(k,k);
+  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.strokeStyle = "#cdd4d6"; ctx.lineWidth = .8/k; ctx.stroke(statePath);
+  ctx.strokeStyle = "#9aa5ab"; ctx.lineWidth = 1.2*size/k; ctx.stroke(trackPath);
+  for (const d of pts){
+    if (!shown.has(d.h)) continue;
+    ctx.beginPath(); ctx.arc(d.x, d.y, (hover === d ? 7 : d.h === "cold" ? 2.9 : 3.5)*size/k, 0, 2*Math.PI);
+    ctx.fillStyle = TYPES[d.h].color; ctx.fill();
+    ctx.strokeStyle = "#fbfcfb"; ctx.lineWidth = .9/k; ctx.stroke();
+  }
+  ctx.setTransform(r,0,0,r,0,0);
+  ctx.font = `600 ${EXPORT ? 17 : 12}px "Libre Franklin",sans-serif`; ctx.lineWidth = 4;
+  ctx.strokeStyle = "#fbfcfb"; ctx.fillStyle = "#14181b";
+  for (const [name,lon,lat] of CITIES){
+    const [x,y] = t.apply(projection([lon,lat])), w = ctx.measureText(name).width;
+    const tx = x + w + 14 > W ? x - w - 7 : x + 7;
+    ctx.strokeText(name, tx, y-6); ctx.fillText(name, tx, y-6); ctx.fillRect(x-2,y-2,4,4);
+  }
+}
+
+d3.select(canvas).call(d3.zoom().scaleExtent([1,14]).on("zoom", e => { t = e.transform; tip.style.display = "none"; draw(); }));
+canvas.addEventListener("pointermove", e => {
+  const box = canvas.getBoundingClientRect();
+  const [x,y] = t.invert([e.clientX-box.left, e.clientY-box.top]), reach = 8/t.k;
+  const near = pts.filter(d => shown.has(d.h) && Math.hypot(d.x-x,d.y-y) < reach);
+  hover = d3.least(near, d => Math.hypot(d.x-x,d.y-y)) || null;
+  if (hover){
+    tip.innerHTML = `${TYPES[hover.h].name}<b>${hover.year}</b>${hover.hit == null ? "No station reading" : hover.hit ? "Weather threshold met that day" : "Weather threshold not met that day"}${hover.approx ? "<br>Location approximate" : ""}`;
+    tip.style.left = Math.min(e.clientX+14, innerWidth-250)+"px"; tip.style.top = Math.min(e.clientY+14, innerHeight-96)+"px";
+  }
+  tip.style.display = hover ? "block" : "none";
+  draw();
+});
+canvas.addEventListener("pointerleave", () => { hover = null; tip.style.display = "none"; draw(); });
+
+for (const [h,c] of Object.entries(TYPES)){
+  const s = D.stats[h], li = document.createElement("li");
+  li.innerHTML = `<button type="button" aria-pressed="true"><i style="background:${c.color}"></i>${c.name}<small>${s.total}</small></button>`;
+  const button = li.firstChild;
+  button.onclick = () => { shown.has(h) ? shown.delete(h) : shown.add(h); button.setAttribute("aria-pressed", shown.has(h)); draw(); };
+  $("key").append(li);
+  const cell = x => `<td>${x.ratio.toFixed(1)} (${x.ci[0].toFixed(1)}–${x.ci[1].toFixed(1)})</td>`;
+  $("rows").insertAdjacentHTML("beforeend", `<tr><th>${c.name}</th>${cell(s.early)}${cell(s.late)}<td>${s.all.auc.toFixed(2)}</td></tr>`);
+}
+const [wi, he, ra] = ["wind","heat","water"].map(h => D.stats[h].all);
+$("lede").textContent = `Four kinds of accident on BNSF-owned track, 2002 to 2025. Wind, buckled track and washouts cluster on bad-weather days: ${pct(wi.observed)} of wind accidents came on 35 mph days (usually ${pct(wi.expected)}), ${pct(he.observed)} of buckled track on 95°F days (usually ${pct(he.expected)}), and ${pct(ra.observed)} of washouts after 1.5 inches of rain (usually ${pct(ra.expected)}). Broken rail is the most common, and its link to deep cold is weak.`;
+
+new ResizeObserver(build).observe(fig);
+document.fonts.ready.then(build);
+</script>
+</body>
+</html>
