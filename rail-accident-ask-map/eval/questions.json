@@ -1,0 +1,18 @@
+[
+{"id": "q01", "kind": "plain wording", "q": "Where did water wash out the ground under the track?", "rule": "washout, flood or running water damaged track or roadbed and caused the accident"},
+{"id": "q02", "kind": "report wording", "q": "broken rail derailment", "rule": "a broken or fractured rail caused a derailment"},
+{"id": "q03", "kind": "plain wording", "q": "Which accidents happened because it was too hot and the rails bent?", "rule": "heat-related track buckle, sun kink or track misalignment attributed to heat"},
+{"id": "q04", "kind": "plain wording", "q": "A truck driver drove around the crossing gates and was hit", "rule": "a highway vehicle was struck after its driver went around, through or past lowered gates or active warnings at a crossing"},
+{"id": "q05", "kind": "plain wording", "q": "When did strong winds blow cars off the track?", "rule": "wind blew over or derailed rail cars or containers"},
+{"id": "q06", "kind": "report wording", "q": "hot box bearing failure", "rule": "an overheated or failed (burnt off) roller bearing or journal"},
+{"id": "q07", "kind": "plain wording", "q": "Someone forgot to set the brakes and the cars rolled away", "rule": "cars or engines rolled unintentionally because they were not secured (hand brakes not applied or not enough)"},
+{"id": "q08", "kind": "plain wording", "q": "Crashes into animals on the tracks", "rule": "an animal was struck or caused the accident"},
+{"id": "q09", "kind": "report wording", "q": "shoving movement failure to protect point", "rule": "cars or engines being shoved hit something or derailed because nobody was properly protecting the leading end"},
+{"id": "q10", "kind": "plain wording", "q": "Did anyone fall asleep while running a train?", "rule": "crew member asleep, dozing or fatigued"},
+{"id": "q11", "kind": "plain wording", "q": "Fires on locomotives", "rule": "a fire on or in a locomotive"},
+{"id": "q12", "kind": "plain wording", "q": "Snow and ice causing a train to leave the rails", "rule": "snow or ice build-up contributed to a derailment"},
+{"id": "q13", "kind": "report wording", "q": "wide gauge due to defective crossties", "rule": "gauge spread or wide gauge from bad ties or fasteners"},
+{"id": "q14", "kind": "plain wording", "q": "Vandals or trespassers tampering with equipment", "rule": "deliberate tampering or vandalism by outsiders"},
+{"id": "q15", "kind": "plain wording", "q": "Rocks or mud sliding onto the line", "rule": "rockslide, mudslide or landslide fouled the track and caused the accident"},
+{"id": "q16", "kind": "report wording", "q": "run through switch", "rule": "equipment ran through a switch lined against it"}
+]

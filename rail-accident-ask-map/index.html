@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Railway Accident Reports</title>
+<meta name="description" content="Ask a plain-English question and see the best-matching BNSF rail accident reports from FRA Form 54, mapped with their original narratives.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23fcd20a'/%3E%3Crect x='4' y='4' width='8' height='8' fill='%23111'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap">
+<style>
+  :root { --yellow:#fcd20a; --ink:#111111; --red:#a80f1c; --white:#ffffff; --rule:rgba(17,17,17,.42);
+          --panel:460px; --cols:72px minmax(0,1fr) 48px; }
+  * { box-sizing: border-box; scrollbar-color: var(--ink) transparent; scrollbar-width: thin; }
+  ::selection { background: var(--ink); color: var(--yellow); }
+  body { margin: 0; font: 400 15px/1.4 "Archivo", "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
+  #map { position: fixed; inset: 0; }
+  main { position: fixed; top: 0; left: 0; bottom: 0; width: var(--panel); display: flex; flex-direction: column;
+         background: var(--yellow); border-right: 2px solid var(--ink); }
+  header { padding: 24px 24px 16px; }
+  h1 { font-size: 37px; line-height: 1; font-weight: 800; font-stretch: 87%; letter-spacing: -.015em; margin: 0 0 12px; text-wrap: balance; }
+  p { margin: 0 0 12px; max-width: 64ch; }
+  form { display: flex; margin-top: 16px; }
+  input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px 12px; color: var(--ink); caret-color: var(--red);
+          background: var(--white); border: 2px solid var(--ink); border-radius: 0; }
+  input::placeholder { color: #555555; }
+  button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; }
+  form button { padding: 10px 20px; border: 2px solid var(--ink); border-left: 0; background: var(--ink); color: var(--yellow); font-weight: 700; }
+  form button:hover:enabled { background: var(--red); border-color: var(--red); color: var(--white); }
+  button:disabled { cursor: progress; }
+  form button:disabled { background: #4a4430; border-color: #4a4430; }
+  :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+  #examples { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-top: 12px; font-size: 14px; }
+  #examples button { border: 0; background: none; padding: 0; text-align: left; font-weight: 600; font-stretch: 90%;
+                     text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  #examples button:hover:enabled { text-decoration-thickness: 3px; }
+  .cols { display: grid; grid-template-columns: var(--cols); gap: 12px; padding: 6px 24px; background: var(--ink); color: var(--yellow);
+          font-size: 13px; font-weight: 700; font-stretch: 90%; }
+  .cols span:last-child { text-align: right; }
+  #scroll, #about { flex: 1; min-height: 0; overflow: auto; }
+  #status { padding: 8px 24px; margin: 0; max-width: none; font-size: 13px; font-weight: 600; font-stretch: 90%; }
+  #results { list-style: none; margin: 0; padding: 0; }
+  #results li { border-top: 1px solid var(--rule); }
+  #results button { display: grid; grid-template-columns: var(--cols); gap: 12px; width: 100%; text-align: left;
+                    padding: 12px 24px 14px; border: 0; background: transparent; }
+  #results button:hover { background: #ffe150; }
+  #results button[aria-current="true"] { background: var(--white); }
+  #results button[aria-current="true"] :is(.day, .where) { color: var(--red); }
+  #results button:focus-visible { outline-offset: -3px; }
+  .day { display: block; font-size: 22px; line-height: 1.1; font-weight: 800; font-stretch: 78%; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .year { display: block; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .where { display: flex; gap: 8px; align-items: baseline; font-size: 18px; line-height: 1.2; font-weight: 700; font-stretch: 90%; }
+  .text { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.45; font-stretch: 87%; overflow-wrap: anywhere; }
+  .mp { text-align: right; font-weight: 700; font-stretch: 78%; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .rank { flex: none; min-width: 20px; height: 20px; padding: 0 3px; background: var(--ink); color: var(--yellow);
+          font-size: 12px; line-height: 20px; text-align: center; font-weight: 800; }
+  [aria-current="true"] .rank { background: var(--red); color: var(--white); }
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px;
+           padding: 10px 24px; border-top: 2px solid var(--ink); font-size: 13px; font-weight: 600; font-stretch: 90%; }
+  .key { display: flex; gap: 16px; }
+  .key i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; background: var(--ink); }
+  .key i.track { width: 12px; height: 2px; vertical-align: 3px; background: #8c8c88; }
+  .key i.all { width: 5px; height: 5px; border-radius: 50%; vertical-align: 2px; }
+  #toggle { padding: 4px 10px; border: 2px solid var(--ink); background: transparent; font-weight: 700; }
+  #toggle:hover, #toggle[aria-expanded="true"] { background: var(--ink); color: var(--yellow); }
+  #about { background: var(--white); border-top: 2px solid var(--ink); padding: 20px 24px; font-size: 14px; line-height: 1.5; }
+  [hidden] { display: none !important; }
+  table { border-collapse: collapse; width: 100%; margin: 4px 0 20px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 7px 0 7px 8px; border-bottom: 1px solid var(--rule); font-weight: 400; }
+  th:first-child { text-align: left; padding-left: 0; }
+  thead th { font-weight: 700; border-bottom: 2px solid var(--ink); }
+  td:first-of-type { font-weight: 800; }
+  a { color: inherit; text-underline-offset: 3px; }
+  .pin { min-width: 28px; height: 28px; padding: 0 4px; border: 2px solid var(--white); background: var(--ink); color: var(--yellow);
+         font: 800 14px/24px "Archivo", sans-serif; cursor: pointer; }
+  .pin:hover, .pin.on { background: var(--red); color: var(--white); }
+  .pin.on { z-index: 99 !important; }
+  .maplibregl-popup-content { border-radius: 0; border: 2px solid var(--ink); box-shadow: none; background: var(--white);
+                              padding: 0; font: 13px/1.4 "Archivo", sans-serif; }
+  .maplibregl-popup-tip { display: none; }
+  .pop-head { padding: 8px 14px; background: var(--ink); color: var(--yellow); font-size: 16px; font-weight: 700; font-stretch: 90%; }
+  .pop-head small { display: block; font-size: 12px; font-weight: 600; }
+  .pop-body { padding: 10px 14px 12px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0 0 10px; }
+  dt { font-weight: 700; font-stretch: 90%; }
+  dd { margin: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    #results li { animation: post .45s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(var(--i) * 45ms); }
+    .pin { animation: appear .35s ease-out both; animation-delay: calc(var(--i) * 45ms); }
+    .maplibregl-popup-content { animation: appear .3s ease-out both; }
+    @keyframes appear { from { opacity: 0; } }
+    @keyframes post { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  }
+  @media (max-width: 760px) {
+    :root { --cols: 62px minmax(0,1fr); }
+    main { top: auto; right: 0; width: auto; height: 64vh; border-right: 0; border-top: 2px solid var(--ink); }
+    header { padding: 12px 16px; }
+    h1 { font-size: 27px; margin: 0; }
+    #intro, .cols span:last-child, .mp { display: none; }
+    form { margin-top: 10px; }
+    #examples { margin-top: 8px; font-size: 13px; gap: 6px 12px; }
+    .tk { display: none; }
+    .cols, #results button, #status, footer, #about { padding-left: 16px; padding-right: 16px; }
+  }
+</style>
+</head>
+<body>
+<div id="map" role="region" aria-label="Map of matching accident reports"></div>
+<main>
+  <header>
+    <h1>Railway Accident Reports</h1>
+    <p id="intro">Has this happened before, and where? Ask in plain English to find the BNSF accident reports that match it by meaning and by shared words, each with the narrative the railroad filed.</p>
+    <form id="ask">
+      <input id="q" aria-label="Your question" autocomplete="off" maxlength="300" placeholder="When did wind blow cars over?">
+      <button disabled>Search</button>
+    </form>
+    <div id="examples"></div>
+  </header>
+  <div class="cols" aria-hidden="true"><span>Date</span><span>Station and report as filed</span><span>Milepost</span></div>
+  <div id="scroll">
+    <p id="status" role="status">Loading reports…</p>
+    <ol id="results"></ol>
+  </div>
+  <section id="about" aria-label="Method and test results" hidden>
+      <p id="method"></p>
+      <table>
+        <thead><tr><th scope="col">Relevant in the top ten</th><th scope="col">Both</th><th scope="col">Meaning</th><th scope="col">Words</th></tr></thead>
+        <tbody id="scores"></tbody>
+      </table>
+      <p>The map uses both searches together. That did best, but narrowly: less than half a report more per question than keywords alone. The gain came from questions worded like the reports. On plain-worded questions, keywords alone did as well.</p>
+      <p>Meaning search on its own came last. It missed rock slides and gate running that keywords caught, and did better on "hot box," railroad slang for an overheated bearing.</p>
+      <p>The combined search was added after the other two had been scored, on the same questions. The questions are few, and an AI assistant judged relevance by reading each narrative, not a rail safety expert. Search returns ten reports even when few or none fit. Scores come from the test script; the browser can differ by a report near the bottom of a list.</p>
+      <p>Source: <a href="https://data.transportation.gov/d/85tf-25kj">FRA Rail Equipment Accident/Incident Data (Form 54)</a>. Narratives appear as filed, typos included.</p>
+  </section>
+  <footer>
+    <div class="key"><span><i></i>Top ten</span><span class="tk"><i class="track"></i>BNSF track</span><span><i class="all"></i>All reports</span></div>
+    <button id="toggle" type="button" aria-expanded="false" aria-controls="about">Method and scores</button>
+  </footer>
+</main>
+
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script type="module">
+const $ = s => document.querySelector(s);
+const PREFIX = "Represent this sentence for searching relevant passages: "; // must match build.py
+const EXAMPLES = ["Wind blew cars off the track", "Truck drove around the gates",
+                  "hot box bearing failure", "Snow and ice derailment"];
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text ?? "" });
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+// filed as text, sometimes padded: "00016." is milepost 16
+const milepost = mp => mp.replace(/^0+(?=\d)/, "").replace(/\.$/, "");
+const phone = matchMedia("(max-width: 760px)");
+const get = async (url, as) => { const r = await fetch(url); if (!r.ok) throw new Error(url + " " + r.status); return r[as](); };
+
+const map = new maplibregl.Map({
+  container: "map", style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+  bounds: [[-124, 28], [-86, 49.5]], fitBoundsOptions: { padding: pad() }, attributionControl: { compact: true },
+});
+function pad() {
+  return phone.matches ? { top: 32, bottom: innerHeight * .64 + 16, left: 24, right: 24 }
+                       : { top: 64, bottom: 64, left: 524, right: 64 };
+}
+
+let reports, vectors, extractor, keyword, pins = [], popup, asked = 0;
+
+// BM25 and rank fusion: must match evaluate.py, which is what the test scores describe
+const STOP = new Set(("a an and are as at be been by did do for from had has have how in into is it its of on or " +
+  "that the their them there they this to was were what when where which while who why with").split(" "));
+const stem = w => w.replace(/(?<=[a-z]{3})(ing|ed|es|s)$/, "").replace(/(?<=[a-z]{3})e$/, "");
+const tokens = t => (t.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => !STOP.has(w)).map(stem);
+const best = (score, n) => [...score.keys()].sort((a, b) => score[b] - score[a]).slice(0, n);
+
+function bm25(texts, k1 = 1.2, b = 0.75) {
+  const post = new Map(), lengths = texts.map((t, i) => {
+    const words = tokens(t), freq = new Map();
+    for (const w of words) freq.set(w, (freq.get(w) || 0) + 1);
+    for (const [w, f] of freq) post.has(w) ? post.get(w).push([i, f]) : post.set(w, [[i, f]]);
+    return words.length;
+  });
+  const mean = lengths.reduce((a, c) => a + c, 0) / lengths.length;
+  const norm = lengths.map(l => k1 * (1 - b + b * l / mean));
+  return (query, n) => {
+    const score = new Float64Array(texts.length);
+    for (const w of new Set(tokens(query))) {
+      const hits = post.get(w) || [];
+      const idf = Math.log(1 + (texts.length - hits.length + 0.5) / (hits.length + 0.5));
+      for (const [i, f] of hits) score[i] += idf * f * (k1 + 1) / (f + norm[i]);
+    }
+    return best(score, n).filter(i => score[i] > 0);
+  };
+}
+
+function fuse(rankings, k = 60, n = 10) {
+  const total = new Map();
+  for (const ranking of rankings) ranking.forEach((i, rank) => total.set(i, (total.get(i) || 0) + 1 / (k + rank + 1)));
+  return [...total.keys()].sort((a, b) => total.get(b) - total.get(a) || a - b).slice(0, n);
+}
+
+function show(n) {
+  const { r, pin, row } = pins[n];
+  pins.forEach(p => { p.pin.classList.toggle("on", p.r === r); p.row.setAttribute("aria-current", p.r === r); });
+  popup?.remove();
+  const box = el("div");
+  const head = el("div", "pop-head", r.place), body = el("div", "pop-body");
+  const [y, m, d] = r.date.split("-");
+  head.append(el("small", "", `${MONTHS[m - 1]} ${+d}, ${y}`));
+  box.append(head, body);
+  const dl = el("dl");
+  for (const [k, v] of [["Type", r.type], ["Cause filed", r.cause], ["Damage", "$" + r.damage.toLocaleString("en-US")],
+                        ["Subdivision", r.sub], ["Milepost", milepost(r.mp)]]) {
+    if (v) dl.append(el("dt", "", k), el("dd", "", v));
+  }
+  body.append(dl);
+  if (r.url.startsWith("https://safetydata.fra.dot.gov/")) {
+    body.append(Object.assign(el("a", "", "FRA report " + r.id), { href: r.url, target: "_blank", rel: "noopener" }));
+  }
+  popup = new maplibregl.Popup({ offset: 20, maxWidth: "280px", closeButton: false }).setLngLat(r.ll).setDOMContent(box).addTo(map);
+  // offset, not padding: the camera keeps its padding, and the next fitBounds would add it a second time
+  const p = pad();
+  map.flyTo({ speed: 1.4, center: r.ll, zoom: Math.max(map.getZoom(), 8), offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2] });
+  row.scrollIntoView({ block: "nearest" });
+}
+
+async function search(question) {
+  const mine = ++asked;
+  if (!$("#about").hidden) $("#toggle").click();
+  $("#status").textContent = "Searching…";
+  const v = (await extractor(PREFIX + question, { pooling: "cls", normalize: true })).data;
+  if (mine !== asked) return;
+  const dim = v.length, score = new Float32Array(reports.length);
+  for (let i = 0; i < reports.length; i++) {
+    let s = 0;
+    for (let j = 0; j < dim; j++) s += v[j] * vectors[i * dim + j];
+    score[i] = s;
+  }
+  const top = fuse([best(score, 100), keyword(question, 100)]);
+
+  popup?.remove();
+  pins.forEach(p => p.marker.remove());
+  $("#results").replaceChildren();
+  const bounds = new maplibregl.LngLatBounds();
+  pins = top.map((i, n) => {
+    const r = reports[i];
+    const pin = el("button", "pin", n + 1);
+    pin.setAttribute("aria-label", `Match ${n + 1}: ${r.place}, ${r.date}`);
+    pin.style.zIndex = 20 - n;
+    pin.style.setProperty("--i", n);
+    pin.onclick = e => { e.stopPropagation(); show(n); };
+    const marker = new maplibregl.Marker({ element: pin }).setLngLat(r.ll).addTo(map);
+    const row = el("button"), when = el("span"), body = el("span"), head = el("span", "where");
+    const [year, month, day] = r.date.split("-");
+    when.append(el("span", "day", MONTHS[month - 1] + " " + +day), el("span", "year", year));
+    head.append(el("span", "rank", n + 1), el("span", "", r.place));
+    body.append(head, el("span", "text", r.text));
+    row.append(when, body, el("span", "mp", milepost(r.mp) || "–"));
+    row.onclick = () => show(n);
+    const li = el("li");
+    li.style.setProperty("--i", n);
+    li.append(row);
+    $("#results").append(li);
+    bounds.extend(r.ll);
+    return { r, pin, row, marker };
+  });
+  $("#scroll").scrollTop = 0;
+  $("#status").textContent = "Top ten, best first. A strong match can still be wrong.";
+  map.fitBounds(bounds, { padding: pad(), maxZoom: 9 });
+}
+
+$("#toggle").onclick = () => {
+  const open = $("#about").hidden;
+  $("#about").hidden = !open;
+  $("#scroll").hidden = document.querySelector(".cols").hidden = open;
+  $("#toggle").setAttribute("aria-expanded", open);
+  $("#toggle").textContent = open ? "Back to results" : "Method and scores";
+};
+$("#ask").onsubmit = e => {
+  e.preventDefault();
+  const q = $("#q").value.trim();
+  if (q && extractor) search(q);
+};
+for (const q of EXAMPLES) {
+  const b = el("button", "", q);
+  b.type = "button";
+  b.disabled = true;
+  b.onclick = () => { $("#q").value = q; search(q); };
+  $("#examples").append(b);
+}
+
+try {
+  const [data, bin, ev, rail] = await Promise.all([get("data/reports.json", "json"), get("data/vectors.bin", "arrayBuffer"), get("data/eval.json", "json"), get("data/rail.json", "json")]);
+  reports = data;
+  vectors = new Int8Array(bin);
+  keyword = bm25(reports.map(r => r.text));
+  if (vectors.length !== reports.length * 384) throw new Error("vectors and reports do not match; rerun build.py");
+
+  const s = ev.summary;
+  $("#method").textContent = `Each of ${reports.length.toLocaleString("en-US")} narratives BNSF filed from 2012 to ${reports.at(-1).date.slice(0, 4)} ` +
+    `is searched two ways in your browser: by meaning, using a small open model (bge-small-en-v1.5), and by shared words (BM25). ` +
+    `Reports ranked high by both come first. All three versions answered the same ${s.all.questions} test questions.`;
+  for (const [label, key] of [["All questions", "all"], ["Asked in plain words", "plain wording"], ["Asked in report terms", "report wording"]]) {
+    const tr = el("tr"), th = el("th", "", `${label} (${s[key].questions})`);
+    th.scope = "row";
+    tr.append(th, ...["combined", "embedding", "keyword"].map(m => el("td", "", Math.round(s[key][m].p10 * 100) + "%")));
+    $("#scores").append(tr);
+  }
+
+  const addDots = () => {
+    // track goes in first, so the accident dots and numbered pins sit on top of it
+    const track = lines => ({ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: lines } });
+    for (const [id, lines, color, width] of [["branch", rail.branch, "#b4b4b0", [3, .4, 9, 1]], ["main", rail.main, "#8c8c88", [3, .8, 9, 1.8]]]) {
+      map.addSource(id, { type: "geojson", data: track(lines) });
+      map.addLayer({ id, type: "line", source: id, layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": color, "line-width": ["interpolate", ["linear"], ["zoom"], ...width] } });
+    }
+    map.addSource("all", { type: "geojson", data: { type: "FeatureCollection",
+      features: reports.map(r => ({ type: "Feature", geometry: { type: "Point", coordinates: r.ll }, properties: {} })) } });
+    map.addLayer({ id: "all", type: "circle", source: "all", paint: {
+      "circle-color": "#222222",
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 1.3, 8, 2.8, 13, 5.5],
+      "circle-opacity": ["interpolate", ["linear"], ["zoom"], 3, .5, 9, .7],
+    } });
+  };
+  map.loaded() ? addDots() : map.once("load", addDots);
+
+  $("#status").textContent = "Loading the search model (34 MB, first visit only)…";
+  const { pipeline } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.5");
+  extractor = await pipeline("feature-extraction", "Xenova/bge-small-en-v1.5", { dtype: "q8" });
+  document.querySelectorAll("button:disabled").forEach(b => b.disabled = false);
+  $("#q").value = EXAMPLES[0];
+  await search(EXAMPLES[0]);
+} catch (err) {
+  console.error(err);
+  $("#status").textContent = "The search could not load. Serve this folder over http and check the connection.";
+}
+</script>
+</body>
+</html>
