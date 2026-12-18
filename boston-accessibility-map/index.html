@@ -1,246 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<title>Fifteen Minutes On Foot</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boston within a 15-minute walk</title>
+<meta name="description" content="A hexagon map of Boston showing how many of four everyday needs (groceries, healthcare, a school, a park or gym) can be reached on foot in 15 minutes along real streets.">
+<meta property="og:title" content="Boston within a 15-minute walk">
+<meta property="og:description" content="Which parts of Boston reach groceries, healthcare, a school and a park on foot in 15 minutes, and which do not.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 28,9 28,23 16,30 4,23 4,9' fill='%2316325C'/%3E%3Cpolygon points='16,10 22,13.5 22,20.5 16,24 10,20.5 10,13.5' fill='%238E2F3B'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,500&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@500&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   :root{
-    --bg:#F5F3EC;
-    --panel:#E9E8DF;
-    --panel-2:#E1E1D6;
+    --bg:#EAF2F8;
     --ink:#14233A;
-    --ink-soft:#4C5C70;
-    --ink-faint:#8592A0;
-    --line:rgba(20,35,58,0.14);
-    --panel-border:rgba(20,35,58,0.13);
-    --shadow:0 18px 40px -20px rgba(20,35,58,0.4);
-    --focus:#2F5D8A;
-    --accent:#8E2F3B;
-    --s0:#8E2F3B;
-    --s1:#AA4A68;
-    --s2:#6F4C86;
-    --s3:#4D6FA3;
-    --s4:#16325C;
-    --none:#A8A79E;
+    --ink-2:#3F4F63;
+    --ink-3:#586677;
+    --line:#C3D1DD;
+    --s0:#8E2F3B; --s1:#AA4A68; --s2:#6F4C86; --s3:#4D6FA3; --s4:#16325C;
+    --none:#A3ADB6; --ghost:#CBD8E3;
+    --side:360px;
   }
-  *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;}
+  *{box-sizing:border-box;margin:0;padding:0;border-radius:0;}
+  html,body{height:100%;}
   body{
-    background:var(--bg);
-    color:var(--ink);
-    font-family:"Source Sans 3", ui-sans-serif, system-ui, -apple-system, sans-serif;
-    font-size:16px;
-    line-height:1.55;
+    background:var(--bg); color:var(--ink);
+    font:400 14px/1.5 "Public Sans",system-ui,sans-serif;
+    font-variant-numeric:tabular-nums;
     -webkit-font-smoothing:antialiased;
   }
-  @media (prefers-reduced-motion: reduce){ *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;} }
-  a{color:inherit;}
-  .wrap{max-width:1320px;margin:0 auto;padding:0 clamp(18px,4vw,44px) clamp(48px,8vw,80px);}
+  a{color:var(--s4);text-underline-offset:2px;}
+  a:hover{color:var(--s0);}
+  :focus-visible{outline:2px solid var(--s4);outline-offset:2px;}
+  button{font:inherit;color:inherit;}
 
-  header.hero{padding:clamp(28px,5vw,52px) 0 clamp(8px,2vw,16px);}
-  .eyebrow{
-    font-family:"IBM Plex Mono", ui-monospace, monospace;
-    font-size:12px; letter-spacing:0.16em; text-transform:uppercase;
-    color:var(--accent); margin:0 0 10px;
-  }
-  .eyebrow::before{ content:"◆ "; color:var(--s3); }
-  h1{
-    font-family:"Source Serif 4", Georgia, serif;
-    font-weight:600;
-    font-size:clamp(2rem,4vw,3rem);
-    line-height:1.03; letter-spacing:-0.01em; margin:0 0 14px;
-    text-wrap:balance;
-  }
-  h1 em{ font-style:italic; font-weight:500; color:var(--accent); }
-  .dek{ max-width:80ch; font-size:clamp(0.94rem,1.2vw,1.03rem); color:var(--ink-soft); margin:0; }
-  .dek strong{color:var(--ink); font-weight:600;}
-  .dek .swatch{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 2px -1px 0;}
-
-  .layout{
+  .app{
+    height:100vh; height:100dvh;
     display:grid;
-    grid-template-columns: minmax(0,1fr) 320px;
-    gap:clamp(14px,2.6vw,24px);
-    align-items:start;
-    margin:clamp(22px,4vw,36px) 0 0;
+    grid-template-columns:var(--side) minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr) 32px;
+    grid-template-areas:"intro map" "ctrl map" "status status";
   }
-  @media (max-width:920px){ .layout{ grid-template-columns: 1fr; } }
+  .intro{grid-area:intro;padding:24px 24px 16px;border-right:1px solid var(--line);}
+  .ctrl{grid-area:ctrl;overflow-y:auto;border-right:1px solid var(--line);}
+  .map{grid-area:map;position:relative;min-height:0;}
+  .status{grid-area:status;display:flex;justify-content:space-between;gap:16px;align-items:center;padding:0 16px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3);}
+  #map{position:absolute;inset:0;}
 
-  .map-frame{
-    position:relative;
-    border-radius:16px;
-    border:1px solid var(--panel-border);
-    background:var(--panel);
-    box-shadow:var(--shadow);
-    overflow:hidden;
-    aspect-ratio:4/5;
+  .nw{white-space:nowrap;}
+  h1{font:500 28px/1.15 "Libre Caslon Text",Georgia,serif;letter-spacing:-.005em;margin-bottom:12px;}
+  .intro p{color:var(--ink-2);}
+  .intro p+p{margin-top:8px;}
+
+  section{padding:16px 24px;border-top:1px solid var(--line);}
+  h2{font:600 13px/1.3 "Public Sans",sans-serif;margin-bottom:8px;}
+  .note{font-size:12px;color:var(--ink-3);margin-top:8px;}
+  .note.flat{margin:0;}
+
+  /* mode list */
+  fieldset{border:0;}
+  .modes label{display:flex;align-items:center;min-height:36px;padding:4px 12px;cursor:pointer;border-bottom:1px solid var(--line);}
+  .modes label:first-of-type{border-top:1px solid var(--line);}
+  .modes input{position:absolute;opacity:0;pointer-events:none;}
+  .modes input:checked+label{background:var(--ink);color:var(--bg);}
+  .modes input:focus-visible+label{outline:2px solid var(--s4);outline-offset:2px;}
+  .modes label:hover{background:#DCE8F1;}
+  .modes input:checked+label:hover{background:var(--ink);}
+
+  /* walk clock */
+  .clock-row{display:flex;justify-content:space-between;align-items:baseline;}
+  .clock-row output{font-weight:600;}
+  .brick{position:relative;height:24px;margin:8px 0 12px;background:#B9C3CF;overflow:hidden;}
+  .brick i{position:absolute;inset:0;background-repeat:repeat-x;background-size:34px 24px;}
+  .brick .lit{clip-path:inset(0 0 0 0);}
+  .brick input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:ew-resize;}
+  .brick input::-webkit-slider-runnable-track{background:transparent;height:24px;}
+  .brick input::-moz-range-track{background:transparent;height:24px;}
+  .brick input::-webkit-slider-thumb{-webkit-appearance:none;width:6px;height:24px;background:var(--ink);border:0;}
+  .brick input::-moz-range-thumb{width:6px;height:24px;background:var(--ink);border:0;}
+  .brick input:focus-visible{outline:2px solid var(--s4);outline-offset:3px;}
+  .btn{background:var(--ink);color:var(--bg);border:1px solid var(--ink);height:32px;padding:0 16px;font-weight:500;cursor:pointer;}
+  .btn:hover{background:var(--s4);border-color:var(--s4);}
+  .link{background:none;border:0;padding:0;color:var(--s4);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:12px;}
+  .link:hover{color:var(--s0);}
+
+  /* legend */
+  .split{display:flex;height:12px;margin-bottom:8px;}
+  .split span{display:block;}
+  .rows{list-style:none;}
+  .rows li{display:grid;grid-template-columns:16px 1fr auto;gap:8px;align-items:center;min-height:28px;border-bottom:1px solid var(--line);}
+  .rows li:last-child{border-bottom:0;}
+  .rows .sw{width:16px;height:16px;}
+  .rows .v{color:var(--ink-2);}
+  .ramp{height:12px;margin-bottom:4px;}
+  .ramp-l{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3);}
+
+  /* share bars */
+  .share{display:grid;grid-template-columns:88px 1fr 40px;gap:8px;align-items:center;min-height:28px;}
+  .share .t{height:8px;background:#D2DEE8;}
+  .share .t i{display:block;height:100%;background:var(--s4);}
+  .share.low .t i{background:var(--s0);}
+  .share .v{text-align:right;}
+
+  /* inspect */
+  .walk{display:grid;grid-template-columns:88px 1fr 64px;gap:8px;align-items:center;min-height:28px;}
+  .walk .t{position:relative;height:8px;background:#D2DEE8;}
+  .walk .t i{display:block;height:100%;background:var(--s4);}
+  .walk.late .t i{background:var(--s0);}
+  .walk .t b{position:absolute;left:50%;top:-3px;width:1px;height:14px;background:var(--ink);}
+  .walk .v{text-align:right;white-space:nowrap;}
+  .inspect-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;}
+
+  details summary{cursor:pointer;font-weight:600;font-size:13px;}
+  details p{margin-top:8px;font-size:13px;color:var(--ink-2);}
+
+  /* map controls */
+  .maplibregl-ctrl-group{border-radius:0;box-shadow:none;border:1px solid var(--ink);background:var(--bg);}
+  .maplibregl-ctrl-group button{width:32px;height:32px;border-radius:0;}
+  .maplibregl-ctrl-group button+button{border-top:1px solid var(--line);}
+  .maplibregl-ctrl-attrib{font-size:11px;background:rgba(234,242,248,.9);}
+  .maplibregl-ctrl-attrib a{color:var(--ink-2);}
+
+  .bare .intro,.bare .ctrl,.bare .status{display:none;}
+  .bare .app{display:block;}
+  .bare .map{position:fixed;inset:0;}
+  .bare .maplibregl-ctrl-top-right{display:none;}
+
+  @media (max-width:880px){
+    .app{height:auto;display:flex;flex-direction:column;}
+    .intro{order:1;border-right:0;padding:16px 16px 12px;}
+    .map{order:2;height:64vh;min-height:360px;flex:none;border-top:1px solid var(--line);}
+    .ctrl{order:3;overflow:visible;border-right:0;}
+    .status{display:none;}
+    section{padding:16px;}
+    h1{font-size:24px;}
   }
-  @media (min-width:640px){ .map-frame{ aspect-ratio:11/10; } }
-  #map{ position:absolute; inset:0; width:100%; height:100%; }
-  .mapboxgl-ctrl-logo{ filter:invert(0.15) opacity(0.55); }
-  .mapboxgl-ctrl-attrib{ font-size:10px; }
-  .mapboxgl-popup{ display:none; }
-
-  .setup-banner{
-    position:absolute; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
-    background:rgba(245,243,236,0.97); padding:32px; text-align:center;
-  }
-  .setup-banner[hidden]{ display:none; }
-
-  .data-loading{
-    position:absolute; left:14px; bottom:14px; z-index:6;
-    background:rgba(233,232,223,0.92); backdrop-filter:blur(6px);
-    border:1px solid var(--panel-border); border-radius:12px;
-    padding:10px 14px; box-shadow:0 14px 30px -18px rgba(20,35,58,0.4);
-    font-family:"IBM Plex Mono", ui-monospace, monospace; font-size:10.5px;
-    color:var(--ink-soft); display:flex; align-items:center; gap:9px;
-    transition:opacity 200ms ease;
-  }
-  .data-loading[hidden]{ display:none; }
-  .data-loading .spin{
-    width:11px; height:11px; border-radius:50%; flex:none;
-    border:2px solid rgba(20,35,58,0.18); border-top-color:var(--accent);
-    animation:spin 0.8s linear infinite;
-  }
-  @keyframes spin{ to{ transform:rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce){ .data-loading .spin{ animation:none; } }
-  .setup-banner .box{ max-width:480px; }
-  .setup-banner h3{ font-family:"Source Serif 4"; font-size:18px; margin:0 0 10px; }
-  .setup-banner p{ font-size:13px; color:var(--ink-soft); margin:0 0 8px; }
-  .setup-banner code{ background:rgba(20,35,58,0.08); padding:2px 6px; border-radius:5px; font-family:"IBM Plex Mono"; font-size:12px; color:var(--accent); }
-
-  .chip{
-    position:absolute;
-    background:rgba(233,232,223,0.92);
-    backdrop-filter:blur(6px);
-    border:1px solid var(--panel-border);
-    border-radius:12px;
-    padding:12px 14px;
-    box-shadow:0 14px 30px -18px rgba(20,35,58,0.4);
-    z-index:5;
-  }
-  .chip-title{ top:14px; left:14px; max-width:230px; }
-  .chip-title .name{ font-family:"Source Serif 4"; font-weight:600; font-size:14.5px; letter-spacing:0.01em; }
-  .chip-title .sub{ font-family:"IBM Plex Mono"; font-size:10px; color:var(--ink-faint); letter-spacing:0.06em; text-transform:uppercase; margin-top:3px; }
-
-  .chip-modes{ top:14px; right:14px; padding:8px; display:flex; flex-direction:column; gap:4px; }
-  .mode-btn{
-    font-family:"IBM Plex Mono", ui-monospace, monospace;
-    font-size:10.5px; letter-spacing:0.03em;
-    background:transparent; border:1px solid transparent; border-radius:7px;
-    padding:6px 10px; color:var(--ink-soft); cursor:pointer; text-align:left;
-    white-space:nowrap;
-  }
-  .mode-btn:hover{ background:rgba(20,35,58,0.06); color:var(--ink); }
-  .mode-btn.active{ background:var(--ink); color:var(--bg); }
-
-  .chip-legend{ left:14px; bottom:14px; min-width:190px; }
-  .chip-legend h4{ margin:0 0 9px; font-family:"IBM Plex Mono"; font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-faint); }
-  .leg-scale{ display:flex; gap:3px; margin-bottom:6px; }
-  .leg-scale i{ display:block; flex:1; height:10px; border-radius:2px; }
-  .leg-labels{ display:flex; justify-content:space-between; font-family:"IBM Plex Mono"; font-size:9.5px; color:var(--ink-faint); }
-  .leg-caption{ margin-top:8px; font-size:11px; color:var(--ink-soft); line-height:1.4; }
-
-  .tooltip{
-    position:absolute; pointer-events:none; z-index:20;
-    background:var(--panel); border:1px solid var(--panel-border); border-radius:10px;
-    padding:10px 12px; font-size:12px; color:var(--ink-soft);
-    box-shadow:0 14px 30px -16px rgba(20,35,58,0.4);
-    opacity:0; transform:translate(-50%,calc(-100% - 12px)); transition:opacity 100ms ease;
-    white-space:nowrap;
-  }
-  .tooltip.show{ opacity:1; }
-  .tooltip b{ color:var(--ink); font-family:"Source Serif 4"; font-size:13.5px; }
-  .tooltip .tt-row{ display:flex; justify-content:space-between; gap:14px; margin-top:5px; font-family:"IBM Plex Mono"; font-size:10.5px; }
-  .tooltip .tt-row span:last-child{ color:var(--ink); font-weight:600; }
-  .tooltip .tt-row.ok span:last-child{ color:var(--accent); }
-  .tooltip .tt-row.no span:last-child{ color:var(--ink-faint); }
-
-  /* ---- side panel ---- */
-  aside.panel{ display:flex; flex-direction:column; gap:14px; }
-  .block{ background:var(--panel); border:1px solid var(--panel-border); border-radius:14px; padding:16px 16px 14px; }
-  .block h3{ margin:0 0 12px; font-family:"IBM Plex Mono"; font-size:10.5px; letter-spacing:0.12em; text-transform:uppercase; color:var(--ink-faint); }
-
-  .cat-row{ display:flex; align-items:center; gap:9px; font-size:12.5px; color:var(--ink-soft); margin:9px 0; }
-  .cat-row .cn{ flex:0 0 84px; }
-  .cat-row .cbar{ flex:1; height:7px; border-radius:4px; background:rgba(20,35,58,0.08); overflow:hidden; }
-  .cat-row .cbar > i{ display:block; height:100%; border-radius:4px; background:var(--s4); }
-  .cat-row .cpct{ flex:0 0 38px; text-align:right; font-family:"IBM Plex Mono"; font-size:11px; color:var(--ink); }
-
-  .hist{ display:flex; align-items:flex-end; gap:6px; height:90px; margin:4px 0 6px; }
-  .hist .hbar{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:5px; }
-  .hist .hbar i{ display:block; width:100%; border-radius:3px 3px 0 0; }
-  .hist .hbar span{ font-family:"IBM Plex Mono"; font-size:9px; color:var(--ink-faint); }
-  .hist-caption{ font-size:11px; color:var(--ink-soft); margin-top:2px; }
-
-  .stat-line{ display:flex; justify-content:space-between; align-items:baseline; padding:7px 0; border-top:1px solid var(--line); font-size:12.5px; }
-  .stat-line:first-child{ border-top:none; }
-  .stat-line b{ font-family:"IBM Plex Mono"; font-size:15px; color:var(--accent); }
-
-  .note{
-    margin:22px 0 0; padding:16px 20px; border-left:3px solid var(--accent);
-    background:var(--panel); border-radius:0 10px 10px 0;
-  }
-  .note-label{ font-family:"IBM Plex Mono"; font-size:0.7rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-faint); margin:0 0 8px; }
-  .note p{ margin:0 0 10px; font-size:0.9rem; color:var(--ink-soft); max-width:86ch; line-height:1.62; }
-  .note p:last-child{ margin-bottom:0; }
-  .note a{ color:var(--accent); text-decoration:underline; text-decoration-color:var(--panel-border); text-underline-offset:3px; }
-  .note a:hover{ text-decoration-color:currentColor; }
+  @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important;}}
 </style>
-
-<div class="wrap">
-  <header class="hero">
-    <p class="eyebrow">Boston · Walk-Network Accessibility</p>
-    <h1>How much of Boston is a <em>fifteen-minute walk</em> away?</h1>
-    <p class="dek">For every corner of Boston's real walking network, this map asks a simple question: within a fifteen-minute walk along actual streets and sidewalks — not a straight-line radius — how many of four daily needs can you reach? <span class="swatch" style="background:var(--accent)"></span><strong>Groceries, healthcare, education, and recreation</strong>, pulled fresh from OpenStreetMap and routed across a 222,000-node street graph built for this piece. <span class="swatch" style="background:var(--s0)"></span>Cranberry hexagons reach fewer than half; <span class="swatch" style="background:var(--s4)"></span>harbor navy reaches all four. Hover any hexagon for its average walk times.</p>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="intro">
+    <h1>Boston within a <span class="nw">15-minute</span> walk</h1>
+    <p>For each hexagon, the map counts how many of four everyday needs sit within a 15-minute walk along real streets: a grocery store, healthcare, a school, and a park or gym.</p>
+    <p>Most of the city reaches all four. The gaps run along the southwest edge, in West Roxbury, Hyde Park and Fairmount, and healthcare is the need most often out of reach.</p>
   </header>
 
-  <div class="layout">
-    <div class="map-frame" id="mapFrame">
-      <div id="map"></div>
-      <div class="setup-banner" id="setupBanner" hidden>
-        <div class="box">
-          <h3>Add a Mapbox token to see the map</h3>
-          <p>This page reads a token from <code>.env</code> next to it (never hardcoded in the HTML). Open <code>.env</code> in this project folder, replace the placeholder with your public token from <code>account.mapbox.com/access-tokens</code> (starts with <code>pk.</code>), save, and reload.</p>
-          <p id="setupDetail" style="color:var(--accent)"></p>
-        </div>
-      </div>
-      <div class="chip chip-title">
-        <div class="name">FIFTEEN MINUTES ON FOOT</div>
-        <div class="sub">3,559 hexagons · ~200 m across</div>
-      </div>
-      <div class="chip chip-modes" id="modeChip"></div>
-      <div class="chip chip-legend" id="legendChip"></div>
-      <div class="data-loading" id="dataLoading" hidden><span class="spin"></span>Loading accessibility hexagons…</div>
-      <div class="tooltip" id="tooltip"></div>
-    </div>
+  <div class="ctrl" id="ctrl">
+    <section aria-live="polite">
+      <div class="inspect-head"><h2>Selected hexagon</h2><button class="link" id="clear" type="button" hidden>Clear</button></div>
+      <div id="inspect"><p class="note flat">None selected</p></div>
+    </section>
 
-    <aside class="panel">
-      <div class="block">
-        <h3>Share of Boston reaching each need in 15 min</h3>
-        <div id="catRows"></div>
-      </div>
-      <div class="block">
-        <h3>Composite score, city-wide</h3>
-        <div class="hist" id="histRows"></div>
-        <p class="hist-caption">Score (0–4 needs reached) across the 21,499 underlying street-network sample points; each hexagon shows the local average.</p>
-      </div>
-      <div class="block">
-        <div class="stat-line"><span>Points scoring 4 of 4</span><b id="statFull">—</b></div>
-        <div class="stat-line"><span>Points scoring 0 of 4</span><b id="statZero">—</b></div>
-        <div class="stat-line"><span>Median category reach</span><b id="statMedian">—</b></div>
-      </div>
-    </aside>
+    <section>
+      <fieldset class="modes" id="modes">
+        <legend><h2>Show</h2></legend>
+      </fieldset>
+    </section>
+
+    <section>
+      <div class="clock-row"><h2 id="clockLabel">Minutes walked</h2><output id="clockOut" for="clock">15 min</output></div>
+      <div class="brick"><i id="dim"></i><i class="lit" id="lit"></i><input id="clock" type="range" min="0" max="15" step="0.1" value="15" aria-labelledby="clockLabel"></div>
+      <button class="btn" id="play" type="button">Play</button>
+    </section>
+
+    <section>
+      <h2 id="legTitle">Needs reached in 15 minutes</h2>
+      <div id="legend"></div>
+    </section>
+
+    <section>
+      <h2>Street corners that reach each need</h2>
+      <div id="shares"></div>
+      <p class="note">Share of the 21,499 street intersections and dead ends sampled.</p>
+    </section>
+
+
+    <section>
+      <details>
+        <summary>Method and sources</summary>
+        <p>The street network and every destination come from OpenStreetMap through the Overpass API: all walkable ways inside the Boston city limit (56,842 ways and 243,581 nodes), with motorways and no-foot links removed. The largest connected piece, 222,292 nodes, became a weighted graph in NetworkX, with each edge measured along its street segment.</p>
+        <p>Four needs were collected the same way: groceries (supermarkets, convenience and grocery shops, 254 places), healthcare (hospitals, clinics, doctors and pharmacies, 127), education (schools, kindergartens and colleges, 312) and recreation (fitness and sports centers, parks, playgrounds and gyms, 837). Each place was snapped to its nearest graph node, and a multi-source shortest-path search found the walking distance from every node to the nearest example of each need. A need counts as reached within 1,200 network meters, about 15 minutes at 80 meters a minute.</p>
+        <p>Drawing all 222,292 nodes would be too heavy, so the analysis keeps 21,499 street intersections and dead ends, thinned to one per 45 meter cell, and bins them into 3,559 hexagons about 200 meters across. Each hexagon shows the rounded average score and mean walk times of the corners inside it. Parks, water and rail yards with no street nodes stay blank.</p>
+        <p>OpenStreetMap is volunteer-mapped, so a shop or clinic missing from it shows up as a gap here. Hexagon averages also smooth the edges compared with the street-level picture.</p>
+        <p>Street and place data: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL 1.0, through the Overpass API. City boundary: Nominatim. Basemap tiles: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, drawn with <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre GL JS</a>. Data pulled September 16, 2026; OpenStreetMap changes daily, so a new run would differ slightly.</p>
+        <p>Inspired by Milan Janosov's video <a href="https://www.youtube.com/watch?v=_RU8GlUbsk8" target="_blank" rel="noopener">How Walkable Is Your City? Analyzing Urban Access with Python and OSM</a>, which measured Zurich, Vienna, Budapest and London with the city2graph package. This version was built independently for Boston.</p>
+      </details>
+    </section>
   </div>
 
-  <footer class="note">
-    <p class="note-label">Method &amp; sources</p>
-    <p>Inspired by Milan Janosov's <a href="https://www.youtube.com/watch?v=_RU8GlUbsk8" target="_blank" rel="noopener">"How Walkable Is Your City? Analyzing Urban Access with Python &amp; OSM"</a> (#30DayMapChallenge, Day 14/30 — OpenStreetMap), which measured 15-minute-city access in Zurich, Vienna, Budapest, and London by routing across real OSM street graphs with the <code>city2graph</code> package. This piece applies the same idea to Boston, rebuilt independently: Boston's administrative boundary (OSM relation 2315704) was used to pull every walkable way inside city limits via the Overpass API — 56,842 ways, 243,581 nodes — filtered to exclude motorways and no-foot-access links. The largest connected component (222,292 nodes) became a weighted graph in NetworkX, with edge weights as real haversine distances along each street segment.</p>
-    <p>Four daily-need categories were pulled the same way: <b>groceries</b> (shop=supermarket/convenience/grocery/greengrocer, 254 locations), <b>healthcare</b> (amenity=hospital/clinic/doctors/pharmacy, 127), <b>education</b> (amenity=school/kindergarten/college, 312), and <b>recreation</b> (leisure=fitness_centre/sports_centre/park/playground plus amenity=gym, 837 — Boston's park system dominates this count). Each POI was snapped to its nearest graph node, then a multi-source Dijkstra search from every category's node set found the true network-distance to the nearest example of that need for every one of the 222,292 nodes at once. A point is "reached" within a walking cutoff of 1,200 network-meters, roughly 15 minutes at a 80 m/min (4.8 km/h) walking pace — the same rule-of-thumb pace used in most 15-minute-city research.</p>
-    <p>Rendering all 222,292 nodes would overwhelm both the browser and the file size, so the analysis keeps 21,499 sample points: street intersections and dead-ends (degree ≠ 2, dropping the mid-block vertices that just trace a curve), thinned to at most one point per 45-meter cell, keeping the highest-scoring node where several competed for a cell. Those points are then binned into a 3,559-cell hexagon grid (~200 m across, only cells containing at least one point are drawn), and each hexagon shows the rounded average score and mean walk times of the points inside it — so parks, water and rail yards with no street nodes stay blank rather than being filled with guesses. This changes the map's density, not its geography — a five-way intersection downtown and a cul-de-sac in West Roxbury each still get exactly the accessibility score their real position on the network earned. The lowest-scoring pockets on the map are real too: the Franklin Park and Arnold Arboretum interiors (green, but far from groceries or clinics), the industrial waterfront edges of East Boston and South Boston near Logan Airport and the Reserved Channel, and the lower-density blocks of West Roxbury and Hyde Park toward the city line.</p>
-    <p>Sources: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors, ODbL 1.0</a> (street network and points of interest, via the Overpass API) · <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener">Nominatim</a> (Boston administrative boundary) · basemap and rendering by <a href="https://www.mapbox.com" target="_blank" rel="noopener">Mapbox GL JS</a>. Data pulled 2026-09-16; OpenStreetMap changes continuously, so a re-run on a different day will differ slightly.</p>
-  </footer>
+  <main class="map">
+    <div id="map" role="application" aria-label="Map of Boston with walking access hexagons"></div>
+    <noscript><p style="padding:24px">This map needs JavaScript.</p></noscript>
+  </main>
+
+  <div class="status"><span id="cursor">Boston, Massachusetts</span><span id="hover"></span></div>
 </div>
 
 <script>
@@ -253,261 +211,170 @@
     {key:"educ", label:"Education", full:"education"},
     {key:"recr", label:"Recreation", full:"recreation"}
   ];
-  var SCORE_COLORS = ["#8E2F3B","#AA4A68","#6F4C86","#4D6FA3","#16325C"];
-  var NONE_COLOR = "#A8A79E";
+  var COL = ["#8E2F3B","#AA4A68","#6F4C86","#4D6FA3","#16325C"], NONE = "#A3ADB6", GHOST = "#CBD8E3", MAXT = 15;
+  var P = new URLSearchParams(location.search);
+  var MODES = ["composite"].concat(CATS.map(function(c){ return c.key; }));
+  var mode = MODES.indexOf(P.get("m")) > -1 ? P.get("m") : "composite";
+  var V = P.get("v") ? P.get("v").split(",").map(Number) : null;
+  if(P.has("bare")) document.documentElement.classList.add("bare");
 
-  var manifest = null;
-  var mode = "composite"; // composite | groc | heal | educ | recr
+  var $ = function(id){ return document.getElementById(id); };
+  var map, manifest, t = MAXT, raf = 0, playing = false, selId = null, hoverId = null, loaded = false;
 
-  function showSetupBanner(msg){
-    document.getElementById("setupDetail").textContent = msg||"";
-    document.getElementById("setupBanner").hidden = false;
+  /* ---- controls ---- */
+  $("modes").insertAdjacentHTML("beforeend", [{key:"composite", label:"All four needs"}].concat(CATS).map(function(c){
+    return '<input type="radio" name="mode" id="m-' + c.key + '" value="' + c.key + '"' + (c.key === mode ? " checked" : "") + '><label for="m-' + c.key + '">' + c.label + '</label>';
+  }).join(""));
+  $("modes").addEventListener("change", function(e){ mode = e.target.value; paint(); drawLegend(); });
+
+  function tile(cols){
+    var s = "<svg xmlns='http://www.w3.org/2000/svg' width='34' height='24' viewBox='0 0 34 24'>", k = 0;
+    for(var r = 0; r < 4; r++) for(var c = -1; c < 2; c++) s += "<rect x='" + (c * 17 + (r % 2 ? 8 : 0) + 0.5) + "' y='" + (r * 6 + 0.5) + "' width='16' height='5' fill='" + cols[(k++ * 5) % cols.length] + "'/>";
+    return 'url("data:image/svg+xml,' + encodeURIComponent(s + "</svg>") + '")';
   }
-  function parseEnv(text){
-    var out={};
-    text.split(/\r?\n/).forEach(function(line){
-      line=line.trim();
-      if(!line||line[0]==="#") return;
-      var idx=line.indexOf("=");
-      if(idx===-1) return;
-      out[line.slice(0,idx).trim()] = line.slice(idx+1).trim().replace(/^["']|["']$/g,"");
-    });
-    return out;
-  }
+  $("dim").style.backgroundImage = tile(["#AAB6C4","#A2AEBD","#B1BCC9"]);
+  $("lit").style.backgroundImage = tile(["#9E3A33","#A94640","#91312C","#B04A3F"]);
 
-  fetch("./.env", {cache:"no-store"}).then(function(r){
-    if(!r.ok) throw new Error("could not read .env ("+r.status+")");
-    return r.text();
-  }).then(function(text){
-    var token = parseEnv(text).MAPBOX_TOKEN;
-    if(!token || token.indexOf("YOUR_TOKEN_HERE")!==-1){
-      showSetupBanner("Found .env but MAPBOX_TOKEN is still the placeholder.");
-      return;
-    }
-    initMap(token);
-  }).catch(function(err){
-    showSetupBanner("Serve this file over http:// (not double-clicked as a local file) so it can read .env — e.g. `python serve.py` in this project folder. (" + err.message + ")");
+  function setT(v){
+    t = Math.max(0, Math.min(MAXT, v));
+    $("clock").value = t;
+    $("clockOut").textContent = (t >= MAXT ? MAXT : t.toFixed(1)) + " min";
+    $("lit").style.clipPath = "inset(0 " + (100 - 100 * t / MAXT) + "% 0 0)";
+    if(loaded) paint();
+  }
+  $("clock").addEventListener("input", function(){ stop(); setT(+this.value); });
+  function stop(){ playing = false; cancelAnimationFrame(raf); $("play").textContent = t >= MAXT ? "Replay" : "Play"; }
+  $("play").addEventListener("click", function(){
+    if(playing){ stop(); return; }
+    var from = t >= MAXT ? 0 : t, DUR = 12000 * (1 - from / MAXT) + 1, t0 = performance.now();
+    playing = true; $("play").textContent = "Pause";
+    (function step(now){
+      if(!playing) return;
+      var k = Math.min((now - t0) / DUR, 1);
+      setT(from + (MAXT - from) * (1 - Math.pow(1 - k, 1.6)));
+      if(k < 1) raf = requestAnimationFrame(step); else stop();
+    })(t0);
   });
 
-  fetch("./data/manifest.json", {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(m){
-    manifest = m;
-    buildStatsPanel(m);
-  }).catch(function(){ /* stats panel stays empty; map still works */ });
-
-  var map;
-
-  function initMap(token){
-    mapboxgl.accessToken = token;
-    map = new mapboxgl.Map({
-      container: "map",
-      style: "mapbox://styles/mapbox/light-v11",
-      center: [-71.075, 42.318],
-      zoom: 11.6,
-      pitch: 0,
-      attributionControl: true
-    });
-    map.addControl(new mapboxgl.NavigationControl({showCompass:false}), "top-right");
-    map.dragRotate.disable();
-    map.touchZoomRotate.disableRotation();
-
-    var didLoad = false;
-    map.on("load", function(){
-      didLoad = true;
-      document.getElementById("setupBanner").hidden = true;
-      muteBasemap();
-      addAccessibilityLayer();
-      buildModeChip();
-      buildLegendChip();
-    });
-
-    map.on("error", function(e){
-      if(e && e.error && /access token|unauthorized|401|403|forbidden/i.test(e.error.message||"")){
-        showSetupBanner("Mapbox rejected this token or style: " + e.error.message);
-      }
-    });
-
-    setTimeout(function(){
-      if(!didLoad){ showSetupBanner("The basemap didn't finish loading in time — check your internet connection, token, and style access, then reload."); }
-    }, 15000);
-
-    window.addEventListener("resize", function(){ map.resize(); });
-  }
-
-  /* Rule: basemap stays strictly background — low-saturation muted tones,
-     non-essential layers under 0.4 opacity, our data layer is the only
-     thing allowed full contrast. */
-  function muteBasemap(){
-    var layers = map.getStyle().layers;
-    layers.forEach(function(l){
-      try{
-        var id = l.id.toLowerCase();
-        if(l.type === "background"){
-          map.setPaintProperty(l.id, "background-color", "#EAEDEA");
-        } else if(l.type === "fill" && id.indexOf("water") !== -1){
-          map.setPaintProperty(l.id, "fill-color", "#D8E2E8");
-          map.setPaintProperty(l.id, "fill-opacity", 0.7);
-        } else if(l.type === "fill" && (id.indexOf("landuse") !== -1 || id.indexOf("landcover") !== -1 || id.indexOf("park") !== -1)){
-          map.setPaintProperty(l.id, "fill-color", "#DCE3D6");
-          map.setPaintProperty(l.id, "fill-opacity", 0.35);
-        } else if(l.type === "fill" && id.indexOf("building") !== -1){
-          map.setPaintProperty(l.id, "fill-color", "#D8D6CC");
-          map.setPaintProperty(l.id, "fill-opacity", 0.32);
-        } else if(l.type === "fill-extrusion"){
-          map.setPaintProperty(l.id, "fill-extrusion-opacity", 0.15);
-        } else if(l.type === "line" && id.indexOf("road") !== -1){
-          map.setPaintProperty(l.id, "line-color", "#A7A9A2");
-          var isMajor = /motorway|trunk|primary/.test(id) && id.indexOf("case")===-1;
-          map.setPaintProperty(l.id, "line-opacity", isMajor ? 0.4 : 0.24);
-        } else if(l.type === "line" && (id.indexOf("admin") !== -1 || id.indexOf("boundary") !== -1)){
-          map.setPaintProperty(l.id, "line-color", "#8592A0");
-          map.setPaintProperty(l.id, "line-opacity", 0.35);
-        } else if(l.type === "symbol" && (id.indexOf("poi") !== -1 || id.indexOf("transit") !== -1)){
-          map.setLayoutProperty(l.id, "visibility", "none");
-        } else if(l.type === "symbol"){
-          map.setPaintProperty(l.id, "text-color", "#33465D");
-          map.setPaintProperty(l.id, "text-halo-color", "#F5F3EC");
-          map.setPaintProperty(l.id, "text-halo-width", 1.4);
-        }
-      }catch(e){ /* paint props vary by layer; skip quietly */ }
-    });
-  }
-
-  function addAccessibilityLayer(){
-    var loadingChip = document.getElementById("dataLoading");
-    loadingChip.hidden = false;
-    var sourceReady = false;
-    map.on("sourcedata", function onSourceData(e){
-      if(e.sourceId === "access" && e.isSourceLoaded && !sourceReady){
-        sourceReady = true;
-        loadingChip.hidden = true;
-        map.off("sourcedata", onSourceData);
-      }
-    });
-
-    map.addSource("access", { type:"geojson", data:"./data/accessibility_hex.geojson" });
-
-    map.addLayer({
-      id:"access-points", type:"fill", source:"access",
-      paint:{
-        "fill-color": composeColorExpr("composite"),
-        "fill-opacity": ["interpolate",["linear"],["zoom"], 11,0.62, 14,0.52, 16,0.38],
-        "fill-outline-color": "rgba(245,243,236,0.55)"
-      }
-    });
-
-    var tooltip = document.getElementById("tooltip");
-    var frame = document.getElementById("mapFrame");
-
-    map.on("mousemove", "access-points", function(e){
-      var f = e.features[0];
-      if(!f) return;
-      map.getCanvas().style.cursor = "pointer";
-      var p = f.properties;
-      var rows = CATS.map(function(c){
-        var min = p[c.key+"_min"];
-        var ok = min <= 15;
-        var txt = min >= 20 ? "> 20 min" : min.toFixed(1)+" min";
-        return '<div class="tt-row '+(ok?"ok":"no")+'"><span>'+c.label+'</span><span>'+txt+'</span></div>';
-      }).join("");
-      tooltip.innerHTML = '<b>'+p.score+' of 4 needs reached</b>' + rows + '<div class="tt-row"><span>Avg of '+p.n+' points</span><span></span></div>';
-      var rect = frame.getBoundingClientRect();
-      var x = e.point.x, y = e.point.y;
-      tooltip.style.left = x+"px";
-      tooltip.style.top = y+"px";
-      tooltip.classList.add("show");
-    });
-    map.on("mouseleave", "access-points", function(){
-      map.getCanvas().style.cursor = "";
-      tooltip.classList.remove("show");
-    });
-  }
-
-  function composeColorExpr(m){
-    if(m === "composite"){
-      return ["step", ["get","score"],
-        SCORE_COLORS[0], 1, SCORE_COLORS[1], 2, SCORE_COLORS[2], 3, SCORE_COLORS[3], 4, SCORE_COLORS[4]
-      ];
-    }
-    var minField = m+"_min";
-    return ["case",
-      ["==", ["get", minField], null], NONE_COLOR,
-      ["interpolate", ["linear"], ["get", minField],
-        0, SCORE_COLORS[4],
-        7.5, SCORE_COLORS[2],
-        15, SCORE_COLORS[0],
-        20, NONE_COLOR
-      ]
-    ];
-  }
-
-  function setMode(m){
-    mode = m;
-    if(map && map.getLayer("access-points")){
-      map.setPaintProperty("access-points", "fill-color", composeColorExpr(m));
-    }
-    document.querySelectorAll(".mode-btn").forEach(function(b){
-      b.classList.toggle("active", b.getAttribute("data-mode") === m);
-    });
-    buildLegendChip();
-  }
-
-  function buildModeChip(){
-    var chip = document.getElementById("modeChip");
-    var items = [{key:"composite", label:"All 4 needs"}].concat(
-      CATS.map(function(c){ return {key:c.key, label:c.label}; })
-    );
-    chip.innerHTML = items.map(function(it){
-      return '<button class="mode-btn'+(it.key===mode?" active":"")+'" data-mode="'+it.key+'">'+it.label+'</button>';
-    }).join("");
-    chip.querySelectorAll(".mode-btn").forEach(function(b){
-      b.addEventListener("click", function(){ setMode(b.getAttribute("data-mode")); });
-    });
-  }
-
-  function buildLegendChip(){
-    var chip = document.getElementById("legendChip");
+  /* ---- color ---- */
+  function fillColor(){
     if(mode === "composite"){
-      chip.innerHTML =
-        '<h4>Needs reached in 15 min</h4>' +
-        '<div class="leg-scale">' + SCORE_COLORS.map(function(c){ return '<i style="background:'+c+'"></i>'; }).join("") + '</div>' +
-        '<div class="leg-labels"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span></div>' +
-        '<div class="leg-caption">Composite score across groceries, healthcare, education &amp; recreation.</div>';
+      var n = t >= MAXT ? ["get","score"] : ["+"].concat(CATS.map(function(c){ return ["case", ["<=", ["get", c.key + "_min"], t], 1, 0]; }));
+      return ["step", n, t >= MAXT ? COL[0] : GHOST, 1, COL[1], 2, COL[2], 3, COL[3], 4, COL[4]];
+    }
+    var f = mode + "_min";
+    var ramp = ["interpolate", ["linear"], ["get", f], 0, COL[4], 7.5, COL[2], 15, COL[0], 20, NONE];
+    return ["case", ["==", ["get", f], null], NONE, t >= MAXT ? ramp : ["case", ["<=", ["get", f], t], ramp, GHOST]];
+  }
+  function paint(){ if(map.getLayer("hex")) map.setPaintProperty("hex", "fill-color", fillColor()); }
+
+  /* ---- legend and city figures ---- */
+  function pct(x){ return Math.round(x * 100) + "%"; }
+  function drawLegend(){
+    var el = $("legend");
+    if(mode === "composite"){
+      $("legTitle").textContent = "Needs reached in 15 minutes";
+      if(!manifest){ el.innerHTML = ""; return; }
+      var d = manifest.score_distribution, tot = Object.keys(d).reduce(function(s, k){ return s + d[k]; }, 0), order = [4,3,2,1,0];
+      el.innerHTML = '<div class="split">' + order.map(function(i){ return '<span style="width:' + (d[i] / tot * 100) + '%;background:' + COL[i] + '"></span>'; }).join("") + '</div>' +
+        '<ul class="rows">' + order.map(function(i){ return '<li><span class="sw" style="background:' + COL[i] + '"></span><span>' + i + ' of 4 needs</span><span class="v">' + pct(d[i] / tot) + '</span></li>'; }).join("") + '</ul>' +
+        '<p class="note">Shares of sampled street corners. Each hexagon shows the rounded average of its corners.</p>';
     } else {
       var c = CATS.filter(function(x){ return x.key === mode; })[0];
-      chip.innerHTML =
-        '<h4>Walk time to nearest '+c.label.toLowerCase()+'</h4>' +
-        '<div class="leg-scale"><i style="background:'+SCORE_COLORS[4]+'"></i><i style="background:'+SCORE_COLORS[2]+'"></i><i style="background:'+SCORE_COLORS[0]+'"></i><i style="background:'+NONE_COLOR+'"></i></div>' +
-        '<div class="leg-labels"><span>0 min</span><span>7.5</span><span>15</span><span>&gt;20</span></div>' +
-        '<div class="leg-caption">Grey = no '+c.label.toLowerCase()+' reachable within 20 network-minutes.</div>';
+      $("legTitle").textContent = "Walk to the nearest " + c.label.toLowerCase();
+      el.innerHTML = '<div class="ramp" style="background:linear-gradient(90deg,' + COL[4] + ' 0%,' + COL[2] + ' 37.5%,' + COL[0] + ' 75%,' + NONE + ' 100%)"></div>' +
+        '<div class="ramp-l"><span>0 min</span><span>7.5</span><span>15</span><span>20+</span></div>' +
+        '<p class="note">Grey means none within 20 minutes. While the clock is below 15, only hexagons already inside the walk time are colored.</p>';
     }
   }
-
-  function pct(x){ return (x*100).toFixed(0)+"%"; }
-
-  function buildStatsPanel(m){
-    var catRows = document.getElementById("catRows");
-    catRows.innerHTML = CATS.map(function(c){
-      var share = m.category_reach_share[c.full] || 0;
-      return '<div class="cat-row"><span class="cn">'+c.label+'</span><span class="cbar"><i style="width:'+pct(share)+'"></i></span><span class="cpct">'+pct(share)+'</span></div>';
+  function drawShares(){
+    $("shares").innerHTML = CATS.map(function(c){
+      var v = manifest.category_reach_share[c.full] || 0;
+      return '<div class="share' + (c.key === "heal" ? " low" : "") + '"><span>' + c.label + '</span><span class="t"><i style="width:' + (v * 100) + '%"></i></span><span class="v">' + pct(v) + '</span></div>';
     }).join("");
-
-    var dist = m.score_distribution;
-    var total = Object.keys(dist).reduce(function(s,k){ return s + dist[k]; }, 0);
-    var maxV = Math.max.apply(null, Object.keys(dist).map(function(k){ return dist[k]; }));
-    var histRows = document.getElementById("histRows");
-    histRows.innerHTML = ["0","1","2","3","4"].map(function(k){
-      var v = dist[k] || 0;
-      var h = maxV ? Math.max(4, Math.round((v/maxV)*80)) : 4;
-      return '<div class="hbar"><i style="height:'+h+'px;background:'+SCORE_COLORS[+k]+'"></i><span>'+k+'</span></div>';
-    }).join("");
-
-    document.getElementById("statFull").textContent = pct((dist["4"]||0)/total);
-    document.getElementById("statZero").textContent = pct((dist["0"]||0)/total);
-    var weighted = 0;
-    ["0","1","2","3","4"].forEach(function(k){ weighted += (dist[k]||0) * (+k); });
-    document.getElementById("statMedian").textContent = (weighted/total).toFixed(2) + " / 4";
   }
 
-  setMode("composite");
+  /* ---- inspect ---- */
+  function inspect(p){
+    if(!p){ $("inspect").innerHTML = '<p class="note flat">None selected</p>'; $("clear").hidden = true; return; }
+    $("clear").hidden = false;
+    $("inspect").innerHTML = '<p style="margin-bottom:4px"><b>' + p.score + ' of 4 needs reached</b>, average of ' + p.n + ' corners</p>' +
+      CATS.map(function(c){
+        var m = +p[c.key + "_min"], late = m > MAXT;
+        return '<div class="walk' + (late ? " late" : "") + '"><span>' + c.label + '</span><span class="t"><i style="width:' + Math.min(m / 30, 1) * 100 + '%"></i><b></b></span><span class="v">' + (m >= 20 ? "20+ min" : m.toFixed(1) + " min") + '</span></div>';
+      }).join("") + '<p class="note">The tick marks 15 minutes.</p>';
+  }
+  function select(id, p){
+    selId = id; map.setFilter("hex-sel", ["==", ["id"], id === null ? -1 : id]); inspect(p);
+  }
+  $("clear").addEventListener("click", function(){ select(null, null); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape" && selId !== null) select(null, null); });
+
+  /* ---- map ---- */
+  function tint(){
+    map.getStyle().layers.forEach(function(l){
+      try{
+        var id = l.id;
+        if(l.type === "background") map.setPaintProperty(id, "background-color", "#EDF3F7");
+        else if(id === "water") map.setPaintProperty(id, "fill-color", "#C2D6E6");
+        else if(id === "park" || id === "landcover_wood") map.setPaintProperty(id, "fill-color", "#DAE5E0");
+        else if(id === "landuse_residential") map.setPaintProperty(id, "fill-color", "#E7EEF3");
+        else if(id === "building") map.setPaintProperty(id, "fill-color", "#D9E1E8");
+        else if(/^boundary/.test(id)) map.setPaintProperty(id, "line-color", "#8592A0");
+        else if(l.type === "symbol"){ map.setPaintProperty(id, "text-color", "#33465D"); map.setPaintProperty(id, "text-halo-color", "#EAF2F8"); map.setPaintProperty(id, "text-halo-width", 1.4); }
+      }catch(e){}
+    });
+  }
+
+  var opts = {
+    container: "map",
+    style: "https://tiles.openfreemap.org/styles/positron",
+    minZoom: 9, maxZoom: 17,
+    attributionControl: {compact: false}
+  };
+  if(V){ opts.center = [V[0], V[1]]; opts.zoom = V[2]; }
+  else { opts.bounds = [[-71.19, 42.226], [-70.99, 42.405]]; opts.fitBoundsOptions = {padding: 16}; }
+  map = new maplibregl.Map(opts);
+  map.addControl(new maplibregl.NavigationControl({showCompass: false}), "top-right");
+  map.dragRotate.disable(); map.touchZoomRotate.disableRotation();
+
+  map.on("load", function(){
+    tint();
+    fetch("./data/accessibility_hex.geojson").then(function(r){ return r.json(); }).then(function(gj){
+      var firstLabel = map.getStyle().layers.filter(function(l){ return l.type === "symbol"; })[0];
+      map.addSource("access", {type:"geojson", data:gj, generateId:true});
+      map.addLayer({id:"hex", type:"fill", source:"access", paint:{
+        "fill-color": GHOST,
+        "fill-opacity": ["interpolate",["linear"],["zoom"], 11,0.62, 14,0.52, 16,0.38],
+        "fill-outline-color": "rgba(234,242,248,0.55)"
+      }}, firstLabel && firstLabel.id);
+      map.addLayer({id:"hex-hover", type:"line", source:"access", filter:["==",["id"],-1], paint:{"line-color":"#14233A","line-width":1.5,"line-opacity":0.7}}, firstLabel && firstLabel.id);
+      map.addLayer({id:"hex-sel", type:"line", source:"access", filter:["==",["id"],-1], paint:{"line-color":"#14233A","line-width":3}}, firstLabel && firstLabel.id);
+      loaded = true; paint();
+      map.once("idle", function(){ document.documentElement.dataset.ready = "1"; });
+    }).catch(function(){ $("hover").textContent = "The hexagon data did not load. Serve this folder over http."; });
+  });
+
+  function hexAt(pt){ return map.queryRenderedFeatures(pt, {layers:["hex"]})[0]; }
+  map.on("mousemove", function(e){
+    $("cursor").textContent = e.lngLat.lat.toFixed(4) + " N, " + Math.abs(e.lngLat.lng).toFixed(4) + " W";
+    if(!loaded) return;
+    var f = hexAt(e.point), id = f ? f.id : null;
+    map.getCanvas().style.cursor = f ? "pointer" : "";
+    if(id !== hoverId){
+      hoverId = id; map.setFilter("hex-hover", ["==", ["id"], id === null ? -1 : id]);
+      $("hover").textContent = f ? f.properties.score + " of 4 needs reached" : "";
+    }
+  });
+  map.on("click", function(e){
+    if(!loaded) return;
+    var f = hexAt(e.point);
+    if(f) select(f.id, f.properties); else select(null, null);
+  });
+
+  fetch("./data/manifest.json").then(function(r){ return r.json(); }).then(function(m){ manifest = m; drawLegend(); drawShares(); });
+  drawLegend(); setT(MAXT);
 })();
 </script>
+</body>
+</html>
