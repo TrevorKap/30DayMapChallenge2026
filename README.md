@@ -6,6 +6,7 @@ Maps built for the 30 Day Mapping Challenge, using Mapbox GL JS and CARTO.
 
 - [ai-usage-per-capita-map](ai-usage-per-capita-map/index.html)
 - [hong-kong-okinawa-april-trip-map](hong-kong-okinawa-april-trip-map/index.html)
+- [tokyo-wishlist-map](tokyo-wishlist-map/index.html)
 - [a-very-balkan-roadtrip](a-very-balkan-roadtrip/index.html)
 - [aurora-probability-map](aurora-probability-map/index.html)
 - [bivariate-map-of-north-america](bivariate-map-of-north-america/index.html)
