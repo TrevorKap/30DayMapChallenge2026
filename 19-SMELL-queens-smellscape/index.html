@@ -7,16 +7,16 @@
 <meta name="description" content="A modeled map of what Queens smells like: bread, trees, industrial exhaust, roasting coffee and ocean salt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
 :root{--bg:#cbd7de;--ink:#1d1d1b;--dim:#4f4f4a;--faint:#66665f;--serif:"Libre Caslon Text",Georgia,serif}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font-family:var(--serif)}
 #map{position:absolute;inset:0}
-.mapboxgl-ctrl-group{border-radius:0!important;box-shadow:none!important;border:1px solid #c4c4bd}
-.mapboxgl-ctrl-attrib{background:transparent!important;font:11px var(--serif)}.mapboxgl-ctrl-attrib a{color:var(--faint)!important}
-.mapboxgl-ctrl-scale{background:transparent!important;border-color:var(--dim)!important;color:var(--dim)!important;font:10px var(--serif)!important}
+.maplibregl-ctrl-group{border-radius:0!important;box-shadow:none!important;border:1px solid #c4c4bd}
+.maplibregl-ctrl-attrib{background:transparent!important;font:11px var(--serif)}.maplibregl-ctrl-attrib a{color:var(--faint)!important}
+.maplibregl-ctrl-scale{background:transparent!important;border-color:var(--dim)!important;color:var(--dim)!important;font:10px var(--serif)!important}
 #title{position:absolute;top:26px;left:28px;width:270px;pointer-events:none}
 #title h1{font:700 44px/.98 var(--serif);letter-spacing:-.025em}
 #title p{font:400 12.5px/1.55 var(--serif);color:var(--dim);margin-top:14px}
@@ -28,7 +28,7 @@ html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font
 #legend .cap{font-size:10px;color:var(--dim);margin-top:12px}
 #legend .src{font-size:11px;line-height:1.45;color:var(--faint);margin-top:12px}
 .lbl{font:italic 400 12.5px/1 var(--serif);color:#2b2b28;white-space:nowrap;pointer-events:none;text-shadow:0 0 2px #fff,0 0 2px #fff;transition:opacity .2s}
-.lbl.t2{opacity:0}.z2 .lbl.t2{opacity:1}
+.lbl.t2{opacity:0!important}.z2 .lbl.t2{opacity:1!important}
 .co{position:relative;pointer-events:none}
 .co svg{position:absolute;left:0;top:0;overflow:visible}
 .co div{text-shadow:0 0 3px #fff,0 0 3px #fff;position:absolute;width:170px;font:400 11px/1.4 var(--serif);color:var(--ink)}
@@ -120,22 +120,21 @@ function compute(){
 }
 
 /* ---------- map ---------- */
-Promise.all([fetch("data/grid.json").then(function(r){return r.json()}),fetch("data/sources.json").then(function(r){return r.json()}),fetch("../.env").then(function(r){if(!r.ok)throw 0;return r.text()})])
+Promise.all([fetch("data/grid.json").then(function(r){return r.json()}),fetch("data/sources.json").then(function(r){return r.json()})])
 .then(function(a){
-  G=a[0];S=a[1];var m=/MAPBOX_TOKEN\s*=\s*(\S+)/.exec(a[2]);if(!m)throw 0;
+  G=a[0];S=a[1];
   lon0=G.lon0;lat0=G.lat0;kx=111.32*Math.cos(lat0*Math.PI/180);ky=110.57;
   S.w={};SM.forEach(function(s){S.w[s.k]=bin(s.k)});
   hexFC={type:"FeatureCollection",features:G.cells.map(function(c,i){
     var ring=[];for(var k=0;k<c[3].length;k+=2)ring.push([c[3][k],c[3][k+1]]);
     return{type:"Feature",id:i,properties:{id:i,nta:G.names[c[2]]},geometry:{type:"Polygon",coordinates:[ring]}}})};
-  mapboxgl.accessToken=m[1];
-  map=new mapboxgl.Map({container:"map",style:"mapbox://styles/mapbox/light-v11",bounds:[[-73.97,40.535],[-73.69,40.81]],fitBoundsOptions:{padding:{top:40,bottom:40,right:30,left:innerWidth>640?Math.round(innerWidth*.28):30}},minZoom:9.5,maxZoom:15.5,attributionControl:true,dragRotate:false});
+  map=new maplibregl.Map({container:"map",style:"https://tiles.openfreemap.org/styles/positron",bounds:[[-73.97,40.535],[-73.69,40.81]],fitBoundsOptions:{padding:{top:40,bottom:40,right:30,left:innerWidth>640?Math.round(innerWidth*.28):30}},minZoom:9.5,maxZoom:15.5,attributionControl:{compact:false},dragRotate:false});
   map.touchZoomRotate.disableRotation();
-  map.addControl(new mapboxgl.NavigationControl({showCompass:false}),"bottom-right");
-  map.addControl(new mapboxgl.ScaleControl({maxWidth:90,unit:"imperial"}),"bottom-right");
+  map.addControl(new maplibregl.NavigationControl({showCompass:false}),"bottom-right");
+  map.addControl(new maplibregl.ScaleControl({maxWidth:90,unit:"imperial"}),"bottom-right");
   map.on("load",init);
-  map.on("error",function(e){if(e.error&&/token|401|403/i.test(e.error.message))showErr("Mapbox rejected the token in ../.env")});
-}).catch(function(){showErr("Serve the project root over http (python serve.py) with a MAPBOX_TOKEN in .env, then open /19-SMELL-queens-smellscape/.")});
+  map.on("error",function(e){console.warn(e.error&&e.error.message)});
+}).catch(function(){showErr("The map data could not be loaded. Please refresh the page.")});
 
 var LABELS=[ // [name, lon, lat, tier]; tier 2 appears when zoomed in
  ["Astoria",-73.92,40.766,1],["Flushing",-73.83,40.76,1],["Jackson Heights",-73.885,40.755,1],["Forest Hills",-73.84,40.72,1],["Jamaica",-73.79,40.70,1],["Bayside",-73.77,40.765,1],
@@ -151,11 +150,11 @@ var CALLS=[ // [title, text, lon, lat, dx, dy]
 
 function init(){
   map.getStyle().layers.forEach(function(l){ // basemap = quiet background
-    if(l.type==="symbol")map.setLayoutProperty(l.id,"visibility","none");
+    if(l.type==="symbol"||/boundary/.test(l.id))map.setLayoutProperty(l.id,"visibility","none");
     else if(l.type==="background")map.setPaintProperty(l.id,"background-color","#e4e5e1");
     else if(l.type==="fill"&&/water/.test(l.id))map.setPaintProperty(l.id,"fill-color","#cbd7de");
     else if(l.type==="fill"&&/land|park|national|wood|scrub|grass/.test(l.id))map.setPaintProperty(l.id,"fill-opacity",.2);
-    else if(l.type==="line"&&/road|bridge|tunnel/.test(l.id))map.setPaintProperty(l.id,"line-opacity",.25);
+    else if(l.type==="line"&&/road|highway|railway|bridge|tunnel/.test(l.id))map.setPaintProperty(l.id,"line-opacity",.25);
     else if(l.type==="fill-extrusion"||(l.type==="fill"&&/building/.test(l.id)))map.setLayoutProperty(l.id,"visibility","none");
   });
   compute();
@@ -178,11 +177,11 @@ function init(){
   map.addLayer({id:"src",type:"circle",source:"src",minzoom:12,paint:{"circle-radius":["interpolate",["linear"],["zoom"],12,1.8,15,4],"circle-color":"rgba(255,255,255,.7)","circle-stroke-color":"#1d1d1b","circle-stroke-width":1}});
   map.addLayer({id:"roast",type:"circle",source:"roast",paint:{"circle-radius":["interpolate",["linear"],["zoom"],9.5,4,12,8,15,14],"circle-color":"#8c1d12","circle-stroke-color":"#fff","circle-stroke-width":["interpolate",["linear"],["zoom"],9.5,1,15,2.5]}});
   // typographic labels (DOM, so they can use the page's own face) and callouts with leader lines
-  LABELS.forEach(function(l){var e=document.createElement("div");e.className="lbl t"+l[3];e.textContent=l[0];new mapboxgl.Marker({element:e,anchor:"center"}).setLngLat([l[1],l[2]]).addTo(map)});
+  LABELS.forEach(function(l){var e=document.createElement("div");e.className="lbl t"+l[3];e.textContent=l[0];new maplibregl.Marker({element:e,anchor:"center"}).setLngLat([l[1],l[2]]).addTo(map)});
   CALLS.forEach(function(c){var e=document.createElement("div");e.className="co";
     var tx=c[4]>0?c[4]+6:c[4]-176,ty=c[5]-6;
     e.innerHTML='<svg width="1" height="1"><line x1="0" y1="0" x2="'+c[4]+'" y2="'+c[5]+'" stroke="#1d1d1b" stroke-width=".8"/><circle r="2.6" fill="#1d1d1b"/></svg><div style="left:'+tx+'px;top:'+ty+'px;text-align:'+(c[4]>0?"left":"right")+'"><b>'+c[0]+'</b>'+c[1]+'</div>';
-    new mapboxgl.Marker({element:e,anchor:"top-left",offset:[0,0]}).setLngLat([c[2],c[3]]).addTo(map)});
+    new maplibregl.Marker({element:e,anchor:"top-left",offset:[0,0]}).setLngLat([c[2],c[3]]).addTo(map)});
   function zoomClass(){$("map").classList.toggle("z2",map.getZoom()>=11.3)}
   map.on("zoom",zoomClass);zoomClass();
   var hov=null,tip=$("tip");
