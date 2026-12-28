@@ -5,8 +5,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,500&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   :root{
     --bg:#F5F3EC;
@@ -42,8 +42,8 @@
   .map-frame{ position:relative; border-radius:16px; border:1px solid var(--panel-border); background:var(--panel); box-shadow:var(--shadow); overflow:hidden; aspect-ratio:4/5; }
   @media (min-width:640px){ .map-frame{ aspect-ratio:11/10; } }
   #map{ position:absolute; inset:0; width:100%; height:100%; }
-  .mapboxgl-ctrl-logo{ filter:invert(0.15) opacity(0.55); }
-  .mapboxgl-ctrl-attrib{ font-size:10px; }
+  .maplibregl-ctrl-logo{ filter:invert(0.15) opacity(0.55); }
+  .maplibregl-ctrl-attrib{ font-size:10px; }
 
   .setup-banner{ position:absolute; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; background:rgba(245,243,236,0.97); padding:32px; text-align:center; }
   .setup-banner[hidden]{ display:none; }
@@ -149,7 +149,7 @@
   html.full aside.panel::-webkit-scrollbar{ display:none; }
   html.full .block{ background:rgba(233,232,223,0.94); backdrop-filter:blur(6px); box-shadow:0 14px 30px -18px rgba(20,35,58,0.4); }
   html.full .chip-modes{ right:370px; }
-  html.full .mapboxgl-ctrl-top-right{ right:356px; }
+  html.full .maplibregl-ctrl-top-right{ right:356px; }
   html.full #pano{ position:fixed; left:14px; bottom:14px; width:min(620px, calc(100vw - 400px)); z-index:8; }
 </style>
 
@@ -166,8 +166,8 @@
       <div id="map"></div>
       <div class="setup-banner" id="setupBanner" hidden>
         <div class="box">
-          <h3>Add a Mapbox token to see the map</h3>
-          <p>This page reads a token from <code>.env</code> next to it (never hardcoded in the HTML). Put <code>MAPBOX_TOKEN=pk.…</code> in that file and reload over <code>http://</code> (<code>python serve.py</code> from the project root).</p>
+          <h3>The map did not load</h3>
+          <p>Check your connection, then reload.</p>
           <p id="setupDetail" style="color:var(--seen)"></p>
         </div>
       </div>
@@ -209,7 +209,7 @@
     <p><b>Buildings &amp; trees</b> mode uses the Environment Agency's LiDAR Composite Digital Surface Model (2 m, last return): every roof, treetop and gasometer that was there when the aircraft flew over. Each 20 m analysis cell keeps the <i>median</i> height of its hundred 2 m pixels: a cell counts as solid where more than half of it is, so a lone tree in a park does not become a wall (a 90th-percentile version blocked nearly everything from open hilltops, because trees are porous and rays pass between them). <b>Bare earth</b> mode uses the matching Digital Terrain Model, the ground with everything removed, tested against the same 10 m target. The gap between the two is what the built city takes away.</p>
     <p><b>Street level</b> mode runs the same line-of-sight test live in your browser from wherever you click, at a person's eye height (1.7 m). It uses a finer surface for a 14 × 11 km block of central London: the same LiDAR at 4 m cells (median of each 2 × 2 block of 2 m pixels), about ten million of them, stored as height above ground plus a coarse bare-earth grid. Ten thousand rays are cast out to 6 km. The shaded shape is an isovist: for each ray, the distance to the first wall, which here means anything taller than about 2.5 m above the ground whose top reaches your eye level (buildings, tree canopy, bridge parapets). The exact entry point into that 4 m cell is used, the outline is median-filtered over five rays and lightly smoothed, so walls read as straight edges rather than stair-steps. Rooftops below your eye level, as from a hill, do not stop the ray. If you click on a roof or a tree, you are moved to the nearest open ground within 40 m; shift-click to stand on a bridge deck or roof instead. The 360° skyline is the highest angle each ray meets, and the sky-view factor is the share of the sky dome not blocked (1 minus the mean of sin² of each horizon angle). Landmark visibility traces one straight sightline to each landmark and reports the share of its height (published heights above its base) that clears everything in between, with the landmark's own footprint ignored; only landmarks with at least 2% of their height in view are drawn or listed.</p>
     <p>Caveats worth knowing: the 10 m target is a modelling choice. Asking whether bare ground is visible would show almost nothing from a hilltop over a roofscape, since at a grazing angle only the highest crest along each ray is ever seen; asking about a three-storey roofline is closer to what “can I see that part of London?” means. Change the target and every area moves, but the ranking of viewpoints and the built-versus-bare gap hold. The surface model includes tree canopy, so leafy hilltops read as more closed than the maintained sightlines their viewing indicators protect. Results are limited to the study area, so views running past its edges are clipped. “Visible” does not mean a person on the pavement there is in view. Hill viewpoints are snapped to the highest bare-earth cell within 200 m of the named spot, and tower heights are the operators' published gallery levels (Canary Wharf has no public gallery; its eye point is the top floor).</p>
-    <p>Sources: <a href="https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178" target="_blank" rel="noopener">Environment Agency LIDAR Composite DSM and DTM, 2 m</a> (Open Government Licence v3.0, via the EA WCS service) · viewpoint heights from operator-published gallery levels · street names and building footprints from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) via the Mapbox basemap, rendered with <a href="https://www.mapbox.com" target="_blank" rel="noopener">Mapbox GL JS</a> · reprojection with PROJ (British National Grid to Web Mercator). Data pulled <span id="builtAt"></span>.</p>
+    <p>Sources: <a href="https://environment.data.gov.uk/dataset/9ba4d5ac-d596-445a-9056-dae3ddec0178" target="_blank" rel="noopener">Environment Agency LIDAR Composite DSM and DTM, 2 m</a> (Open Government Licence v3.0, via the EA WCS service) · viewpoint heights from operator-published gallery levels · street names and building footprints from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) via the <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, <a href="https://www.openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a> basemap, rendered with <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre GL JS</a> · reprojection with PROJ (British National Grid to Web Mercator). Data pulled <span id="builtAt"></span>.</p>
   </footer>
 </div>
 
@@ -231,15 +231,6 @@
 
   function $(id){ return document.getElementById(id); }
   function showSetupBanner(msg){ $("setupDetail").textContent = msg||""; $("setupBanner").hidden = false; }
-  function parseEnv(text){
-    var out={};
-    text.split(/\r?\n/).forEach(function(line){
-      line=line.trim(); if(!line||line[0]==="#") return;
-      var idx=line.indexOf("="); if(idx===-1) return;
-      out[line.slice(0,idx).trim()] = line.slice(idx+1).trim().replace(/^["']|["']$/g,"");
-    });
-    return out;
-  }
   function ramp(t){
     var x = t*(RAMP.length-1), i = Math.min(RAMP.length-2, Math.floor(x)), f = x-i;
     return [0,1,2].map(function(k){ return Math.round(RAMP[i][k] + (RAMP[i+1][k]-RAMP[i][k])*f); });
@@ -276,21 +267,14 @@
   var INITIAL = 0;
 
   /* ---------- map ---------- */
-  fetch("./.env",{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error("could not read .env ("+r.status+")"); return r.text(); })
-    .then(function(t){
-      var token = parseEnv(t).MAPBOX_TOKEN;
-      if(!token || token.indexOf("YOUR_TOKEN_HERE")!==-1){ showSetupBanner("Found .env but MAPBOX_TOKEN is still the placeholder."); return; }
-      initMap(token);
-    }).catch(function(err){ showSetupBanner("Serve this file over http:// so it can read .env — e.g. `python serve.py` in the project root. ("+err.message+")"); });
+  setTimeout(initMap); // after mapLoaded below is set
 
   var mapLoaded = false;
-  function initMap(token){
-    mapboxgl.accessToken = token;
-    map = new mapboxgl.Map({ container:"map", style:"mapbox://styles/mapbox/light-v11", center:[-0.105,51.515], zoom:10.6, attributionControl:true });
-    map.addControl(new mapboxgl.NavigationControl({showCompass:false}), "top-right");
+  function initMap(){
+    map = new maplibregl.Map({ container:"map", style:"../basemap/light.json", center:[-0.105,51.515], zoom:10.6, attributionControl:true });
+    map.addControl(new maplibregl.NavigationControl({showCompass:false}), "top-right");
     map.dragRotate.disable(); map.touchZoomRotate.disableRotation();
     map.on("load", function(){ mapLoaded = true; $("setupBanner").hidden = true; muteBasemap(); if(M) mapReady(); });
-    map.on("error", function(e){ if(e && e.error && /access token|unauthorized|401|403|forbidden/i.test(e.error.message||"")) showSetupBanner("Mapbox rejected this token or style: "+e.error.message); });
     var ro = new ResizeObserver(function(){ var r=$("map").getBoundingClientRect(); if(r.width>50 && r.height>50) map.resize(); });
     ro.observe($("map"));
   }
@@ -321,14 +305,14 @@
     map.getStyle().layers.forEach(function(l){
       try{
         var id = l.id.toLowerCase(), sl = l["source-layer"];
-        if(l.type==="line" && sl==="road"){
+        if(l.type==="line" && sl==="transportation"){
           var cased = id.indexOf("case")!==-1;
           map.setPaintProperty(l.id,"line-color", cased ? "#98A2AD" : "#FBFAF6");
           map.setPaintProperty(l.id,"line-opacity", cased ? 0.85 : 1);
         }
         else if(l.type==="fill" && sl==="building"){ map.setPaintProperty(l.id,"fill-color","#D9D5C7"); map.setPaintProperty(l.id,"fill-opacity",0.95); }
         else if(l.type==="line" && sl==="building"){ map.setPaintProperty(l.id,"line-color","#A9A597"); map.setPaintProperty(l.id,"line-opacity",0.7); }
-        else if(l.type==="symbol" && sl==="road"){ map.setPaintProperty(l.id,"text-color","#1E2F45"); map.setPaintProperty(l.id,"text-halo-color","#FBFAF6"); map.setPaintProperty(l.id,"text-halo-width",1.8); }
+        else if(l.type==="symbol" && sl==="transportation_name"){ map.setPaintProperty(l.id,"text-color","#1E2F45"); map.setPaintProperty(l.id,"text-halo-color","#FBFAF6"); map.setPaintProperty(l.id,"text-halo-width",1.8); }
       }catch(e){}
     });
   }
@@ -338,9 +322,10 @@
     if(mapIsReady) return; mapIsReady = true;
     var firstSymbol = map.getStyle().layers.filter(function(l){ return l.type==="symbol"; })[0];
     var before = firstSymbol && firstSymbol.id;
-    map.addSource("dem",{type:"raster-dem",url:"mapbox://mapbox.mapbox-terrain-dem-v1",tileSize:512});
+    map.addLayer({id:"street-names-hit",type:"line",source:"composite","source-layer":"transportation_name",paint:{"line-opacity":0,"line-width":6}}, before);
+    map.addSource("dem",{type:"raster-dem",tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], encoding:"terrarium", tileSize:256, maxzoom:15});
     map.addLayer({id:"relief",type:"hillshade",source:"dem",paint:{"hillshade-exaggeration":0.3,"hillshade-shadow-color":"#6B7A86","hillshade-highlight-color":"#FFFFFF","hillshade-accent-color":"#8592A0"}}, before);
-    map.addSource("vis",{type:"image",url:"data:image/gif;base64,R0lGODlhAQABAAAAACw=",coordinates:M.img.corners});
+    map.addSource("vis",{type:"image",url:"data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==",coordinates:M.img.corners});
     map.addLayer({id:"vis",type:"raster",source:"vis",paint:{"raster-resampling":"nearest","raster-fade-duration":0,"raster-opacity":["interpolate",["linear"],["zoom"],10,0.92,14,0.7,16,0.5]}}, before);
     map.addSource("vps",{type:"geojson",data:vpGeo()});
     map.addLayer({id:"vp-ring",type:"circle",source:"vps",filter:["==",["get","sel"],1],paint:{"circle-radius":["interpolate",["linear"],["zoom"],9,9,14,15],"circle-color":"rgba(0,0,0,0)","circle-stroke-color":"#14233A","circle-stroke-width":1.5}});
@@ -350,7 +335,7 @@
       "circle-stroke-color":["case",["==",["get","kind"],"hill"],"#F5F3EC","#14233A"],
       "circle-stroke-width":2}});
     map.addLayer({id:"vp-label",type:"symbol",source:"vps",layout:{
-      "text-field":["get","name"],"text-font":["DIN Pro Medium","Arial Unicode MS Regular"],"text-size":["interpolate",["linear"],["zoom"],9,9,13,12],
+      "text-field":["get","name"],"text-font":["Noto Sans Regular"],"text-size":["interpolate",["linear"],["zoom"],9,9,13,12],
       "text-transform":"uppercase","text-letter-spacing":0.08,"text-anchor":"top","text-offset":[0,1],"text-optional":true},
       paint:{"text-color":"#14233A","text-halo-color":"#F5F3EC","text-halo-width":1.6}});
     map.on("click","vp-dot",function(e){ var f=e.features[0]; if(f) pick(f.properties.idx, e.originalEvent.shiftKey); });
@@ -586,7 +571,7 @@
     map.addLayer({id:"street-pt",type:"circle",source:"street-pt",paint:{"circle-radius":["interpolate",["linear"],["zoom"],11,4,17,6],"circle-color":"#C0552F","circle-stroke-color":"#F5F3EC","circle-stroke-width":2}});
     map.addSource("street-lm",{type:"geojson",data:empty});
     map.addLayer({id:"street-lm",type:"circle",source:"street-lm",paint:{"circle-radius":["interpolate",["linear"],["zoom"],10,4,15,7],"circle-color":"#14233A","circle-stroke-color":"#F5F3EC","circle-stroke-width":2}});
-    map.addLayer({id:"street-lm-label",type:"symbol",source:"street-lm",layout:{"text-field":["get","label"],"text-font":["DIN Pro Medium","Arial Unicode MS Regular"],"text-size":["interpolate",["linear"],["zoom"],10,10,15,13],"text-anchor":"left","text-offset":[0.9,0],"symbol-sort-key":["get","prio"],"text-optional":true},paint:{"text-color":"#14233A","text-halo-color":"#F5F3EC","text-halo-width":1.6}});
+    map.addLayer({id:"street-lm-label",type:"symbol",source:"street-lm",layout:{"text-field":["get","label"],"text-font":["Noto Sans Regular"],"text-size":["interpolate",["linear"],["zoom"],10,10,15,13],"text-anchor":"left","text-offset":[0.9,0],"symbol-sort-key":["get","prio"],"text-optional":true},paint:{"text-color":"#14233A","text-halo-color":"#F5F3EC","text-halo-width":1.6}});
   }
 
   function setView(v){
@@ -617,9 +602,7 @@
 
   function esc(t){ return String(t).replace(/[&<>]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]; }); }
   // named street lines from the base map (OpenStreetMap), as rendered right now
-  function roadLayerIds(){
-    return map.getStyle().layers.filter(function(l){ return l.type==="line" && l["source-layer"]==="road" && l.id.indexOf("case")===-1; }).map(function(l){ return l.id; });
-  }
+  function roadLayerIds(){ return ["street-names-hit"]; }
   function roadNameAt(pt){
     try{
       var f = map.queryRenderedFeatures([[pt.x-6,pt.y-6],[pt.x+6,pt.y+6]], {layers:roadLayerIds()});

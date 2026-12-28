@@ -3,8 +3,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   :root{
     --bg:#0A0714;
@@ -78,8 +78,8 @@
     aspect-ratio:1600/800;
   }
   #map{ position:absolute; inset:0; width:100%; height:100%; }
-  .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib{ filter:invert(0.85) opacity(0.6); }
-  .mapboxgl-popup{ display:none; }
+  .maplibregl-ctrl-logo, .maplibregl-ctrl-attrib{ filter:invert(0.85) opacity(0.6); }
+  .maplibregl-popup{ display:none; }
 
   .setup-banner{
     position:absolute; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
@@ -238,7 +238,7 @@
   <header class="hero">
     <p class="eyebrow">Budapest, Hungary · Synthetic Population Draw</p>
     <h1>Seeded City</h1>
-    <p class="dek">A synthetic population isn't measured &mdash; it's rolled. This model runs, in the browser and over Budapest's real road network, the randomization steps from a real open-source MATSim population generator originally built for Alexandria, Egypt<sup>1</sup>: take an aggregate travel count between two map tiles, then manufacture individual commuters to match it. Each commuter gets a <strong>random point</strong> inside their home tile, a <strong>random point</strong> inside their destination tile, a <strong>random departure time</strong> in the 7&ndash;10am window, and a random travel mode drawn from real citywide splits: <span class="swatch" style="background:var(--violet)"></span><strong>43.4% car</strong>, <span class="swatch" style="background:var(--amber)"></span><strong>56.6% transit</strong> &mdash; then drives or rides the actual Budapest streets between them, routed live through the Mapbox Directions API. No two of these commuters are real people &mdash; but press <strong>Reseed</strong> and watch a brand-new random population converge back to the same fixed splits anyway.</p>
+    <p class="dek">A synthetic population isn't measured &mdash; it's rolled. This model runs, in the browser and over Budapest's real road network, the randomization steps from a real open-source MATSim population generator originally built for Alexandria, Egypt<sup>1</sup>: take an aggregate travel count between two map tiles, then manufacture individual commuters to match it. Each commuter gets a <strong>random point</strong> inside their home tile, a <strong>random point</strong> inside their destination tile, a <strong>random departure time</strong> in the 7&ndash;10am window, and a random travel mode drawn from real citywide splits: <span class="swatch" style="background:var(--violet)"></span><strong>43.4% car</strong>, <span class="swatch" style="background:var(--amber)"></span><strong>56.6% transit</strong> &mdash; then drives or rides the actual Budapest streets between them, routed over OpenStreetMap roads. No two of these commuters are real people &mdash; but press <strong>Reseed</strong> and watch a brand-new random population converge back to the same fixed splits anyway.</p>
   </header>
 
   <div class="layout">
@@ -246,8 +246,8 @@
       <div id="map"></div>
       <div class="setup-banner" id="setupBanner" hidden>
         <div class="box">
-          <h3>Add a Mapbox token to see the map</h3>
-          <p>This page reads a token from <code>.env</code> next to it (never hardcoded in the HTML). Open <code>.env</code> in this project folder, replace the placeholder with your public token from <code>account.mapbox.com/access-tokens</code> (starts with <code>pk.</code>), save, and reload. If a token is already there, this is usually a network hiccup or the token/style being rejected &mdash; check the detail below.</p>
+          <h3>The map did not load</h3>
+          <p>Check your connection, then reload.</p>
           <p id="setupDetail" style="color:var(--rose)"></p>
         </div>
       </div>
@@ -265,7 +265,7 @@
         <div class="leg-row"><span class="leg-swatch" style="background:var(--violet)"></span>Car trip · home tile</div>
         <div class="leg-row"><span class="leg-swatch" style="background:var(--amber)"></span>Transit trip</div>
         <div class="leg-row"><span class="leg-sq" style="background:var(--rose)"></span>Activity/hub tile</div>
-        <div class="leg-row"><span class="leg-line" style="border-top-color:var(--ink-soft)"></span>Real road route (Mapbox Directions)</div>
+        <div class="leg-row"><span class="leg-line" style="border-top-color:var(--ink-soft)"></span>Real road route (OSRM)</div>
         <div class="leg-row"><span class="leg-line"></span>Tile border (14-digit quadkey)</div>
       </div>
       <div class="tooltip" id="tooltip"></div>
@@ -321,7 +321,7 @@
   </div>
 
   <footer class="note">
-    <p><sup>1</sup> This piece reimplements, client-side, the randomization steps from <a href="https://github.com/go-hary/Facebook-to-MATSim" target="_blank" rel="noopener"><code>MATSim Syn_pop_genrator.ipynb</code> (go-hary/Facebook-to-MATSim)</a>, an open-source notebook that builds a MATSim agent-based travel model for Alexandria, Egypt from Meta's Data for Good Movement Range Maps, written for Elgohary, Casier, Pucci &amp; Witlox, &ldquo;Using Social Media Data to Construct an Agent-Based Model in a Data-Scarce Environment: A Case Study of Alexandria, Egypt,&rdquo; <em>Journal of Urban Technology</em> (2025). Three steps are reproduced faithfully: a uniformly random point is dropped inside each origin and destination tile, exactly as the notebook's <code>generate_random_points()</code> does by rejection-sampling inside a polygon; each trip draws a uniformly random departure time between 07:00 and 09:59, exactly as the notebook's <code>random.randint</code> call; and each trip draws its transport mode (car 43.37%, public transit 56.63%) and destination activity (work 50.3%, education 43.3%, business 4.3%, leisure 1.3%, shopping 0.8%) from the same fixed probabilities passed to the notebook's <code>np.random.choice</code> calls &mdash; activity type is drawn independently of which tile a trip lands in, matching the notebook's method, so a tile's name here isn't a guarantee of what happens there. What's different from the notebook: the geography is Budapest, Hungary, not Alexandria &mdash; the notebook's real input (Meta's tile-to-tile Movement Range OD matrix and its matching quadkey shapefile) is for Alexandria and isn't published in the repository anyway, so this transplants the same randomization method onto a different, real city instead of guessing at Alexandria's actual numbers. The nine home tiles and three activity tiles are real Budapest neighborhoods (their relative weights are an illustrative stand-in for residential/job density, not measured). Each trip's path is real, though: once every home-tile-to-hub-tile pair is drawn, its road route is fetched live from the Mapbox Directions API (driving profile, real OSM-derived street geometry) and every commuter on that pair rides the same real streets between their own random origin and destination points; a pair falls back to a straight line only if that one Directions request fails. Every tile is a real Bing/Google-style slippy map tile at zoom 14 (about 2.1km across at this latitude), computed live from each neighborhood's coordinates, with its 14-digit quadkey generated the same way the notebook pads its own IDs (<code>f"{int(x):014d}"</code>). Travel speeds used to animate each trip (34 km/h car, 19 km/h transit) are illustrative round-trip-time placeholders, not measured Budapest traffic data.</p>
+    <p><sup>1</sup> This piece reimplements, client-side, the randomization steps from <a href="https://github.com/go-hary/Facebook-to-MATSim" target="_blank" rel="noopener"><code>MATSim Syn_pop_genrator.ipynb</code> (go-hary/Facebook-to-MATSim)</a>, an open-source notebook that builds a MATSim agent-based travel model for Alexandria, Egypt from Meta's Data for Good Movement Range Maps, written for Elgohary, Casier, Pucci &amp; Witlox, &ldquo;Using Social Media Data to Construct an Agent-Based Model in a Data-Scarce Environment: A Case Study of Alexandria, Egypt,&rdquo; <em>Journal of Urban Technology</em> (2025). Three steps are reproduced faithfully: a uniformly random point is dropped inside each origin and destination tile, exactly as the notebook's <code>generate_random_points()</code> does by rejection-sampling inside a polygon; each trip draws a uniformly random departure time between 07:00 and 09:59, exactly as the notebook's <code>random.randint</code> call; and each trip draws its transport mode (car 43.37%, public transit 56.63%) and destination activity (work 50.3%, education 43.3%, business 4.3%, leisure 1.3%, shopping 0.8%) from the same fixed probabilities passed to the notebook's <code>np.random.choice</code> calls &mdash; activity type is drawn independently of which tile a trip lands in, matching the notebook's method, so a tile's name here isn't a guarantee of what happens there. What's different from the notebook: the geography is Budapest, Hungary, not Alexandria &mdash; the notebook's real input (Meta's tile-to-tile Movement Range OD matrix and its matching quadkey shapefile) is for Alexandria and isn't published in the repository anyway, so this transplants the same randomization method onto a different, real city instead of guessing at Alexandria's actual numbers. The nine home tiles and three activity tiles are real Budapest neighborhoods (their relative weights are an illustrative stand-in for residential/job density, not measured). Each trip's path is real, though: once every home-tile-to-hub-tile pair is drawn, its road route comes from the OSRM router (driving profile, real OpenStreetMap street geometry) and every commuter on that pair rides the same real streets between their own random origin and destination points. Every tile is a real Bing/Google-style slippy map tile at zoom 14 (about 2.1km across at this latitude), computed live from each neighborhood's coordinates, with its 14-digit quadkey generated the same way the notebook pads its own IDs (<code>f"{int(x):014d}"</code>). Travel speeds used to animate each trip (34 km/h car, 19 km/h transit) are illustrative round-trip-time placeholders, not measured Budapest traffic data.</p>
     <p>Source: <a href="https://github.com/go-hary/Facebook-to-MATSim" target="_blank" rel="noopener">go-hary/Facebook-to-MATSim on GitHub</a> · <a href="https://doi.org/10.1080/10630732.2025.2546785" target="_blank" rel="noopener">Elgohary et al., Journal of Urban Technology (2025), DOI 10.1080/10630732.2025.2546785</a></p>
   </footer>
 </div>
@@ -448,21 +448,6 @@
       FLOWS.push({h:h,u:u,w:w, spine:buildFallbackSpine(h.center,u.center), routed:false});
     });
   });
-  function fetchPairRoute(f,token){
-    var coords = f.h.center[0]+","+f.h.center[1]+";"+f.u.center[0]+","+f.u.center[1];
-    var url = "https://api.mapbox.com/directions/v5/mapbox/driving/"+coords
-      + "?geometries=geojson&overview=full&access_token="+encodeURIComponent(token);
-    return fetch(url).then(function(r){
-      if(!r.ok) throw new Error("directions "+r.status);
-      return r.json();
-    }).then(function(data){
-      var route = data.routes && data.routes[0];
-      if(route && route.geometry && route.geometry.coordinates && route.geometry.coordinates.length>1){
-        f.spine = route.geometry.coordinates; // real, road-following geometry
-        f.routed = true;
-      }
-    }).catch(function(){ /* keep the straight-arc fallback spine for this pair */ });
-  }
   var totalFlowW = FLOWS.reduce(function(s,f){return s+f.w;},0);
   var cumFlow = []; (function(){ var acc=0; FLOWS.forEach(function(f){ acc+=f.w; cumFlow.push(acc); }); })();
   function sampleFlow(){
@@ -611,46 +596,22 @@
     document.getElementById("setupDetail").textContent = msg||"";
     document.getElementById("setupBanner").hidden = false;
   }
-  function parseEnv(text){
-    var out={};
-    text.split(/\r?\n/).forEach(function(line){
-      line=line.trim();
-      if(!line||line[0]==="#") return;
-      var idx=line.indexOf("=");
-      if(idx===-1) return;
-      out[line.slice(0,idx).trim()] = line.slice(idx+1).trim().replace(/^["']|["']$/g,"");
-    });
-    return out;
-  }
 
-  fetch("./.env", {cache:"no-store"}).then(function(r){
-    if(!r.ok) throw new Error("could not read .env ("+r.status+")");
-    return r.text();
-  }).then(function(text){
-    var token = parseEnv(text).MAPBOX_TOKEN;
-    if(!token || token.indexOf("YOUR_TOKEN_HERE")!==-1){
-      showSetupBanner("Found .env but MAPBOX_TOKEN is still the placeholder.");
-      return;
-    }
-    initMap(token);
-  }).catch(function(err){
-    showSetupBanner("Serve this file over http:// (not double-clicked as a local file) so it can read .env — e.g. `python serve.py` in this folder. (" + err.message + ")");
-  });
+  initMap();
 
   /* ---------------- map ---------------- */
   var map, tooltip=document.getElementById("tooltip"), mapFrame=document.getElementById("mapFrame");
 
-  function initMap(token){
-    mapboxgl.accessToken = token;
-    map = new mapboxgl.Map({
+  function initMap(){
+    map = new maplibregl.Map({
       container: "map",
-      style: "mapbox://styles/mapbox/dark-v11",
+      style: "../basemap/dark.json",
       center: [19.045,47.4979],
       zoom: 11.3,
       pitch: 0,
       attributionControl: true
     });
-    map.addControl(new mapboxgl.NavigationControl({showCompass:false}), "top-right");
+    map.addControl(new maplibregl.NavigationControl({showCompass:false}), "top-right");
     map.dragRotate.disable();
     map.touchZoomRotate.disableRotation();
 
@@ -658,10 +619,12 @@
     map.on("load", function(){
       didLoad = true;
       document.getElementById("setupBanner").hidden = true;
-      try{ map.setConfigProperty("basemap", "lightPreset", "night"); }catch(e){}
       buildTileLayers();
 
-      Promise.allSettled(FLOWS.map(function(f){ return fetchPairRoute(f,token); })).then(function(){
+      // real driving routes, fetched once from OSRM and saved beside this page
+      fetch("routes.json").then(function(r){ return r.json(); }).then(function(routes){
+        FLOWS.forEach(function(f){ var c = routes[f.h.name+"|"+f.u.name]; if(c){ f.spine = c; f.routed = true; } });
+      }).catch(function(){ /* keep the straight-arc fallback spines */ }).then(function(){
         AGENTS.forEach(function(a){
           a.path = buildAgentPath(a);
           a.durationHr = Math.max(0.04, a.path.total/SPEED_KMH[a.mode]);
@@ -673,13 +636,8 @@
       });
     });
 
-    map.on("error", function(e){
-      if(e && e.error && /access token|unauthorized|401|403|forbidden/i.test(e.error.message||"")){
-        showSetupBanner("Mapbox rejected this token or style: " + e.error.message);
-      }
-    });
     setTimeout(function(){
-      if(!didLoad){ showSetupBanner("The basemap didn't finish loading in time — check your internet connection, token, and style access, then reload."); }
+      if(!didLoad){ showSetupBanner("The basemap didn't finish loading in time."); }
     }, 15000);
     window.addEventListener("resize", function(){ map.resize(); });
   }
@@ -754,11 +712,11 @@
       var el = document.createElement("div");
       el.className="m-pill"; el.style.border="1px solid var(--rose)"; el.style.color="var(--rose)";
       el.textContent = n.name.toUpperCase();
-      new mapboxgl.Marker({element:el, anchor:"bottom", offset:[0,-6]}).setLngLat([(n.bbox.west+n.bbox.east)/2, n.bbox.north]).addTo(map);
+      new maplibregl.Marker({element:el, anchor:"bottom", offset:[0,-6]}).setLngLat([(n.bbox.west+n.bbox.east)/2, n.bbox.north]).addTo(map);
 
       var dot = document.createElement("div");
       dot.className="m-dot hub"; dot.style.width="10px"; dot.style.height="10px";
-      new mapboxgl.Marker({element:dot}).setLngLat(n.center).addTo(map);
+      new maplibregl.Marker({element:dot}).setLngLat(n.center).addTo(map);
       dot.addEventListener("mouseenter", function(){ showTileTooltip(n,"hub"); });
       dot.addEventListener("mouseleave", hideTooltip);
     });
@@ -766,11 +724,11 @@
       var el = document.createElement("div");
       el.className="m-pill"; el.style.border="1px solid rgba(139,107,255,0.5)"; el.style.color="var(--ink-soft)"; el.style.fontSize="8.5px"; el.style.opacity=(0.55+0.45*n.weight);
       el.textContent = n.name;
-      new mapboxgl.Marker({element:el, anchor:"top", offset:[0,6]}).setLngLat([(n.bbox.west+n.bbox.east)/2, n.bbox.south]).addTo(map);
+      new maplibregl.Marker({element:el, anchor:"top", offset:[0,6]}).setLngLat([(n.bbox.west+n.bbox.east)/2, n.bbox.south]).addTo(map);
 
       var dot = document.createElement("div");
       dot.className="m-dot home"; var r=3+3*n.weight; dot.style.width=r+"px"; dot.style.height=r+"px";
-      new mapboxgl.Marker({element:dot}).setLngLat(n.center).addTo(map);
+      new maplibregl.Marker({element:dot}).setLngLat(n.center).addTo(map);
       dot.addEventListener("mouseenter", function(){ showTileTooltip(n,"home"); });
       dot.addEventListener("mouseleave", hideTooltip);
     });

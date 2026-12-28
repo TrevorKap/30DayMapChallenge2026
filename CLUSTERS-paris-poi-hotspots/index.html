@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500;1,700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   :root{
     /* Haussmann limestone facade + wrought-iron ink; bleu / bordeaux / gilt for the three interests */
@@ -22,12 +22,12 @@
   html,body{height:100%;margin:0;padding:0;overflow:hidden;}
   body{background:var(--bg);color:var(--ink);font-family:"Jost",ui-sans-serif,system-ui,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;}
   #map{position:fixed;inset:0;}
-  .mapboxgl-ctrl-logo{filter:invert(0.15) opacity(0.55);}
-  .mapboxgl-ctrl-attrib{font-size:10px;}
+  .maplibregl-ctrl-logo{filter:invert(0.15) opacity(0.55);}
+  .maplibregl-ctrl-attrib{font-size:10px;}
 
   /* tooltip: sharp, name > headline metric > key/value list */
-  .mapboxgl-popup-content{font-family:"Jost",sans-serif;background:var(--ink);color:var(--bg);padding:10px 13px 11px;border-radius:0;min-width:170px;}
-  .mapboxgl-popup-tip{display:none;}
+  .maplibregl-popup-content{font-family:"Jost",sans-serif;background:var(--ink);color:var(--bg);padding:10px 13px 11px;border-radius:0;min-width:170px;}
+  .maplibregl-popup-tip{display:none;}
   .t-name{font-family:"Playfair Display",serif;font-weight:700;font-size:14.5px;line-height:1.2;}
   .t-head{font-weight:600;font-size:20px;line-height:1.15;margin:3px 0 7px;letter-spacing:.01em;}
   .t-kv{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:12px;border-top:1px solid rgba(237,224,192,.28);padding-top:6px;}
@@ -72,7 +72,7 @@
 <div class="setup-banner" id="setupBanner" hidden>
   <div class="box">
     <h3>The map could not load</h3>
-    <p>The page reads a Mapbox token from <code>.env</code> beside it (<code>MAPBOX_TOKEN=pk.…</code>) and must be served over <code>http://</code>, for example with <code>python serve.py</code>.</p>
+    <p>Check your connection, then reload.</p>
     <p id="setupDetail" class="err"></p>
   </div>
 </div>
@@ -151,7 +151,7 @@
   }
 
   function bounds(coords){
-    var b = new mapboxgl.LngLatBounds();
+    var b = new maplibregl.LngLatBounds();
     coords.forEach(function(c){ b.extend(c); });
     return b;
   }
@@ -164,7 +164,7 @@
     var g = document.createElement("div"); g.className = "t-kv";
     kv.forEach(function(r){ var s = document.createElement("span"), b = document.createElement("b"); s.textContent = r[0]; b.textContent = r[1]; g.appendChild(s); g.appendChild(b); });
     el.appendChild(g);
-    if(!popup) popup = new mapboxgl.Popup({closeButton:false, closeOnClick:false, maxWidth:"260px"});
+    if(!popup) popup = new maplibregl.Popup({closeButton:false, closeOnClick:false, maxWidth:"260px"});
     popup.setLngLat(ll).setOffset(offset).setDOMContent(el).addTo(map);
   }
   function untip(){
@@ -194,9 +194,8 @@
     return best;
   }
 
-  function initMap(token){
-    mapboxgl.accessToken = token;
-    map = new mapboxgl.Map({container:"map", style:"mapbox://styles/mapbox/light-v11", center:[2.3488, 48.8580], zoom:11.7, attributionControl:true});
+  function initMap(){
+    map = new maplibregl.Map({container:"map", style:"../basemap/light.json", center:[2.3488, 48.8580], zoom:11.7, attributionControl:true});
     map.dragRotate.disable(); map.touchZoomRotate.disableRotation();
 
     var didLoad = false;
@@ -241,7 +240,7 @@
         }});
         map.addLayer({id:"hull-label", type:"symbol", source:"hulls", layout:{
           "text-field":["concat", ["get","near"], "  ", ["to-string",["get","n"]]],
-          "text-font":["DIN Pro Medium","Arial Unicode MS Regular"],
+          "text-font":["Noto Sans Regular"],
           "text-transform":"uppercase", "text-letter-spacing":0.08,
           "text-size":["interpolate",["linear"],["zoom"], 10,8.5, 14,11],
           "text-max-width":9, "symbol-sort-key":["*",-1,["get","n"]],
@@ -275,22 +274,10 @@
         map.on("click", "hull-fill", function(e){ if(!venueAt(e.point)) map.fitBounds(bounds(e.features[0].geometry.coordinates[0]), {padding:90, maxZoom:16, duration:matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900}); });
       });
     });
-    map.on("error", function(e){
-      if(e && e.error && /access token|unauthorized|401|403|forbidden/i.test(e.error.message || "")) showSetupBanner("Mapbox rejected this token or style: " + e.error.message);
-    });
-    setTimeout(function(){ if(!didLoad) showSetupBanner("The basemap did not finish loading in time. Check your connection and token, then reload."); }, 15000);
+    setTimeout(function(){ if(!didLoad) showSetupBanner("The basemap did not finish loading in time."); }, 15000);
     window.addEventListener("resize", function(){ map.resize(); });
   }
 
-  fetch("./.env", {cache:"no-store"}).then(function(r){
-    if(!r.ok) throw new Error("could not read .env (" + r.status + ")");
-    return r.text();
-  }).then(function(text){
-    var m = /^\s*MAPBOX_TOKEN\s*=\s*["']?([^"'\r\n]+)/m.exec(text);
-    if(!m || m[1].indexOf("YOUR_TOKEN_HERE") !== -1){ showSetupBanner("Found .env but MAPBOX_TOKEN is missing or still the placeholder."); return; }
-    initMap(m[1].trim());
-  }).catch(function(err){
-    showSetupBanner("Serve this folder over http:// so the page can read .env, e.g. `python serve.py`. (" + err.message + ")");
-  });
+  initMap();
 })();
 </script>

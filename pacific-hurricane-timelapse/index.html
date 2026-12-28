@@ -3,8 +3,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   :root{
     --bg:#050810;
@@ -86,9 +86,9 @@
     aspect-ratio:1600/860;
   }
   #map{ position:absolute; inset:0; width:100%; height:100%; }
-  #map .mapboxgl-canvas{ filter:saturate(0.75) brightness(0.82) contrast(1.08); }
-  .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib{ filter:invert(0.85) opacity(0.6); }
-  .mapboxgl-popup{ display:none; }
+  #map .maplibregl-canvas{ filter:saturate(0.75) brightness(0.82) contrast(1.08); }
+  .maplibregl-ctrl-logo, .maplibregl-ctrl-attrib{ filter:invert(0.85) opacity(0.6); }
+  .maplibregl-popup{ display:none; }
   .map-scrim{
     position:absolute; inset:0; pointer-events:none; z-index:2;
     background:
@@ -228,8 +228,8 @@
       <div class="map-scrim"></div>
       <div class="setup-banner" id="setupBanner" hidden>
         <div class="box">
-          <h3 id="setupTitle">Add a Mapbox token to see the map</h3>
-          <p id="setupBody">This page reads a token from <code>.env</code> next to it (never hardcoded in the HTML). Open <code>.env</code> in this project folder, replace the placeholder with your public token from <code>account.mapbox.com/access-tokens</code> (starts with <code>pk.</code>), save, and reload.</p>
+          <h3 id="setupTitle">The map did not load</h3>
+          <p id="setupBody">Check your connection, then reload.</p>
           <p id="setupDetail" style="color:var(--coral)"></p>
         </div>
       </div>
@@ -555,30 +555,7 @@
     document.getElementById("setupDetail").textContent = msg||"";
     document.getElementById("setupBanner").hidden = false;
   }
-  function parseEnv(text){
-    var out={};
-    text.split(/\r?\n/).forEach(function(line){
-      line=line.trim();
-      if(!line||line[0]==="#") return;
-      var idx=line.indexOf("=");
-      if(idx===-1) return;
-      out[line.slice(0,idx).trim()] = line.slice(idx+1).trim().replace(/^["']|["']$/g,"");
-    });
-    return out;
-  }
-  fetch("./.env", {cache:"no-store"}).then(function(r){
-    if(!r.ok) throw new Error("could not read .env ("+r.status+")");
-    return r.text();
-  }).then(function(text){
-    var token = parseEnv(text).MAPBOX_TOKEN;
-    if(!token || token.indexOf("YOUR_TOKEN_HERE")!==-1){
-      showSetupBanner("Found .env but MAPBOX_TOKEN is still the placeholder.");
-      return;
-    }
-    initMap(token);
-  }).catch(function(err){
-    showSetupBanner("Serve this file over http:// (not double-clicked as a local file) so it can read .env — e.g. `python serve.py` in this folder. (" + err.message + ")");
-  });
+  initMap();
 
   /* ---------------- storm roster (static DOM, live text) ---------------- */
   var stormRows = document.getElementById("stormRows");
@@ -607,18 +584,17 @@
 
   /* ---------------- map ---------------- */
   var map;
-  function initMap(token){
-    mapboxgl.accessToken = token;
-    map = new mapboxgl.Map({
+  function initMap(){
+    map = new maplibregl.Map({
       container:"map",
-      style:"mapbox://styles/mapbox/dark-v11",
+      style:"../basemap/dark.json",
       projection:"mercator",
       center:[-150,20],
       zoom:2.0,
       pitch:0,
       attributionControl:true
     });
-    map.addControl(new mapboxgl.NavigationControl({showCompass:false}), "top-right");
+    map.addControl(new maplibregl.NavigationControl({showCompass:false}), "top-right");
     map.dragRotate.disable();
     map.touchZoomRotate.disableRotation();
 
@@ -634,17 +610,11 @@
       updateClock(simHours);
       requestAnimationFrame(tick);
     });
-    map.on("error", function(e){
-      if(e && e.error && /access token|unauthorized|401|403|forbidden/i.test(e.error.message||"")){
-        showSetupBanner("Mapbox rejected this token or style: " + e.error.message);
-      }
-    });
     setTimeout(function(){
       if(!didLoad){
         showSetupBanner(
-          "Your Mapbox token is fine — this is just a slow network or a slow tile load. Check your connection, or reload.",
-          "Still loading the map…",
-          "The token from <code>.env</code> was found and handed to Mapbox; the map just hasn't finished rendering yet."
+          "This is usually a slow network. Check your connection, or reload.",
+          "Still loading the map…"
         );
       }
     }, 25000);
@@ -729,7 +699,7 @@
       paint:{"circle-radius":["interpolate",["linear"],["zoom"],2,4,8,8],"circle-color":["get","color"],
         "circle-stroke-color":"#03050A","circle-stroke-width":1.6}});
     map.addLayer({id:"storm-now-label", type:"symbol", source:"storm-now",
-      layout:{"text-field":["get","label"],"text-font":["Open Sans Bold","Arial Unicode MS Bold"],
+      layout:{"text-field":["get","label"],"text-font":["Noto Sans Bold"],
         "text-size":11,"text-offset":[0,-1.6],"text-anchor":"bottom","text-allow-overlap":true},
       paint:{"text-color":["get","color"],"text-halo-color":"#03050A","text-halo-width":1.4}});
   }

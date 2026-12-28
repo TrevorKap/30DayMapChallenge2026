@@ -3,8 +3,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,500&family=Source+Sans+3:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   :root{
     --bg:#F2F2EA;
@@ -74,9 +74,9 @@
 
   .map-frame{ position:fixed; inset:0; overflow:hidden; background:var(--panel); }
   #map{ position:absolute; inset:0; width:100%; height:100%; }
-  .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib{ filter:opacity(0.55); }
-  .mapboxgl-ctrl-attrib{ font-size:10px !important; }
-  .mapboxgl-popup{ display:none; }
+  .maplibregl-ctrl-logo, .maplibregl-ctrl-attrib{ filter:opacity(0.55); }
+  .maplibregl-ctrl-attrib{ font-size:10px !important; }
+  .maplibregl-popup{ display:none; }
 
   .setup-banner{
     position:absolute; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
@@ -153,8 +153,8 @@
       <div id="map"></div>
       <div class="setup-banner" id="setupBanner" hidden>
         <div class="box">
-          <h3>Add a Mapbox token to see the map</h3>
-          <p>This page reads a token from <code>.env</code> next to it (never hardcoded in the HTML). Open <code>.env</code> in this project folder, replace the placeholder with your public token from <code>account.mapbox.com/access-tokens</code> (starts with <code>pk.</code>), save, and reload. If a token is already there, this is usually a network hiccup or the token/style being rejected — check the detail below.</p>
+          <h3>The map did not load</h3>
+          <p>Check your connection, then reload.</p>
           <p id="setupDetail" style="color:var(--route)"></p>
         </div>
       </div>
@@ -213,45 +213,21 @@
     document.getElementById("setupDetail").textContent = msg||"";
     document.getElementById("setupBanner").hidden = false;
   }
-  function parseEnv(text){
-    var out={};
-    text.split(/\r?\n/).forEach(function(line){
-      line=line.trim();
-      if(!line||line[0]==="#") return;
-      var idx=line.indexOf("=");
-      if(idx===-1) return;
-      out[line.slice(0,idx).trim()] = line.slice(idx+1).trim().replace(/^["']|["']$/g,"");
-    });
-    return out;
-  }
 
-  fetch("../.env", {cache:"no-store"}).then(function(r){
-    if(!r.ok) throw new Error("could not read .env ("+r.status+")");
-    return r.text();
-  }).then(function(text){
-    var token = parseEnv(text).MAPBOX_TOKEN;
-    if(!token || token.indexOf("YOUR_TOKEN_HERE")!==-1){
-      showSetupBanner("Found .env but MAPBOX_TOKEN is still the placeholder.");
-      return;
-    }
-    initMap(token);
-  }).catch(function(err){
-    showSetupBanner("Serve this file over http:// (not double-clicked as a local file) so it can read .env — e.g. `python serve.py` in this folder. (" + err.message + ")");
-  });
+  initMap();
 
   var map;
 
-  function initMap(token){
-    mapboxgl.accessToken = token;
-    map = new mapboxgl.Map({
+  function initMap(){
+    map = new maplibregl.Map({
       container:"map",
-      style:"mapbox://styles/mapbox/light-v11",
+      style:"../basemap/light.json",
       center:[20.5,43.0],
       zoom:5.6,
       pitch:0,
       attributionControl:true
     });
-    map.addControl(new mapboxgl.NavigationControl({showCompass:false}), "top-right");
+    map.addControl(new maplibregl.NavigationControl({showCompass:false}), "top-right");
     map.dragRotate.disable();
     map.touchZoomRotate.disableRotation();
 
@@ -266,14 +242,9 @@
       buildRealRoadRoute();
     });
 
-    map.on("error", function(e){
-      if(e && e.error && /access token|unauthorized|401|403|forbidden/i.test(e.error.message||"")){
-        showSetupBanner("Mapbox rejected this token or style: " + e.error.message);
-      }
-    });
 
     setTimeout(function(){
-      if(!didLoad){ showSetupBanner("The basemap didn't finish loading in time — check your internet connection, token, and style access, then reload."); }
+      if(!didLoad){ showSetupBanner("The basemap didn't finish loading in time."); }
     }, 25000);
 
     window.addEventListener("resize", function(){ map.resize(); });
@@ -310,7 +281,7 @@
         } else if(l.type==="line" && (id==="admin-0-boundary" || id==="admin-0-boundary-bg")){
           var isBg = id.indexOf("-bg")!==-1;
           map.setPaintProperty(l.id,"line-color","#241C12");
-          map.setPaintProperty(l.id,"line-opacity", isBg?0.15:0.5);
+          map.setPaintProperty(l.id,"line-opacity",0);
         } else if(id.indexOf("poi-label")!==-1 || id.indexOf("transit")!==-1 || id.indexOf("airport")!==-1){
           map.setLayoutProperty(l.id,"visibility","none");
         } else if(id.indexOf("state-label")!==-1){
@@ -349,22 +320,25 @@
     var firstSymbol = firstSymbolLayerId();
 
     map.addSource("country-boundaries", {
-      type:"vector",
-      url:"mapbox://mapbox.country-boundaries-v1"
+      type:"geojson",
+      data:"countries.geojson"
     });
-    var worldviewOk = ["any", ["==", ["get","worldview"], "all"], ["in", "US", ["get","worldview"]]];
-    var tripFilter = ["all",
-      ["in", ["get","iso_3166_1"], ["literal", TRIP_ISO]],
-      worldviewOk
-    ];
+    var tripFilter = ["in", ["get","iso_3166_1"], ["literal", TRIP_ISO]];
+
+    // neighbors' borders come from the same file, so no line is drawn twice
+    map.addLayer({
+      id:"neighbor-outline", type:"line", source:"country-boundaries",
+      filter: ["!", tripFilter],
+      paint:{ "line-color":"#241C12", "line-width":["interpolate",["linear"],["zoom"], 4,0.8, 8,1.6], "line-opacity":0.5 }
+    }, firstSymbol);
 
     // Kosovo's dashed line goes in FIRST, so Serbia's (and every other trip
     // country's) fill and solid outline paint over it — dashed rather than
     // solid is the only thing that reads as different about Kosovo, but the
     // dashes themselves are drawn bold enough to read clearly at a glance.
     map.addLayer({
-      id:"kosovo-outline-dashed", type:"line", source:"country-boundaries", "source-layer":"country_boundaries",
-      filter: ["all", ["==", ["get","iso_3166_1"], "XK"], worldviewOk],
+      id:"kosovo-outline-dashed", type:"line", source:"country-boundaries",
+      filter: ["==", ["get","iso_3166_1"], "XK"],
       layout:{ "line-cap":"round", "line-join":"round" },
       paint:{
         "line-color":"#241C12",
@@ -374,12 +348,12 @@
       }
     }, firstSymbol);
     map.addLayer({
-      id:"trip-countries-fill", type:"fill", source:"country-boundaries", "source-layer":"country_boundaries",
+      id:"trip-countries-fill", type:"fill", source:"country-boundaries",
       filter: tripFilter,
       paint:{ "fill-color":"#A3341B", "fill-opacity":0.22 }
     }, firstSymbol);
     map.addLayer({
-      id:"trip-countries-outline", type:"line", source:"country-boundaries", "source-layer":"country_boundaries",
+      id:"trip-countries-outline", type:"line", source:"country-boundaries",
       filter: ["all", tripFilter, ["!=", ["get","iso_3166_1"], "XK"]],
       paint:{
         "line-color":"#241C12",
@@ -455,12 +429,12 @@
       el.innerHTML =
         '<div class="stop-pin"><img src="'+ PHOTOS[s.icon] +'" alt=""></div>' +
         '<div class="stop-label dir-'+ s.dir +'">'+ s.city + (s.start ? " · Start/Finish" : "") +'</div>';
-      new mapboxgl.Marker({element:el, anchor:"center"}).setLngLat(s.pt).addTo(map);
+      new maplibregl.Marker({element:el, anchor:"center"}).setLngLat(s.pt).addTo(map);
     });
   }
 
   function fitToTrip(){
-    var bounds = new mapboxgl.LngLatBounds();
+    var bounds = new maplibregl.LngLatBounds();
     STOPS.forEach(function(s){ bounds.extend(s.pt); });
     map.fitBounds(bounds, { padding:{top:90,bottom:90,left:90,right:90}, duration:0 });
   }

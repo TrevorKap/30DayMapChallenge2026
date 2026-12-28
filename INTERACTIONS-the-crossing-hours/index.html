@@ -3,8 +3,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   :root{
     --bg:#07090B;
@@ -60,8 +60,8 @@
 
   .map-frame{ position:absolute; inset:0; background:#050707; overflow:hidden; }
   #map{ position:absolute; inset:0; width:100%; height:100%; }
-  .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib{ filter:invert(0.85) opacity(0.6); }
-  .mapboxgl-popup{ display:none; } /* we use our own tooltip */
+  .maplibregl-ctrl-logo, .maplibregl-ctrl-attrib{ filter:invert(0.85) opacity(0.6); }
+  .maplibregl-popup{ display:none; } /* we use our own tooltip */
 
   .setup-banner{
     position:absolute; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
@@ -137,8 +137,8 @@
   footer.note a{ color:var(--ink-soft); }
   footer.note p{ margin:0 0 8px; }
 
-  /* City labels are a Mapbox symbol layer (see buildCityLabels), not HTML
-     markers — Mapbox's own collision engine keeps them centered on each
+  /* City labels are a map symbol layer (see buildCityLabels), not HTML
+     markers — the map's own collision engine keeps them centered on each
      polygon and hides whichever ones would overlap, so nothing here needs
      to hand-place or animate a label. */
 </style>
@@ -155,8 +155,8 @@
       <div id="map"></div>
       <div class="setup-banner" id="setupBanner" hidden>
         <div class="box">
-          <h3>Add a Mapbox token to see the map</h3>
-          <p>This page reads a token from <code>.env</code> next to it (never hardcoded in the HTML). Open <code>.env</code> in this project folder, replace the placeholder with your public token from <code>account.mapbox.com/access-tokens</code> (starts with <code>pk.</code>), save, and reload. If a token is already there, this is usually a network hiccup or the token/style being rejected — check the detail below.</p>
+          <h3>The map did not load</h3>
+          <p>Check your connection, then reload.</p>
           <p id="setupDetail" style="color:var(--mxbound)"></p>
         </div>
       </div>
@@ -179,7 +179,7 @@
   </div>
 
   <footer class="note">
-    <p><sup>1</sup> Every city's shape is its real administrative boundary, pulled from OpenStreetMap via the Overpass API: US cities are the official city boundary (admin_level 8); Mexican cities are the municipio boundary (admin_level 6, Mexico's closest equivalent to a US city+county unit — the same unit the population figures below use). Each boundary is simplified for file size (Douglas-Peucker, to roughly 20-90 points) and only its largest ring is kept, dropping small holes or exclaves. All thirty cities in this map resolved to a real OSM boundary; a population-scaled circle (radius √population/100 km) exists in the code only as a defensive fallback for the rare place OSM has no boundary relation for, and isn't currently used anywhere on the map. One matching hazard worth naming: OpenStreetMap tags US counties at the same admin_level (6) as Mexican municipios, so an early pass of this fetch briefly (and wrongly) matched four Mexican cities to their nearest US county across the line — Ciudad Juárez to El Paso County, for instance. Every match was re-verified against the relation's own tags and refetched with US entities explicitly excluded, so what's shown here are the real Mexican municipios. Population figures mix sourcing by necessity: San Diego, El Paso, McAllen, Brownsville and Laredo use U.S. Census Bureau metropolitan-statistical-area estimates, since those metros extend well past the border-adjacent core; smaller US border towns use city-proper population. Tijuana, Ciudad Juárez, Mexicali, Nuevo Laredo, Reynosa and Matamoros are themselves large, border-oriented cities, so metro-area estimates apply directly; smaller Mexican border towns use municipality population. The smallest pairs — Columbus–Puerto Palomas, Presidio–Ojinaga, Rio Grande City–Camargo, Progreso–Nuevo Progreso — rely on more approximate population figures where precise recent counts are harder to source; treat those as illustrative, not precise. There is no publicly published dataset of cross-border commute flows at the city-pair level — real academic estimates exist only patchily, mainly for San Diego–Tijuana, and vary by study and definition — so the "most likely US work city" claim reflects the well-documented reality in border-studies research that in-person cross-border commuting is overwhelmingly local, rather than a specific measured percentage. The road connecting each pair is a real driving route from the Mapbox Directions API, not a straight line.</p>
+    <p><sup>1</sup> Every city's shape is its real administrative boundary, pulled from OpenStreetMap via the Overpass API: US cities are the official city boundary (admin_level 8); Mexican cities are the municipio boundary (admin_level 6, Mexico's closest equivalent to a US city+county unit — the same unit the population figures below use). Each boundary is simplified for file size (Douglas-Peucker, to roughly 20-90 points) and only its largest ring is kept, dropping small holes or exclaves. All thirty cities in this map resolved to a real OSM boundary; a population-scaled circle (radius √population/100 km) exists in the code only as a defensive fallback for the rare place OSM has no boundary relation for, and isn't currently used anywhere on the map. One matching hazard worth naming: OpenStreetMap tags US counties at the same admin_level (6) as Mexican municipios, so an early pass of this fetch briefly (and wrongly) matched four Mexican cities to their nearest US county across the line — Ciudad Juárez to El Paso County, for instance. Every match was re-verified against the relation's own tags and refetched with US entities explicitly excluded, so what's shown here are the real Mexican municipios. Population figures mix sourcing by necessity: San Diego, El Paso, McAllen, Brownsville and Laredo use U.S. Census Bureau metropolitan-statistical-area estimates, since those metros extend well past the border-adjacent core; smaller US border towns use city-proper population. Tijuana, Ciudad Juárez, Mexicali, Nuevo Laredo, Reynosa and Matamoros are themselves large, border-oriented cities, so metro-area estimates apply directly; smaller Mexican border towns use municipality population. The smallest pairs — Columbus–Puerto Palomas, Presidio–Ojinaga, Rio Grande City–Camargo, Progreso–Nuevo Progreso — rely on more approximate population figures where precise recent counts are harder to source; treat those as illustrative, not precise. There is no publicly published dataset of cross-border commute flows at the city-pair level — real academic estimates exist only patchily, mainly for San Diego–Tijuana, and vary by study and definition — so the "most likely US work city" claim reflects the well-documented reality in border-studies research that in-person cross-border commuting is overwhelmingly local, rather than a specific measured percentage. The road connecting each pair is a real driving route over OpenStreetMap roads, from the OSRM router, not a straight line.</p>
     <p><sup>2</sup> The daily crossing figure shown on hover is real, measured data: pedestrians plus personal-vehicle passengers counted northbound by CBP at each pair's port of entry, summed over the trailing 12 months (Sep 2025–Aug 2026) and divided by 365, via the Bureau of Transportation Statistics' Border Crossing/Entry Data. It's a headcount of everyone who crossed — commuters, shoppers, students, tourists — since CBP doesn't record purpose of travel, so treat it as the real ceiling on daily cross-border movement for that pair, not a worker count. San Diego–Tijuana sums three ports that all serve that pair (San Ysidro, Otay Mesa, Cross Border Xpress) and El Paso–Ciudad Juárez sums two (El Paso, Ysleta); every other pair maps to a single named port.</p>
     <p>Sources: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors, ODbL 1.0 (city boundaries, via Overpass API)</a> · <a href="https://www.census.gov/programs-surveys/popest.html" target="_blank" rel="noopener">U.S. Census Bureau, Population and Housing Unit Estimates</a> · <a href="https://www.macrotrends.net/global-metrics/cities/21871/tijuana/population" target="_blank" rel="noopener">Macrotrends, Mexico metro-area population series (UN-based)</a> · <a href="https://data.bts.gov/Research-and-Statistics/Border-Crossing-Entry-Data/keg4-3bc2" target="_blank" rel="noopener">U.S. Bureau of Transportation Statistics, Border Crossing/Entry Data</a></p>
   </footer>
@@ -347,21 +347,6 @@
     return String(n);
   }
 
-  function fetchRoute(p, token){
-    var coords = p.mxPt[0]+","+p.mxPt[1]+";"+p.usPt[0]+","+p.usPt[1];
-    var url = "https://api.mapbox.com/directions/v5/mapbox/driving/"+coords
-      + "?geometries=geojson&overview=full&access_token="+encodeURIComponent(token);
-    return fetch(url).then(function(r){
-      if(!r.ok) throw new Error("directions "+r.status);
-      return r.json();
-    }).then(function(data){
-      var route = data.routes && data.routes[0];
-      if(route && route.geometry && route.geometry.coordinates && route.geometry.coordinates.length>1){
-        p.path = route.geometry.coordinates; // real, highway-following geometry, MX -> US
-      }
-    }).catch(function(){ /* keep the straight-line fallback for this one pair */ });
-  }
-
   /* ---------------- leaderboard ---------------- */
   var rankList=document.getElementById("rankList");
   var sorted=PAIRS.slice().sort(function(a,b){return b.crossDay-a.crossDay;});
@@ -389,46 +374,22 @@
     document.getElementById("setupDetail").textContent = msg||"";
     document.getElementById("setupBanner").hidden = false;
   }
-  function parseEnv(text){
-    var out={};
-    text.split(/\r?\n/).forEach(function(line){
-      line=line.trim();
-      if(!line||line[0]==="#") return;
-      var idx=line.indexOf("=");
-      if(idx===-1) return;
-      out[line.slice(0,idx).trim()] = line.slice(idx+1).trim().replace(/^["']|["']$/g,"");
-    });
-    return out;
-  }
 
-  fetch("./.env", {cache:"no-store"}).then(function(r){
-    if(!r.ok) throw new Error("could not read .env ("+r.status+")");
-    return r.text();
-  }).then(function(text){
-    var token = parseEnv(text).MAPBOX_TOKEN;
-    if(!token || token.indexOf("YOUR_TOKEN_HERE")!==-1){
-      showSetupBanner("Found .env but MAPBOX_TOKEN is still the placeholder.");
-      return;
-    }
-    initMap(token);
-  }).catch(function(err){
-    showSetupBanner("Serve this file over http:// (not double-clicked as a local file) so it can read .env — e.g. `python serve.py` in this folder. (" + err.message + ")");
-  });
+  initMap();
 
   /* ---------------- map ---------------- */
   var map;
 
-  function initMap(token){
-    mapboxgl.accessToken = token;
-    map = new mapboxgl.Map({
+  function initMap(){
+    map = new maplibregl.Map({
       container: "map",
-      style: "mapbox://styles/mapbox/dark-v11",
+      style: "../basemap/dark.json",
       center: [-106.8, 28.8],
       zoom: 4.7,
       pitch: 0,
       attributionControl: true
     });
-    map.addControl(new mapboxgl.NavigationControl({showCompass:false}), "top-right");
+    map.addControl(new maplibregl.NavigationControl({showCompass:false}), "top-right");
     map.dragRotate.disable();
     map.touchZoomRotate.disableRotation();
 
@@ -437,9 +398,11 @@
       didLoad = true;
       document.getElementById("setupBanner").hidden = true; // self-heal if a slow load already tripped the banner below
       boostBorderLine();
-      try{ map.setConfigProperty("basemap", "lightPreset", "night"); }catch(e){}
 
-      Promise.allSettled(PAIRS.map(function(p){ return fetchRoute(p, token); })).then(function(){
+      // real driving routes, fetched once from OSRM and saved beside this page, MX -> US
+      fetch("routes.json").then(function(r){ return r.json(); }).then(function(routes){
+        PAIRS.forEach(function(p){ if(routes[p.id]) p.path = routes[p.id]; });
+      }).catch(function(){ /* keep the straight-line fallback */ }).then(function(){
         buildRoutes();
         buildCityPolygons();
         buildCityLabels();
@@ -447,14 +410,9 @@
       });
     });
 
-    map.on("error", function(e){
-      if(e && e.error && /access token|unauthorized|401|403|forbidden/i.test(e.error.message||"")){
-        showSetupBanner("Mapbox rejected this token or style: " + e.error.message);
-      }
-    });
 
     setTimeout(function(){
-      if(!didLoad){ showSetupBanner("The basemap didn't finish loading in time — check your internet connection, token, and style access, then reload."); }
+      if(!didLoad){ showSetupBanner("The basemap didn't finish loading in time."); }
     }, 15000);
 
     window.addEventListener("resize", function(){ map.resize(); });
@@ -558,7 +516,7 @@
     });
   }
 
-  // A symbol layer (not HTML markers) so Mapbox's own collision engine
+  // A symbol layer (not HTML markers) so the map's own collision engine
   // decides what fits: bigger cities (lower sort key) win ties, losers hide
   // instead of overlapping, and everyone reappears once you zoom in far
   // enough to have room — no hand-tuned population cutoff needed.
@@ -574,7 +532,7 @@
     map.addLayer({
       id:"city-labels", type:"symbol", source:"city-labels",
       layout:{
-        "text-field":["get","name"],
+        "text-field":["get","name"], "text-font":["Noto Sans Regular"],
         "text-size":["interpolate",["linear"],["zoom"], 4,10, 7,11.5, 11,13],
         "text-anchor":"center",
         "text-allow-overlap":false,
@@ -598,7 +556,7 @@
   // fitBounds on both real outlines: handles the 2:1 frame and shapes that
   // sprawl off-center from the border point (e.g. Tijuana's municipio).
   function flyToPair(p){
-    var b = new mapboxgl.LngLatBounds();
+    var b = new maplibregl.LngLatBounds();
     [p.id+"_us", p.id+"_mx"].forEach(function(id){
       CITIES_BY_ID[id].ring.forEach(function(pt){ b.extend(pt); });
     });

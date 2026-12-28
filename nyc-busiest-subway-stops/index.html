@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   :root{
     --bg:#0a0d12; --panel:rgba(12,16,22,.78); --line:rgba(255,255,255,.09);
@@ -63,7 +63,7 @@
   #banner div{ max-width:460px; padding:24px; text-align:center; font:400 13px/1.6 var(--mono); color:var(--muted); }
   #banner h3{ margin:0 0 8px; font:700 17px var(--display); color:var(--text); }
 
-  .mapboxgl-ctrl-bottom-left,.mapboxgl-ctrl-bottom-right{ opacity:.55; }
+  .maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{ opacity:.55; }
   @media (max-width:760px){
     #rank{ top:auto; bottom:0; left:0; right:0; width:auto; max-height:46%; border-radius:14px 14px 0 0; }
     #card,#legend{ display:none !important; }
@@ -96,7 +96,7 @@
   <div id="src">Entries summed for 2025 from MTA Subway Hourly Ridership, by station complex — <a href="https://data.ny.gov/d/5wq4-mkjj" target="_blank" rel="noopener">data.ny.gov</a>. Line geometry: <a href="https://data.ny.gov/d/s692-irgq" target="_blank" rel="noopener">MTA Subway Lines</a>. MTA counts Penn Station as two complexes (A·C·E and 1·2·3), so each ranks separately.</div>
 </aside>
 
-<div id="banner"><div><h3>Add a Mapbox token to see the map</h3><p id="bannerMsg"></p></div></div>
+<div id="banner"><div><h3>The map did not load</h3><p id="bannerMsg"></p></div></div>
 
 <script>
 (function(){
@@ -118,19 +118,15 @@
   $("lg").innerHTML = LEGEND.map(function(l){ return '<span><i style="background:'+l[1]+'"></i>'+l[0]+'</span>'; }).join("");
 
   function banner(msg){ $("bannerMsg").textContent = msg; $("banner").style.display = "grid"; }
-  function parseEnv(t){ var o={}; t.split(/\r?\n/).forEach(function(l){ l=l.trim(); var i=l.indexOf("="); if(l&&l[0]!=="#"&&i>0) o[l.slice(0,i).trim()]=l.slice(i+1).trim().replace(/^["']|["']$/g,""); }); return o; }
 
   Promise.all([
     fetch("data/stations.geojson").then(function(r){ return r.json(); }),
-    fetch("data/lines.geojson").then(function(r){ return r.json(); }),
-    fetch("../.env",{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error(".env not found ("+r.status+")"); return r.text(); })
+    fetch("data/lines.geojson").then(function(r){ return r.json(); })
   ]).then(function(a){
-    var token = parseEnv(a[2]).MAPBOX_TOKEN;
-    if(!token || token.indexOf("YOUR_TOKEN_HERE")!==-1) throw new Error("MAPBOX_TOKEN in .env is missing or still the placeholder.");
-    start(a[0], a[1], token);
-  }).catch(function(e){ banner("Serve this folder over http (python serve.py in the project root) and make sure ../.env has MAPBOX_TOKEN. "+e.message); });
+    start(a[0], a[1]);
+  }).catch(function(e){ banner(e.message); });
 
-  function start(stations, lines, token){
+  function start(stations, lines){
     var all = stations.features;                       // already sorted by 2025 entries
     var top = all.slice(0,10), max = top[0].properties.riders;
     var total = all.reduce(function(s,f){ return s+f.properties.riders; },0);
@@ -154,13 +150,12 @@
         '<div class="bar"><i style="width:'+(100*p.riders/max)+'%"></i></div></li>';
     }).join("");
 
-    mapboxgl.accessToken = token;
-    var map = new mapboxgl.Map({ container:"map", style:"mapbox://styles/mapbox/dark-v11", center:[-73.95,40.74], zoom:10, attributionControl:true });
+    var map = new maplibregl.Map({ container:"map", style:"../basemap/dark.json", center:[-73.95,40.74], zoom:10, attributionControl:true });
     new ResizeObserver(function(){ map.resize(); }).observe($("map"));
 
     var pad = function(){ return window.innerWidth>760 ? {top:70,bottom:60,left:420,right:60} : {top:60,bottom:window.innerHeight*0.5,left:30,right:30}; };
     var fit = function(fs){
-      var b = new mapboxgl.LngLatBounds();
+      var b = new maplibregl.LngLatBounds();
       fs.forEach(function(f){ b.extend(f.geometry.coordinates); });
       map.fitBounds(b,{padding:pad(),duration:1400,maxZoom:14.2});
     };
@@ -206,11 +201,11 @@
       map.addLayer({id:"sel-ring",type:"circle",source:"stations",filter:["==",["get","rank"],-1],
         paint:{"circle-color":"rgba(0,0,0,0)","circle-stroke-color":"#fff","circle-stroke-width":2,"circle-radius":20,"circle-stroke-opacity":0}});
       map.addLayer({id:"top-rank",type:"symbol",source:"stations",filter:["<=",["get","rank"],10],
-        layout:{"text-field":["to-string",["get","rank"]],"text-font":["DIN Pro Bold","Arial Unicode MS Bold"],
+        layout:{"text-field":["to-string",["get","rank"]],"text-font":["Noto Sans Bold"],
           "text-size":["interpolate",["linear"],["zoom"],9,10,14,16],"text-allow-overlap":true,"text-ignore-placement":true},
         paint:{"text-color":"#fff"}});
       map.addLayer({id:"top-names",type:"symbol",source:"stations",minzoom:12.3,filter:["<=",["get","rank"],10],
-        layout:{"text-field":["get","label"],"text-font":["DIN Pro Medium","Arial Unicode MS Regular"],"text-size":12.5,
+        layout:{"text-field":["get","label"],"text-font":["Noto Sans Regular"],"text-size":12.5,
           "text-variable-anchor":["left","right","top","bottom"],"text-radial-offset":1.9,"text-letter-spacing":0.02,"text-max-width":11},
         paint:{"text-color":"#e8edf3","text-halo-color":"#0a0d12","text-halo-width":1.6}});
 
@@ -246,7 +241,6 @@
     map.on("click","top",function(e){ select(e.features[0].properties.rank); });
     map.on("mouseenter","top",function(){ map.getCanvas().style.cursor="pointer"; });
     map.on("mouseleave","top",function(){ map.getCanvas().style.cursor=""; });
-    map.on("error",function(e){ if(e&&e.error&&/token|401|403|unauthorized/i.test(e.error.message||"")) banner("Mapbox rejected the token: "+e.error.message); });
   }
 })();
 </script>

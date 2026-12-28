@@ -4,8 +4,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet"><!-- fallbacks until fonts/ has the licensed files -->
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   @font-face{font-family:"Bambino";font-weight:400;src:local("Bambino"),local("Bambino Regular"),url("fonts/Bambino-Regular.woff2") format("woff2"),url("fonts/Bambino-Regular.otf") format("opentype");font-display:swap;}
   @font-face{font-family:"Bambino";font-weight:700;src:local("Bambino Bold"),url("fonts/Bambino-Bold.woff2") format("woff2"),url("fonts/Bambino-Bold.otf") format("opentype");font-display:swap;}
@@ -44,8 +44,8 @@
     .card{width:calc(100vw - 36px);max-height:46vh;}
     .controls{top:auto;bottom:18px;left:18px;right:18px;width:auto;max-height:40vh;}
   }
-  .mapboxgl-ctrl-logo{filter:invert(0.15) opacity(0.55);}
-  .mapboxgl-ctrl-attrib{font-size:10px;}
+  .maplibregl-ctrl-logo{filter:invert(0.15) opacity(0.55);}
+  .maplibregl-ctrl-attrib{font-size:10px;}
 
   .setup-banner{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.97);padding:32px;text-align:center;}
   .setup-banner[hidden]{display:none;}
@@ -95,8 +95,8 @@
   <div id="map"></div>
   <div class="setup-banner" id="setupBanner" hidden>
     <div class="box">
-      <h3>Add a Mapbox token to see the map</h3>
-      <p>This page reads a token from <code>.env</code> next to it. Put <code>MAPBOX_TOKEN=pk.…</code> in that file and reload over <code>http://</code> (<code>python serve.py</code>).</p>
+      <h3>The map did not load</h3>
+      <p>Check your connection, then reload.</p>
       <p id="setupDetail" style="color:var(--accent)"></p>
     </div>
   </div>
@@ -148,7 +148,7 @@
   <details>
     <summary>Method &amp; sources</summary>
     <p>After Milan Janosov's <a href="https://www.youtube.com/watch?v=_RU8GlUbsk8" target="_blank" rel="noopener">"How Walkable Is Your City?"</a> (#30DayMapChallenge). Walkable OpenStreetMap ways across Miami, Miami Beach and Coral Gables (25.70–25.86°N, 80.305–80.12°W), minus motorways, trunk roads and steps, form a weighted graph of 101,166 intersections and 154,821 segments. Dijkstra runs in the browser on each click; pace is 80 m/min walking, 250 m/min cycling. Traffic lights, drawbridges, one-way rules and bike-lane quality are not modeled.</p>
-    <p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors, ODbL</a> · <a href="https://www.mapbox.com" target="_blank" rel="noopener">Mapbox GL JS</a> · pulled 2026-09-19.</p>
+    <p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors, ODbL</a> · <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>, <a href="https://www.openmaptiles.org" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre GL JS</a> · search by <a href="https://photon.komoot.io" target="_blank" rel="noopener">Photon</a> · pulled 2026-09-19.</p>
   </details>
 </aside>
 
@@ -168,7 +168,6 @@
   var mode = "walk", originName = "Downtown Miami", originLL = PRESETS[0][1];
   var map, marker, dist = null, mounted = false;
   var g = null;   // graph, filled once graph.json arrives
-  var TOKEN = ""; // Mapbox token from .env, also used for place search
   var BBOX = "-80.305,25.70,-80.12,25.86"; // same box as build_graph.py, so results are always routable
 
   function showSetupBanner(msg){
@@ -297,7 +296,7 @@
   });
   pre.firstChild.classList.add("active");
 
-  /* ---------- place search (Mapbox Search Box, forward) ---------- */
+  /* ---------- place search (Photon, OpenStreetMap) ---------- */
   var qEl = document.getElementById("q"), resEl = document.getElementById("results");
   var hits = [], selIdx = -1, timer = null, inflight = null;
 
@@ -326,11 +325,12 @@
   function search(q){
     if(inflight) inflight.abort();
     inflight = new AbortController();
-    var url = "https://api.mapbox.com/search/searchbox/v1/forward?q=" + encodeURIComponent(q) +
-              "&proximity=-80.19,25.775&bbox=" + BBOX + "&limit=6&access_token=" + TOKEN;
+    var url = "https://photon.komoot.io/api?q=" + encodeURIComponent(q) +
+              "&lat=25.775&lon=-80.19&bbox=" + BBOX + "&limit=6";
     fetch(url, {signal: inflight.signal}).then(function(r){ return r.json(); }).then(function(d){
       hits = (d.features || []).map(function(f){
-        return {name: f.properties.name, sub: f.properties.place_formatted || f.properties.full_address || "", ll: f.geometry.coordinates};
+        var p = f.properties, street = [p.housenumber, p.street].filter(Boolean).join(" ");
+        return {name: p.name || street, sub: [p.name && street, p.district, p.city].filter(Boolean).join(", "), ll: f.geometry.coordinates};
       });
       renderResults(hits.length ? "" : "No matches in the Miami study area");
       mark(-1);
@@ -339,7 +339,7 @@
   qEl.addEventListener("input", function(){
     clearTimeout(timer);
     var q = qEl.value.trim();
-    if(q.length < 2 || !TOKEN){ closeResults(); return; }
+    if(q.length < 2){ closeResults(); return; }
     timer = setTimeout(function(){ search(q); }, 250);
   });
   qEl.addEventListener("keydown", function(e){
@@ -392,10 +392,9 @@
     });
   }
 
-  function initMap(token){
-    mapboxgl.accessToken = token;
-    map = new mapboxgl.Map({container:"map", style:"mapbox://styles/mapbox/light-v11", center:[-80.19, 25.775], zoom:13.6, attributionControl:true});
-    map.addControl(new mapboxgl.NavigationControl({showCompass:false}), "bottom-right");
+  function initMap(){
+    map = new maplibregl.Map({container:"map", style:"../basemap/light.json", center:[-80.19, 25.775], zoom:13.6, attributionControl:true});
+    map.addControl(new maplibregl.NavigationControl({showCompass:false}), "bottom-right");
     if(window.innerWidth > 760) map.setPadding({left:360}); // keep the origin clear of the card
     map.dragRotate.disable(); map.touchZoomRotate.disableRotation();
 
@@ -418,7 +417,7 @@
 
       var el = document.createElement("div"); el.className = "origin"; el.style.position = "relative";
       var glow = document.createElement("div"); glow.className = "origin-glow"; el.appendChild(glow);
-      marker = new mapboxgl.Marker({element: el}).setLngLat(originLL).addTo(map);
+      marker = new maplibregl.Marker({element: el}).setLngLat(originLL).addTo(map);
 
       var tip = document.getElementById("tooltip");
       map.on("mousemove", function(e){
@@ -438,25 +437,12 @@
       mounted = true;
       update();
     });
-    map.on("error", function(e){
-      if(e && e.error && /access token|unauthorized|401|403|forbidden/i.test(e.error.message || "")) showSetupBanner("Mapbox rejected this token or style: " + e.error.message);
-    });
-    setTimeout(function(){ if(!didLoad) showSetupBanner("The basemap didn't finish loading in time — check your connection and token, then reload."); }, 15000);
+    setTimeout(function(){ if(!didLoad) showSetupBanner("The basemap didn't finish loading in time."); }, 15000);
     window.addEventListener("resize", function(){ map.resize(); });
   }
 
   fetch("./data/graph.json").then(function(r){ return r.json(); }).then(function(raw){ g = buildGraph(raw); update(); });
 
-  fetch("./.env", {cache:"no-store"}).then(function(r){
-    if(!r.ok) throw new Error("could not read .env (" + r.status + ")");
-    return r.text();
-  }).then(function(text){
-    var m = /^\s*MAPBOX_TOKEN\s*=\s*["']?([^"'\r\n]+)/m.exec(text);
-    if(!m || m[1].indexOf("YOUR_TOKEN_HERE") !== -1){ showSetupBanner("Found .env but MAPBOX_TOKEN is missing or still the placeholder."); return; }
-    TOKEN = m[1].trim();
-    initMap(TOKEN);
-  }).catch(function(err){
-    showSetupBanner("Serve this folder over http:// so the page can read .env — e.g. `python serve.py`. (" + err.message + ")");
-  });
+  initMap();
 })();
 </script>

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blind spots · Big Bend National Park</title>
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   :root{--paper:#f4f2ec;--ink:#1b1a18;--dim:#6b675f;--rule:#c9c5ba;--serif:Georgia,"Times New Roman",serif}
   *{box-sizing:border-box}
@@ -24,11 +24,11 @@
   #north{position:absolute;right:12px;top:12px}
   #load{position:fixed;top:0;left:0;height:2px;width:100%;background:var(--ink);transform-origin:left;animation:ld 1.4s ease-in-out infinite;z-index:9}
   @keyframes ld{0%{transform:scaleX(0)}60%{transform:scaleX(.8)}100%{transform:scaleX(1);opacity:0}}
-  .mapboxgl-ctrl-logo,.mapboxgl-ctrl-attrib{display:none!important}
-  .mapboxgl-ctrl-scale{background:rgba(251,250,246,.85);border:1px solid var(--ink);border-top:0;color:var(--ink);font:11px var(--serif);padding:0 4px;margin:0 0 12px 12px!important}
-  .mapboxgl-popup-content{background:#fbfaf6;color:var(--ink);border:1px solid var(--ink);border-radius:0;padding:0;box-shadow:none;font:12px/1.35 var(--serif);min-width:220px;max-width:270px}
-  .mapboxgl-popup-tip{display:none}
-  .mapboxgl-popup-close-button{display:none}
+  .maplibregl-ctrl-logo,.maplibregl-ctrl-attrib{display:none!important}
+  .maplibregl-ctrl-scale{background:rgba(251,250,246,.85);border:1px solid var(--ink);border-top:0;color:var(--ink);font:11px var(--serif);padding:0 4px;margin:0 0 12px 12px!important}
+  .maplibregl-popup-content{background:#fbfaf6;color:var(--ink);border:1px solid var(--ink);border-radius:0;padding:0;box-shadow:none;font:12px/1.35 var(--serif);min-width:220px;max-width:270px}
+  .maplibregl-popup-tip{display:none}
+  .maplibregl-popup-close-button{display:none}
   .pp{padding:10px 12px}
   .pp .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#bc3a10}
   .pp .t{font:700 16px/1.15 var(--serif);margin:2px 0 6px}
@@ -52,8 +52,8 @@
   </aside>
 </div>
 <div id="credits">
-  <span><b>Signal</b> modelled by line of sight from the one cell mast mapped in OpenStreetMap (30 m, 4/3 earth), plus road access and open sky; not carrier data. Terrain: Terrarium / Mapbox DEM. Roads, boundary, mast: © OpenStreetMap contributors, 2026.</span>
-  <span>Basemap © Mapbox © OpenStreetMap</span>
+  <span><b>Signal</b> modelled by line of sight from the one cell mast mapped in OpenStreetMap (30 m, 4/3 earth), plus road access and open sky; not carrier data. Terrain: Terrarium. Roads, boundary, mast: © OpenStreetMap contributors, 2026.</span>
+  <span>Basemap © OpenFreeMap © OpenMapTiles © OpenStreetMap</span>
 </div>
 <script>
 const COLS = ["#19ff6a","#2ee25a","#4cc868","#68ac74","#7a927e","#686e74"];
@@ -73,17 +73,14 @@ function icon(){
 const popupHtml = () => `<div class="pp"><div class="k">The only mapped mast</div><div class="t">Cell tower west of the park</div>
   <div class="m">5 bars<small>at the tower</small></div><dl><dt>Source</dt><dd>OpenStreetMap</dd><dt>Reach into park</dt><dd>${pct(1-D.stats.radio)} of area</dd></dl></div>`;
 
-fetch("../.env",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
-  const m = /^\s*MAPBOX_TOKEN\s*=\s*["']?([^"'\r\n]+)/m.exec(t); if(!m) throw 0; return m[1].trim();
-}).then(async token => {
+(async () => {
   D = await (await fetch("data/data.json")).json();
-  mapboxgl.accessToken = token;
   const wide = innerWidth > 700;
-  map = new mapboxgl.Map({container:"map", style:"mapbox://styles/mapbox/light-v11", bounds:D.bounds,
+  map = new maplibregl.Map({container:"map", style:"../basemap/light.json", bounds:D.bounds,
     fitBoundsOptions:{padding:{top:wide?30:innerHeight*.28,right:30,bottom:30,left:wide?350:30}}, minZoom:7.5, maxZoom:14, attributionControl:false});
-  map.addControl(new mapboxgl.ScaleControl({maxWidth:110, unit:"imperial"}), "bottom-left");
+  map.addControl(new maplibregl.ScaleControl({maxWidth:110, unit:"imperial"}), "bottom-left");
   map.on("load", () => {
-    map.addSource("dem", {type:"raster-dem", url:"mapbox://mapbox.mapbox-terrain-dem-v1", tileSize:512});
+    map.addSource("dem", {type:"raster-dem", tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], encoding:"terrarium", tileSize:256, maxzoom:15});
     map.addLayer({id:"hill", type:"hillshade", source:"dem", paint:{"hillshade-exaggeration":.3,"hillshade-shadow-color":"#9a968c","hillshade-highlight-color":"#ffffff","hillshade-accent-color":"#c9c5ba"}}, "land-structure-polygon");
     map.addSource("blind", {type:"image", url:"data/layers/composite_v2.png", coordinates:D.quad});
     map.addLayer({id:"blind", type:"raster", source:"blind", paint:{"raster-opacity":["interpolate",["linear"],["zoom"],8,.92,12,.78,14,.6],"raster-resampling":"nearest","raster-fade-duration":250}});
@@ -104,20 +101,19 @@ fetch("../.env",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.text()}).
       {type:"Feature", properties:{n:"Santa Elena Canyon", k:"peak"}, geometry:{type:"Point", coordinates:[-103.604, 29.1685]}},
       {type:"Feature", properties:{n:"Cell mast (OSM)", k:"mast"}, geometry:{type:"Point", coordinates:D.mast}}]}});
     map.addImage("mast", icon(), {pixelRatio:2});
-    map.addLayer({id:"lab-park", type:"symbol", source:"labels", filter:["==",["get","k"],"park"], maxzoom:11, layout:{"text-field":["get","n"],"text-font":["DIN Pro Bold","Arial Unicode MS Bold"],"text-size":["interpolate",["linear"],["zoom"],8,13,10,20],"text-letter-spacing":.3,"text-allow-overlap":true},
+    map.addLayer({id:"lab-park", type:"symbol", source:"labels", filter:["==",["get","k"],"park"], maxzoom:11, layout:{"text-field":["get","n"],"text-font":["Noto Sans Bold"],"text-size":["interpolate",["linear"],["zoom"],8,13,10,20],"text-letter-spacing":.3,"text-allow-overlap":true},
       paint:{"text-color":"#1b1a18","text-halo-color":"rgba(251,250,246,.9)","text-halo-width":2}});
-    map.addLayer({id:"lab-peak", type:"symbol", source:"labels", filter:["==",["get","k"],"peak"], minzoom:8.5, layout:{"text-field":["get","n"],"text-font":["DIN Pro Medium","Arial Unicode MS Regular"],"text-size":11,"text-anchor":"top","text-offset":[0,.6]},
+    map.addLayer({id:"lab-peak", type:"symbol", source:"labels", filter:["==",["get","k"],"peak"], minzoom:8.5, layout:{"text-field":["get","n"],"text-font":["Noto Sans Regular"],"text-size":11,"text-anchor":"top","text-offset":[0,.6]},
       paint:{"text-color":"#1b1a18","text-halo-color":"#fbfaf6","text-halo-width":1.8}});
     map.addLayer({id:"mast", type:"symbol", source:"labels", filter:["==",["get","k"],"mast"], layout:{"icon-image":"mast","icon-size":["interpolate",["linear"],["zoom"],8,.5,13,.85],"icon-allow-overlap":true,
-      "text-field":["step",["zoom"],"",10,["get","n"]],"text-size":11,"text-offset":[0,1.6],"text-anchor":"top","text-font":["DIN Pro Medium","Arial Unicode MS Regular"]},
+      "text-field":["step",["zoom"],"",10,["get","n"]],"text-size":11,"text-offset":[0,1.6],"text-anchor":"top","text-font":["Noto Sans Regular"]},
       paint:{"text-color":"#1b1a18","text-halo-color":"#fbfaf6","text-halo-width":1.8}});
-    const pop = new mapboxgl.Popup({closeButton:false, offset:16, maxWidth:"270px"});
+    const pop = new maplibregl.Popup({closeButton:false, offset:16, maxWidth:"270px"});
     map.on("mousemove","mast", e => { map.getCanvas().style.cursor = "pointer"; pop.setLngLat(e.features[0].geometry.coordinates).setHTML(popupHtml()).addTo(map); });
     map.on("mouseleave","mast", () => { map.getCanvas().style.cursor = ""; pop.remove(); });
     map.once("idle", () => $("#load").remove());
   });
-  map.on("error", e => { if(e.error && /token|401|403/i.test(e.error.message||"")) $("#load").remove(); });
-}).catch(() => { $("#load").remove(); $("#card").insertAdjacentHTML("beforeend","<p style='font-size:10px;color:#6b675f'>Put MAPBOX_TOKEN in ../.env and run python serve.py from the project root.</p>"); });
+})().catch(() => { $("#load").remove(); $("#card").insertAdjacentHTML("beforeend","<p>The map did not load. Check your connection, then reload.</p>"); });
 </script>
 </body>
 </html>

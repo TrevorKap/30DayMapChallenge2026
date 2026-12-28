@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   :root{
     --ink:#10161C; --paper:#F6F5F2; --g2:#D9DCDF; --g3:#8A929B; --g4:#555D66;
@@ -49,13 +49,13 @@
   #tip .mx{font:400 9px var(--mono);color:var(--g4);margin-top:3px;display:flex;justify-content:space-between;}
 
   #setup{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#12181E;z-index:20;color:#cfd6dc;font:14px var(--sans);text-align:center;padding:30px;}
-  .mapboxgl-ctrl-bottom-right{opacity:.6;}
+  .maplibregl-ctrl-bottom-right{opacity:.6;}
   @media (max-width:640px){ #card{left:8px;right:8px;width:auto;top:auto;bottom:8px;transform:none;max-height:46vh;} }
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div id="setup"><div><b>Add a Mapbox token to see the map</b><br><span id="setupMsg"></span></div></div>
+<div id="setup"><div><b>The map did not load</b><br><span id="setupMsg"></span></div></div>
 
 <aside id="card">
   <div class="k">Manhattan · 4 pm · Halloween 2025</div>
@@ -90,8 +90,7 @@ Promise.all([
   fetch("./data/cells.geojson").then(function(r){if(!r.ok)throw new Error("cells.geojson "+r.status);return r.json();})
 ]).then(function(d){
   META=d[0];fill(META);
-  return fetch("./.env",{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("could not read .env ("+r.status+")");return r.text();})
-    .then(function(t){var m=t.match(/MAPBOX_TOKEN\s*=\s*(\S+)/);if(!m)throw new Error("no MAPBOX_TOKEN in .env");init(m[1],d[1]);});
+  init(d[1]);
 }).catch(function(e){showSetup(String(e.message||e));});
 
 function fill(m){
@@ -114,14 +113,13 @@ function arrowImg(){
   return x.getImageData(0,0,64,64);
 }
 
-function init(token,cells){
-  mapboxgl.accessToken=token;
+function init(cells){
   var pad=window.innerWidth>640?{top:30,bottom:30,left:340,right:30}:{top:20,bottom:300,left:10,right:10};
-  map=new mapboxgl.Map({container:"map",style:"mapbox://styles/mapbox/dark-v11",bearing:29,pitch:0,
-    center:[-73.972,40.7845],zoom:window.innerWidth>640?Math.min(12.2,Math.log2(window.innerHeight*118600/27000)):10.4,padding:pad,minZoom:10,maxZoom:18,attributionControl:false,dragRotate:true});
+  map=new maplibregl.Map({container:"map",style:"../basemap/dark.json",bearing:29,pitch:0,
+    center:[-73.972,40.7845],zoom:window.innerWidth>640?Math.min(12.2,Math.log2(window.innerHeight*118600/27000)):10.4,minZoom:10,maxZoom:18,attributionControl:false,dragRotate:true});
+  map.setPadding(pad);
   new ResizeObserver(function(){map.resize();}).observe(document.getElementById("map"));
-  map.addControl(new mapboxgl.AttributionControl({compact:true}),"bottom-right");
-  map.on("error",function(e){var m=(e&&e.error&&e.error.message)||"";if(/access token|unauthorized|401|403|forbidden/i.test(m))showSetup("Mapbox rejected the token in .env. "+m);});
+  map.addControl(new maplibregl.AttributionControl({compact:true}),"bottom-right");
   map.on("load",function(){mute();layers(cells);wire();});
 }
 
@@ -166,7 +164,7 @@ function layers(cells){
   map.addSource("lm",{type:"geojson",data:{type:"FeatureCollection",features:META.landmarks.map(function(l,i){return {type:"Feature",id:i,properties:l,geometry:{type:"Point",coordinates:[l.lon,l.lat]}};})}});
   map.addLayer({id:"lm-ring",type:"circle",source:"lm",minzoom:11.5,paint:{"circle-radius":["interpolate",["linear"],["zoom"],11.5,3,16,7],"circle-color":"#10161C","circle-stroke-width":2,
     "circle-stroke-color":["match",["get","dom"],0,CLS[0].c,1,CLS[1].c,2,CLS[2].c,"#F6F5F2"],"circle-opacity":.9}});
-  map.addLayer({id:"lm-label",type:"symbol",source:"lm",minzoom:12.3,layout:{"text-field":["upcase",["get","name"]],"text-font":["DIN Pro Medium","Arial Unicode MS Regular"],
+  map.addLayer({id:"lm-label",type:"symbol",source:"lm",minzoom:12.3,layout:{"text-field":["upcase",["get","name"]],"text-font":["Noto Sans Regular"],
     "text-size":["interpolate",["linear"],["zoom"],12.3,9,16,12],"text-letter-spacing":.12,"text-offset":[0,1.1],"text-anchor":"top","text-max-width":9,"text-rotation-alignment":"viewport"},
     paint:{"text-color":"#F6F5F2","text-halo-color":"#10161C","text-halo-width":1.6,"text-halo-blur":.4}});
 }

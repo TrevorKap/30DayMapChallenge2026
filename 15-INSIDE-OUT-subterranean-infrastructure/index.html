@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
   :root{
     --bg:#05080C;
@@ -33,7 +33,7 @@
   @media (prefers-reduced-motion: reduce){ *{transition-duration:0.01ms !important;} }
 
   #map{ position:absolute; inset:0; }
-  .mapboxgl-ctrl-logo, .mapboxgl-ctrl-attrib{ filter:invert(1) brightness(1.6); }
+  .maplibregl-ctrl-logo, .maplibregl-ctrl-attrib{ filter:invert(1) brightness(1.6); }
 
   #app{ position:absolute; inset:0; pointer-events:none; padding:20px; display:flex; flex-direction:column; justify-content:space-between; }
   .panel{
@@ -129,9 +129,8 @@
 
 <div id="setupBanner" hidden>
   <div class="box">
-    <p>Couldn't load a Mapbox token.</p>
+    <p>The map did not load.</p>
     <p id="setupDetail"></p>
-    <p>Create a <code>.env</code> file in the project root with <code>MAPBOX_TOKEN=your_token</code>, then serve the project with <code>python serve.py</code> (don't open this file directly).</p>
   </div>
 </div>
 
@@ -140,56 +139,28 @@
     document.getElementById("setupDetail").textContent = msg || "";
     document.getElementById("setupBanner").hidden = false;
   }
-  function parseEnv(text){
-    var out = {};
-    text.split(/\r?\n/).forEach(function(line){
-      line = line.trim();
-      if(!line || line[0] === "#") return;
-      var idx = line.indexOf("=");
-      if(idx === -1) return;
-      out[line.slice(0, idx).trim()] = line.slice(idx + 1).trim().replace(/^["']|["']$/g, "");
-    });
-    return out;
-  }
 
   var CENTER = [-74.0075, 40.7115];
   var LAYERS = ["fiber", "storm", "water", "subway"];
 
-  fetch("./.env", {cache: "no-store"}).then(function(r){
-    if(!r.ok) throw new Error("could not read .env (" + r.status + ")");
-    return r.text();
-  }).then(function(text){
-    var token = parseEnv(text).MAPBOX_TOKEN;
-    if(!token || token.indexOf("YOUR_TOKEN_HERE") !== -1){
-      showSetupBanner("Found .env but MAPBOX_TOKEN is still the placeholder.");
-      return;
-    }
-    initMap(token);
-  }).catch(function(err){
-    showSetupBanner("Serve this folder over http:// (not opened as a local file) so it can read .env — e.g. `python serve.py` in the project root. (" + err.message + ")");
-  });
+  initMap();
 
   var map, data, tip = document.getElementById("tip");
 
-  function initMap(token){
-    mapboxgl.accessToken = token;
-    map = new mapboxgl.Map({
+  function initMap(){
+    map = new maplibregl.Map({
       container: "map",
-      style: "mapbox://styles/mapbox/dark-v11",
+      style: "../basemap/dark.json",
       center: CENTER,
       zoom: 15.6,
       pitch: 60,
       bearing: 308,
       antialias: true,
-      attributionControl: true
+      attributionControl: false
     });
-    map.addControl(new mapboxgl.NavigationControl({visualizePitch: true}), "top-right");
+    map.addControl(new maplibregl.AttributionControl({compact: true}), "bottom-left");
+    map.addControl(new maplibregl.NavigationControl({visualizePitch: true}), "top-right");
 
-    map.on("error", function(e){
-      if(e && e.error && /access token|unauthorized|401|403|forbidden/i.test(e.error.message || "")){
-        showSetupBanner("Mapbox rejected this token or style: " + e.error.message);
-      }
-    });
 
     map.on("load", function(){
       document.getElementById("setupBanner").hidden = true;
@@ -203,13 +174,24 @@
   function addGlowLine(id, source, width){
     map.addLayer({
       id: id + "-glow", type: "line", source: source,
-      layout: {"line-z-offset": ["get", "depth"], "line-elevation-reference": "ground", "line-cap": "round", "line-join": "round"},
+      layout: {"line-cap": "round", "line-join": "round"},
       paint: {"line-color": ["get", "color"], "line-width": width * 3.2, "line-opacity": 0.16, "line-blur": 2}
     });
     map.addLayer({
       id: id + "-core", type: "line", source: source,
-      layout: {"line-z-offset": ["get", "depth"], "line-elevation-reference": "ground", "line-cap": "round", "line-join": "round"},
-      paint: {"line-color": ["get", "color"], "line-width": width, "line-opacity": 0.92, "line-emissive-strength": 1}
+      layout: {"line-cap": "round", "line-join": "round"},
+      paint: {"line-color": ["get", "color"], "line-width": width, "line-opacity": 0.92}
+    });
+  }
+
+  // The map library has no depth for lines, so each network is slid toward the viewer by the distance
+  // that a line buried that deep appears to move: depth * tan(pitch), in pixels at the current zoom.
+  function sink(){
+    var ppm = 512 * Math.pow(2, map.getZoom()) / (40075017 * Math.cos(map.getCenter().lat * Math.PI / 180));
+    var k = ppm * Math.tan(map.getPitch() * Math.PI / 180);
+    LAYERS.forEach(function(name){
+      var dy = -data[name].features[0].properties.depth * k; // one depth per network
+      ["-glow", "-core"].forEach(function(s){ map.setPaintProperty(name + s, "line-translate", [0, dy]); });
     });
   }
 
@@ -218,13 +200,11 @@
     map.addLayer({
       id: "buildings-3d", type: "fill-extrusion", source: "composite", "source-layer": "building",
       minzoom: 14,
-      filter: ["!=", ["get", "type"], "building:part"],
       paint: {
         "fill-extrusion-color": "#0E1620",
-        "fill-extrusion-height": ["coalesce", ["get", "height"], 20],
-        "fill-extrusion-base": ["coalesce", ["get", "min_height"], 0],
-        "fill-extrusion-opacity": 0.55,
-        "fill-extrusion-emissive-strength": 0.3
+        "fill-extrusion-height": ["coalesce", ["get", "render_height"], 20],
+        "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
+        "fill-extrusion-opacity": 0.55
       }
     });
 
@@ -250,6 +230,7 @@
 
     LAYERS.forEach(function(name){
       [name + "-glow", name + "-core"].forEach(function(id){
+        map.setPaintProperty(id, "line-translate-anchor", "viewport");
         map.on("mouseenter", id, function(){ map.getCanvas().style.cursor = "pointer"; });
         map.on("mouseleave", id, function(){ map.getCanvas().style.cursor = ""; tip.style.opacity = 0; });
         map.on("mousemove", id, function(e){ showTip(e, name); });
@@ -262,6 +243,7 @@
       showTipHTML(e, "<b>" + p.name + "</b><div class=\"m\">Carrier hotel · fiber node</div>");
     });
 
+    map.on("move", sink); sink();
     setupControls();
   }
 

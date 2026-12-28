@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.7.0/mapbox-gl.js"></script>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <style>
 :root{--ink:#15181b;--mute:#5b646b;--hair:#d5d9dc;--quiet:#2b7a7d;--loud:#7d1e3e;
@@ -42,12 +42,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .msg{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:3;display:none;background:#fff;border:1px solid var(--loud);border-left:4px solid var(--loud);color:var(--loud);padding:7px 11px;font:500 11px var(--mono);white-space:nowrap}
 .msg.alert{display:flex;align-items:center;gap:10px}
 .msg button{border:1px solid currentColor;background:#fff;font:500 10px var(--mono);padding:2px 6px}
-.mapboxgl-ctrl-group{border-radius:0!important;box-shadow:none!important;border:1px solid var(--ink)}
-.mapboxgl-ctrl-attrib{font-size:9.5px}
+.maplibregl-ctrl-group{border-radius:0!important;box-shadow:none!important;border:1px solid var(--ink)}
+.maplibregl-ctrl-attrib{font-size:9.5px}
 
 /* popups */
-.mapboxgl-popup.np .mapboxgl-popup-content{padding:0;border-radius:2px;border:1px solid var(--ink);box-shadow:3px 3px 0 rgba(21,24,27,.18);min-width:232px;max-width:288px;font:12px/1.35 var(--sans);color:var(--ink)}
-.mapboxgl-popup.np .mapboxgl-popup-tip{display:none}
+.maplibregl-popup.np .maplibregl-popup-content{padding:0;border-radius:2px;border:1px solid var(--ink);box-shadow:3px 3px 0 rgba(21,24,27,.18);min-width:232px;max-width:288px;font:12px/1.35 var(--sans);color:var(--ink)}
+.maplibregl-popup.np .maplibregl-popup-tip{display:none}
 .pp-h{display:flex;align-items:flex-start;gap:7px;padding:8px 8px 7px 10px;border-bottom:1px solid var(--ink)}
 .pp-h .tag{flex:none;font:600 8.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:3px 4px;color:#fff;margin-top:1px}
 .pp-h b{flex:1;font:600 13px/1.2 var(--sans)}
@@ -109,7 +109,7 @@ var ROAD_W = {major:[9,1.2,14,4,17,9], sec:[12,1,14,3,17,7], ter:[13.5,.8,17,4]}
 var ROAD_BASE = {motorway:82,trunk:80,primary:76,secondary:72,tertiary:69};
 
 var st = {hour:null, map:null, ready:false};
-var G, D = {}, V, NX, NY, MS, hov = {road:-1, sanct:-1, hot:-1, meas:-1}, ampop = null, tokenVal = "";
+var G, D = {}, V, NX, NY, MS, hov = {road:-1, sanct:-1, hot:-1, meas:-1}, ampop = null;
 var $ = function(id){return document.getElementById(id);};
 var fmt = function(v,d){return v.toFixed(d==null?1:d);};
 
@@ -210,14 +210,13 @@ function muteBase(){
   });
 }
 function addAll(){
-  var m=st.map, lab=m.getStyle().layers.filter(function(l){return l.type==="symbol";})[0], before=lab&&lab.id, add=function(l,b){ m.addLayer(l,b); }, FONT=["DIN Pro Medium","Arial Unicode MS Regular"];
+  var m=st.map, lab=m.getStyle().layers.filter(function(l){return l.type==="symbol";})[0], before=lab&&lab.id, add=function(l,b){ m.addLayer(l,b); }, FONT=["Noto Sans Regular"];
   makeIcons();
   m.addSource("n-surf",{type:"image",url:D.surfUrl,coordinates:[[G.w,G.n],[G.e,G.n],[G.e,G.s],[G.w,G.s]]});
   m.addSource("n-iso",{type:"geojson",data:D.iso});
   m.addSource("n-roads",{type:"geojson",data:D.roads});
   m.addSource("n-sanct",{type:"geojson",data:D.sanct});
-  m.addSource("n-spts",{type:"geojson",data:D.spts,cluster:true,clusterRadius:38,clusterMaxZoom:10.5});
-  m.addSource("n-hot",{type:"geojson",data:D.hot,cluster:true,clusterRadius:46,clusterMaxZoom:12.5});
+  m.addSource("n-hot",{type:"geojson",data:D.hot});
   m.addSource("n-fp",{type:"geojson",data:D.fp});
   m.addSource("n-meas",{type:"geojson",data:D.meas});
 
@@ -229,32 +228,28 @@ function addAll(){
   add({id:"n-sanct-fill",type:"fill",source:"n-sanct",minzoom:12.3,filter:["==",["geometry-type"],"Polygon"],paint:{"fill-color":"#2b7a7d","fill-opacity":.28}},before);
   add({id:"n-sanct-line",type:"line",source:"n-sanct",minzoom:12.3,filter:["==",["geometry-type"],"Polygon"],paint:{"line-color":"#1f6366","line-width":1.2}},before);
   add({id:"n-sanct-hl",type:"line",source:"n-sanct",minzoom:12.3,filter:["==",["get","i"],-1],paint:{"line-color":"#15181b","line-width":2.4}},before);
-  add({id:"n-sanct-cl",type:"circle",source:"n-spts",maxzoom:12.3,filter:["has","point_count"],paint:{"circle-color":"#fff","circle-stroke-color":"#2b7a7d","circle-stroke-width":2,"circle-radius":["step",["get","point_count"],11,10,14,30,18]}});
-  add({id:"n-sanct-cln",type:"symbol",source:"n-spts",maxzoom:12.3,filter:["has","point_count"],layout:{"text-field":["get","point_count_abbreviated"],"text-font":FONT,"text-size":11},paint:{"text-color":"#1f6366"}});
-  add({id:"n-sanct-dot",type:"circle",source:"n-spts",maxzoom:12.3,filter:["!",["has","point_count"]],paint:{"circle-color":"#2b7a7d","circle-stroke-color":"#fff","circle-stroke-width":1.2,"circle-radius":["interpolate",["linear"],["zoom"],9,2.5,12.3,["max",4,["min",11,["*",3.2,["sqrt",["get","ha"]]]]]],"circle-opacity":.85}});
   add({id:"n-lib",type:"symbol",source:"n-sanct",minzoom:10.5,filter:["==",["geometry-type"],"Point"],layout:{"icon-image":"i-lib","icon-size":["interpolate",["linear"],["zoom"],10.5,.55,15,1],"icon-allow-overlap":true}});
   add({id:"n-sanct-lbl",type:"symbol",source:"n-sanct",minzoom:13.2,filter:["any",["==",["geometry-type"],"Point"],[">=",["get","ha"],1.5]],layout:{"text-field":["get","name"],"text-font":FONT,"text-size":10.5,"text-letter-spacing":.06,"text-transform":"uppercase","text-max-width":8,"text-offset":[0,1.1],"text-optional":true},paint:{"text-color":"#1f6366","text-halo-color":"#fff","text-halo-width":1.6}});
 
   /* roads: canyon glow + level-coloured line, by class tier (zoom-gated) */
   [["major",9],["sec",12],["ter",13.5]].forEach(function(t){
+    // sizes that follow the zoom level, scaled or shifted stop by stop
     var wexpr=["interpolate",["linear"],["zoom"]].concat(ROAD_W[t[0]]);
-    add({id:"n-road-glow-"+t[0],type:"line",source:"n-roads",minzoom:t[1],filter:["all",TIERS[t[0]],[">=",roadVal(),CANYON]],layout:{"line-cap":"round"},paint:{"line-color":"#7d1e3e","line-width":["*",wexpr,2.6],"line-blur":4,"line-opacity":.28}},before);
+    add({id:"n-road-glow-"+t[0],type:"line",source:"n-roads",minzoom:t[1],filter:["all",TIERS[t[0]],[">=",roadVal(),CANYON]],layout:{"line-cap":"round"},paint:{"line-color":"#7d1e3e","line-width":wexpr.map(function(v,i){ return i>3&&i%2===0?v*2.6:v; }),"line-blur":4,"line-opacity":.28}},before);
     add({id:"n-road-"+t[0],type:"line",source:"n-roads",minzoom:t[1],filter:TIERS[t[0]],layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":colorStep(roadVal()),"line-width":wexpr}},before);
   });
   add({id:"n-road-hl",type:"line",source:"n-roads",filter:["==",["get","i"],-1],paint:{"line-color":"#15181b","line-width":["interpolate",["linear"],["zoom"],9,2.5,17,10],"line-opacity":.9}},before);
 
   /* hotspots */
   add({id:"n-fp",type:"line",source:"n-fp",minzoom:14,paint:{"line-color":"#7d1e3e","line-width":1.4,"line-dasharray":[2,1.5]}});
-  add({id:"n-hot-cl",type:"circle",source:"n-hot",filter:["has","point_count"],paint:{"circle-color":"#7d1e3e","circle-opacity":.88,"circle-stroke-color":"#fff","circle-stroke-width":1.5,"circle-radius":["step",["get","point_count"],10,10,13,40,17,120,22]}});
-  add({id:"n-hot-cln",type:"symbol",source:"n-hot",filter:["has","point_count"],layout:{"text-field":["get","point_count_abbreviated"],"text-font":FONT,"text-size":11},paint:{"text-color":"#fff"}});
   add({id:"n-hot-hl",type:"circle",source:"n-hot",filter:["all",["!",["has","point_count"]],["==",["get","i"],-1]],paint:{"circle-radius":16,"circle-color":"rgba(255,255,255,0)","circle-stroke-color":"#15181b","circle-stroke-width":2}});
-  add({id:"n-hot-sym",type:"symbol",source:"n-hot",filter:["!",["has","point_count"]],layout:{"icon-image":["case",["==",["get","kind"],"construction"],"i-con","i-act"],"icon-size":["interpolate",["linear"],["zoom"],12.5,.6,16,1],"icon-allow-overlap":true}});
+  add({id:"n-hot-sym",type:"symbol",source:"n-hot",minzoom:12.5,filter:["!",["has","point_count"]],layout:{"icon-image":["case",["==",["get","kind"],"construction"],"i-con","i-act"],"icon-size":["interpolate",["linear"],["zoom"],12.5,.6,16,1],"icon-allow-overlap":true}});
 
   /* field readings: white halo + level-coloured disc with ink outline + dB label */
   var mr=["interpolate",["linear"],["zoom"],9,3.5,13,7,17,12];
-  add({id:"n-meas-halo",type:"circle",source:"n-meas",paint:{"circle-radius":["+",mr,3.5],"circle-color":"#fff","circle-opacity":.95,"circle-stroke-color":"#15181b","circle-stroke-width":1}});
+  add({id:"n-meas-halo",type:"circle",source:"n-meas",paint:{"circle-radius":mr.map(function(v,i){ return i>3&&i%2===0?v+3.5:v; }),"circle-color":"#fff","circle-opacity":.95,"circle-stroke-color":"#15181b","circle-stroke-width":1}});
   add({id:"n-meas",type:"circle",source:"n-meas",paint:{"circle-radius":mr,"circle-color":colorStep(["get","mean"]),"circle-stroke-color":"#15181b","circle-stroke-width":1.2}});
-  add({id:"n-meas-hl",type:"circle",source:"n-meas",filter:["==",["get","i"],-1],paint:{"circle-radius":["+",mr,7],"circle-color":"rgba(255,255,255,0)","circle-stroke-color":"#15181b","circle-stroke-width":2.2}});
+  add({id:"n-meas-hl",type:"circle",source:"n-meas",filter:["==",["get","i"],-1],paint:{"circle-radius":mr.map(function(v,i){ return i>3&&i%2===0?v+7:v; }),"circle-color":"rgba(255,255,255,0)","circle-stroke-color":"#15181b","circle-stroke-width":2.2}});
   add({id:"n-meas-lbl",type:"symbol",source:"n-meas",minzoom:12.8,layout:{"text-field":["to-string",["round",["get","mean"]]],"text-font":FONT,"text-size":["interpolate",["linear"],["zoom"],12.8,10,16,13],"text-offset":[0,-1.9],"text-allow-overlap":true},paint:{"text-color":"#15181b","text-halo-color":"#fff","text-halo-width":2}});
 }
 
@@ -299,7 +294,7 @@ function popupHTML(o){
 }
 function openPopup(ll,o){
   if(ampop) ampop.remove();
-  var p=new mapboxgl.Popup({className:"np",closeButton:false,maxWidth:"288px",offset:10,focusAfterOpen:false}).setLngLat(ll).setHTML(popupHTML(o)).addTo(st.map);
+  var p=new maplibregl.Popup({className:"np",closeButton:false,maxWidth:"288px",offset:10,focusAfterOpen:false}).setLngLat(ll).setHTML(popupHTML(o)).addTo(st.map);
   p.getElement().addEventListener("click",function(e){ if(e.target.closest("[data-act=close]")) p.remove(); });
   ampop=p;
 }
@@ -346,14 +341,12 @@ function checkEmpty(){
 
 /* ---------- boot ---------- */
 function initMap(){
-  mapboxgl.accessToken=tokenVal;
   var z0=Math.max(9,Math.log2(Math.max(innerWidth*71620/((G.e-G.w)*101800),innerHeight*71620/((G.n-G.s)*110600)))+.02); ZOOM=Math.max(ZOOM,z0);
-  var m=st.map=new mapboxgl.Map({container:"map",style:"mapbox://styles/mapbox/light-v11",center:CENTER,zoom:ZOOM,minZoom:z0,maxBounds:[[G.w,G.s],[G.e,G.n]],dragRotate:false});
+  var m=st.map=new maplibregl.Map({container:"map",style:"../basemap/light.json",center:CENTER,zoom:ZOOM,minZoom:z0,maxBounds:[[G.w,G.s],[G.e,G.n]],dragRotate:false});
   m.touchZoomRotate.disableRotation();
-  m.addControl(new mapboxgl.NavigationControl({showCompass:false}),"top-right");
-  m.addControl(new mapboxgl.ScaleControl({maxWidth:90,unit:"metric"}),"bottom-right");
+  m.addControl(new maplibregl.NavigationControl({showCompass:false}),"top-right");
+  m.addControl(new maplibregl.ScaleControl({maxWidth:90,unit:"metric"}),"bottom-right");
   new ResizeObserver(function(){ m.resize(); }).observe($("map"));
-  m.on("error",function(e){ if(e&&e.error&&/access token|unauthorized|401|403/i.test(e.error.message||"")){ $("skel").textContent="Mapbox rejected the token — check .env"; $("skel").classList.remove("gone"); }});
   m.on("style.load",function(){
     muteBase(); addAll();
     var done=function(){ $("skel").classList.add("gone"); $("prog").classList.remove("on"); st.ready=true; checkEmpty(); };
@@ -388,8 +381,7 @@ function initMap(){
 }
 function load(){
   var j=function(u){return fetch(u,{cache:"no-store"}).then(function(r){if(!r.ok) throw new Error(u+" "+r.status); return r.json();});};
-  Promise.all([j("data/grid.json"),j("data/roads.geojson"),j("data/sanctuaries.geojson"),j("data/hotspots.geojson"),j("data/footprints.geojson"),j("data/measured.geojson"),
-    fetch("./.env",{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error(".env missing"); return r.text(); })
+  Promise.all([j("data/grid.json"),j("data/roads.geojson"),j("data/sanctuaries.geojson"),j("data/hotspots.geojson"),j("data/footprints.geojson"),j("data/measured.geojson")
   ]).then(function(r){
     G=r[0]; NX=G.nx; NY=G.ny;
     ["t","a","r","b"].forEach(function(g){ G["e"+g]=Float32Array.from(G[g],function(v){return Math.pow(10,v/100);}); });
@@ -398,11 +390,9 @@ function load(){
     D.sanctPoly=D.sanct.features.filter(function(f){return f.geometry.type==="Polygon";});
     D.sanctPoly.forEach(function(f){ f._c=polyCentroids({features:[f]}).features[0].geometry.coordinates; });
     D.spts=polyCentroids(D.sanct);
-    var mt=/MAPBOX_TOKEN\s*=\s*(\S+)/.exec(r[6]); if(!mt||/YOUR_TOKEN/.test(mt[1])) throw new Error("MAPBOX_TOKEN missing in .env");
-    tokenVal=mt[1].replace(/^["']|["']$/g,"");
     V=buildField(null); D.surfUrl=surfaceUrl(); D.iso=isoFC();
     drawSide(); initMap();
-  }).catch(function(err){ $("skel").textContent=err.message+" — serve over http:// (python serve.py)"; $("prog").classList.remove("on"); });
+  }).catch(function(err){ $("skel").textContent="The map did not load: "+err.message; $("prog").classList.remove("on"); });
 }
 load();
 window.__st=st;
